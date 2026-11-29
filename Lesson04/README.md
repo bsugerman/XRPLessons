@@ -11,7 +11,7 @@ frameworks answer the same question:
 
 They just draw the boundaries differently.
 
-| | Command-based (`Lesson03`) | MagicBot (`Lesson03_magicbot`) |
+| | Command-based (`Lesson03`) | MagicBot (`Lesson04`) |
 |---|---|---|
 | Hardware owner | `Subsystem` | component (plain class) |
 | One behavior | `Command` | method on a component |
@@ -40,7 +40,7 @@ If you remember those three rules, you can read the whole folder.
 ## 2. The files
 
 ```text
-Lesson03_magicbot/
+Lesson04/
 ├── robot.py                     # MyRobot(magicbot.MagicRobot)
 ├── components/
 │   ├── __init__.py
@@ -364,7 +364,7 @@ MagicRobot loop
 
 ## 9. Side-by-side translation
 
-| `Lesson03` (command-based) | `Lesson03_magicbot` |
+| `Lesson03` (command-based) | `Lesson04` |
 |---|---|
 | `MyRobot(commands2.TimedCommandRobot)` | `MyRobot(magicbot.MagicRobot)` |
 | `RobotContainer.__init__()` creates subsystems | `createObjects()` creates hardware; type hints create components |
