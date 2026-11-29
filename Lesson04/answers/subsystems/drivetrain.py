@@ -17,6 +17,15 @@ from wpimath.kinematics import DifferentialDriveOdometry
 from wpimath.controller import PIDController
 import constants as k
 
+# in the future let's just use numpy ok?
+def _clip(x, minimum, maximum):
+    if x > maximum:
+        x = maximum
+    if x < minimum:
+        x = minimum
+    return x
+
+
 class Drivetrain(commands2.Subsystem):
     def __init__(self) -> None:
         super().__init__()
@@ -93,7 +102,10 @@ class Drivetrain(commands2.Subsystem):
         # the forward speed instead of the joystick.
         distance = self.getDistanceToObstacle()
 
-        if not math.isnan(distance) and distance < VIRTUAL_BUMPER_MAX:
+        if (not math.isnan(distance) and
+            distance < k.VIRTUAL_BUMPER_MAX and
+            fwd > 0
+        ):
             pidOutput = self.virtualBumper.calculate(distance)
             pidOutput = _clip(pidOutput, -1.0, 1.0)
             fwd = pidOutput        

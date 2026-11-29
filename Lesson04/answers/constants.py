@@ -10,6 +10,6 @@ WheelDiameterInch = 2.3622 # physical constant
 VIRTUAL_BUMPER_P = 1.0 # tune this!
 VIRTUAL_BUMPER_I = 0.0 # probably don't use this. 
 VIRTUAL_BUMPER_D = 0.0 # tune this!
-VIRTUAL_BUMPER_MAX = 0.5   # start slowing down under this distance (meters)
+VIRTUAL_BUMPER_MAX = 0.4   # start slowing down under this distance (meters)
 VIRTUAL_BUMPER_MIN = 0.2   # stop/goal distance (meters)
 VIRTUAL_BUMPER_TOL = 0.04  # tolerance (meters)

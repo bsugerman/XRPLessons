@@ -213,6 +213,9 @@ calls that are in the commands version in this Lesson 3 directory.
     * 
     * ...
 
+# Project: Add deadband and stopping if the sensor is 0.15-m from an
+  obstacle back into the robot control system.
+
 ## A few notes
 
 - `TimedCommandRobot` runs the command scheduler automatically in `robotPeriodic()`, so `Drivetrain.periodic()` is called by the scheduler.
