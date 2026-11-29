@@ -61,7 +61,6 @@ class Drivetrain(commands2.Subsystem):
         self.leftMotor = xrp.XRPMotor(0)
         self.rightMotor = xrp.XRPMotor(1)
         self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
-        # ... encoders, gyro, odometry ...
 
     def arcadeDrive(self, fwd: float, rot: float) -> None:
         self.drive.arcadeDrive(fwd, -rot, False)
@@ -99,21 +98,18 @@ class RobotContainer:
 import magicbot
 import wpilib
 import xrp
-from magicbot import will_reset_to
 from wpilib.drive import DifferentialDrive
 
 
 class Drivetrain:
     leftMotor: xrp.XRPMotor
     rightMotor: xrp.XRPMotor
-    # ... encoder, gyro, sensor type hints ...
 
-    forward = will_reset_to(0.0)
-    rotation = will_reset_to(0.0)
+    forward = magicbot.will_reset_to(0.0)
+    rotation = magicbot.will_reset_to(0.0)
 
     def setup(self) -> None:
         self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
-        # ... encoders, gyro, odometry ...
 
     def arcadeDrive(self, fwd: float, rot: float) -> None:
         self.forward = fwd
