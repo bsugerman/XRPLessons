@@ -6,53 +6,65 @@
 
 import math
 
-import commands2
 import wpilib
-import xrp
 import wpimath
+import xrp
+
+from magicbot import will_reset_to
 from wpilib import SmartDashboard
 from wpilib.drive import DifferentialDrive
 from wpimath.geometry import Pose2d, Rotation2d
 from wpimath.kinematics import DifferentialDriveOdometry
 
 DEADBAND = 0.1
-MIN_DIST = 0.15
+MIN_DIST = 0.15  # meters
 
-class Drivetrain(commands2.Subsystem):
+
+class Drivetrain:
+    """Owns the drive motors, encoders, gyro, and odometry.
+
+    This is a MagicBot component, not a ``commands2.Subsystem``. It does
+    not create its own hardware. Instead, it asks MagicBot to inject the
+    hardware that ``robot.py`` created in ``createObjects()``.
+
+    The type hints below are the "injection request". The variable names
+    must match the names in ``MyRobot.createObjects()``.
+    """
+
+    leftMotor: xrp.XRPMotor
+    rightMotor: xrp.XRPMotor
+    leftEncoder: wpilib.Encoder
+    rightEncoder: wpilib.Encoder
+    gyro: xrp.XRPGyro
+    accelerometer: wpilib.BuiltInAccelerometer
+    reflectanceSensor: xrp.XRPReflectanceSensor
+    distanceSensor: xrp.XRPRangefinder
+
+    # These two values are cleared to 0.0 at the end of every control loop.
+    # This is MagicBot's version of a "default command": if nothing calls
+    # arcadeDrive() this loop, the robot stops.
+    forward = will_reset_to(0.0)
+    rotation = will_reset_to(0.0)
+
     kCountsPerRevolution = 585.0
     kWheelDiameterInch = 2.3622
 
-    def __init__(self) -> None:
-        super().__init__()
+    def setup(self) -> None:
+        """Runs once, after injection, when the robot starts."""
 
-        # The XRP has the left and right motors set to
-        # PWM channels 0 and 1 respectively
-        self.leftMotor = xrp.XRPMotor(0)
-        self.rightMotor = xrp.XRPMotor(1)
         self.rightMotor.setInverted(True)
 
-        # The XRP has onboard encoders that are hardcoded
-        # to use DIO pins 4/5 and 6/7 for the left and right
-        self.leftEncoder = wpilib.Encoder(4, 5)
-        self.rightEncoder = wpilib.Encoder(6, 7)
-
-        # And an onboard gyro (and you have to power on your XRP when it is on flat surface)
-        self.gyro = xrp.XRPGyro()
-        self.accelerometer = wpilib.BuiltInAccelerometer()
-        self.reflectanceSensor = xrp.XRPReflectanceSensor()
-        self.distanceSensor = xrp.XRPRangefinder()
-
-        # Use inches as unit for encoder distances
+        # Use inches as the unit for encoder distances.
         self.leftEncoder.setDistancePerPulse(
             (math.pi * self.kWheelDiameterInch) / self.kCountsPerRevolution
         )
         self.rightEncoder.setDistancePerPulse(
             (math.pi * self.kWheelDiameterInch) / self.kCountsPerRevolution
         )
+
         self.resetEncoders()
         self.resetGyro()
 
-        # Set up the differential drive controller and differential drive odometry
         self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
         self.odometry = DifferentialDriveOdometry(
             Rotation2d.fromDegrees(self.getGyroAngleZ()),
@@ -60,7 +72,33 @@ class Drivetrain(commands2.Subsystem):
             self.getRightDistanceInch(),
         )
 
-    def periodic(self) -> None:
+    def arcadeDrive(self, fwd: float, rot: float) -> None:
+        """Request a drive speed for this control loop.
+
+        Nothing moves yet. The values are stored, and ``execute()`` uses
+        them later in the same loop.
+        """
+
+        self.forward = wpimath.applyDeadband(fwd, DEADBAND)
+        self.rotation = wpimath.applyDeadband(rot, DEADBAND)
+
+    def stop(self) -> None:
+        """Request zero forward and rotation speed."""
+
+        self.forward = 0.0
+        self.rotation = 0.0
+
+    def execute(self) -> None:
+        """Runs every enabled control loop, after ``teleopPeriodic()``."""
+
+        fwd = self.forward
+
+        # Simple virtual bumper: never drive forward into an obstacle.
+        if self.getDistanceToObstacle() < MIN_DIST and fwd > 0:
+            fwd = 0.0
+
+        self.drive.arcadeDrive(fwd, -self.rotation, False)
+
         pose = self.odometry.update(
             Rotation2d.fromDegrees(self.getGyroAngleZ()),
             self.getLeftDistanceInch(),
@@ -77,30 +115,22 @@ class Drivetrain(commands2.Subsystem):
             "right-reflect", self.reflectanceSensor.getRightReflectanceValue()
         )
 
-    def arcadeDrive(self, fwd: float, rot: float) -> None:
-        """
-        Drives the robot using arcade controls.
+    def on_disable(self) -> None:
+        """Runs when the robot is disabled.
 
-        :param fwd: the commanded forward movement
-        :param rot: the commanded rotation
+        ``execute()`` is not called while disabled, so we have to write
+        zero to the motors directly here. Otherwise the motors would keep
+        the last speed they were given.
         """
-        # apply deadband
-        fwd_speed = wpimath.applyDeadband(fwd,DEADBAND)
-        turn_speed = wpimath.applyDeadband(rot,DEADBAND)
-        # apply our simple virtual bumper
-        if self.getDistanceToObstacle() < MIN_DIST and fwd_speed > 0:
-            fwd_speed = 0.
-        
-        self.drive.arcadeDrive(fwd_speed, -turn_speed, False)
 
-    def stop(self) -> None:
-        """
-        Stop the drivetrain motors
-        """
         self.drive.arcadeDrive(0, 0)
 
+    # ------------------------------------------------------------------
+    # Sensor and encoder helpers
+    # ------------------------------------------------------------------
+
     def resetEncoders(self) -> None:
-        """Resets the drive encoders to currently read a position of 0."""
+        """Resets the drive encoders to a position of 0."""
         self.leftEncoder.reset()
         self.rightEncoder.reset()
 
@@ -121,57 +151,40 @@ class Drivetrain(commands2.Subsystem):
         return (self.getLeftDistanceInch() + self.getRightDistanceInch()) / 2.0
 
     def getAccelX(self) -> float:
-        """The acceleration in the X-axis.
-
-        :returns: The acceleration of the XRP along the X-axis in Gs
-        """
+        """The acceleration in the X-axis in Gs."""
         return self.accelerometer.getX()
 
     def getAccelY(self) -> float:
-        """The acceleration in the Y-axis.
-
-        :returns: The acceleration of the XRP along the Y-axis in Gs
-        """
+        """The acceleration in the Y-axis in Gs."""
         return self.accelerometer.getY()
 
     def getAccelZ(self) -> float:
-        """The acceleration in the Z-axis.
-
-        :returns: The acceleration of the XRP along the Z-axis in Gs
-        """
+        """The acceleration in the Z-axis in Gs."""
         return self.accelerometer.getZ()
 
     def getGyroAngleX(self) -> float:
-        """Current angle of the XRP around the X-axis.
-
-        :returns: The current angle of the XRP in degrees
-        """
+        """Current angle of the XRP around the X-axis in degrees."""
         return self.gyro.getAngleX()
 
     def getGyroAngleY(self) -> float:
-        """Current angle of the XRP around the Y-axis.
-
-        :returns: The current angle of the XRP in degrees
-        """
+        """Current angle of the XRP around the Y-axis in degrees."""
         return self.gyro.getAngleY()
 
     def getGyroAngleZ(self) -> float:
-        """Current angle of the XRP around the Z-axis.
-
-        :returns: The current angle of the XRP in degrees
-        """
+        """Current angle of the XRP around the Z-axis in degrees."""
         return self.gyro.getAngleZ()
 
     def getDistanceToObstacle(self) -> float:
-        """Distance to obstacle in the front, as given by the distance sensor
+        """Distance to the obstacle in front, in meters.
 
-        :returns: Distance in meters, values >0.5 are not very reliable and are replaced with nan.
+        Values above 0.5 m are not very reliable, so they are returned
+        as ``nan`` ("not a number").
         """
         distance = self.distanceSensor.getDistance()
-        return distance if distance < 0.5 else math.nan  # change to 999?
+        return distance if distance < 0.5 else math.nan
 
     def resetGyro(self) -> None:
-        """Reset the gyro"""
+        """Reset the gyro."""
         self.gyro.reset()
 
     def resetOdometry(self, pose: Pose2d = Pose2d()) -> None:

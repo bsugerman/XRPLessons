@@ -6,7 +6,8 @@ becomes unmaintainable once you add a second mechanism, autonomous
 routines, and multiple drivers. A command-based structure gives each
 piece of hardware and each behavior a clear home, and lets WPILib
 coordinate them for you. There is another structure called magicbot,
-which we'll get to later.
+which we'll get to later. (If you want to compare now, the same robot
+written with MagicBot is in `Lesson03_magicbot/`.)
 
 ---
 
