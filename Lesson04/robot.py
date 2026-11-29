@@ -40,10 +40,13 @@ class MyRobot(magicbot.MagicRobot):
     The two lines below are the whole "wiring diagram". MagicBot sees the
     type hints, creates a ``Drivetrain`` and an ``Arm``, and injects the
     matching hardware from ``createObjects()`` into them.
+
+    This means you don't define self.drivetrain=Drivetrain() or
+    self.arm = Arm(). Magicbot will do it for you. 
     """
 
-    drivetrain: Drivetrain
-    arm: Arm
+    drivetrain: Drivetrain # MagicBot's way of self.drivetrain=Drivetrain()
+    arm: Arm # MagicBot's way of self.arm=Arm()
 
     def createObjects(self) -> None:
         """Create every piece of hardware in one place.
