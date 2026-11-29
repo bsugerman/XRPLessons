@@ -9,12 +9,14 @@ import math
 import commands2
 import wpilib
 import xrp
-
+import wpimath
 from wpilib import SmartDashboard
 from wpilib.drive import DifferentialDrive
 from wpimath.geometry import Pose2d, Rotation2d
 from wpimath.kinematics import DifferentialDriveOdometry
 
+DEADBAND = 0.1
+MIN_DIST = 0.15
 
 class Drivetrain(commands2.Subsystem):
     kCountsPerRevolution = 585.0
@@ -82,7 +84,14 @@ class Drivetrain(commands2.Subsystem):
         :param fwd: the commanded forward movement
         :param rot: the commanded rotation
         """
-        self.drive.arcadeDrive(fwd, -rot, False)
+        # apply deadband
+        fwd_speed = wpimath.applyDeadband(fwd,DEADBAND)
+        turn_speed = wpimath.applyDeadband(rot,DEADBAND)
+        # apply our simple virtual bumper
+        if self.getDistanceToObstacle() < MIN_DIST and fwd_speed > 0:
+            fwd_speed = 0.
+        
+        self.drive.arcadeDrive(fwd_speed, -turn_speed, False)
 
     def stop(self) -> None:
         """

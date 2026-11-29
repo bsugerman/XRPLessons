@@ -5,6 +5,8 @@ Put all constants here
 # constants for the drivetrain:
 CountsPerRevolution = 585.0 # physical constant
 WheelDiameterInch = 2.3622 # physical constant
+DEADBAND = 0.1
+DRIVE_kS = 0.5 # feedforward static friction
 
 # constants for the virtual bumper
 VIRTUAL_BUMPER_P = 1.0 # tune this!

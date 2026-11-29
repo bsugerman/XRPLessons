@@ -9,7 +9,7 @@ import math
 import commands2
 import wpilib
 import xrp
-
+import wpimath
 from wpilib import SmartDashboard
 from wpilib.drive import DifferentialDrive
 from wpimath.geometry import Pose2d, Rotation2d
@@ -25,6 +25,10 @@ def _clip(x, minimum, maximum):
         x = minimum
     return x
 
+def apply_ks(speed: float, ks: float = k.DRIVE_kS) -> float:
+    if speed == 0.0:
+        return 0.0
+    return math.copysign(k.DRIVE_kS + (1.0 - ks) * abs(speed), speed)
 
 class Drivetrain(commands2.Subsystem):
     def __init__(self) -> None:
@@ -58,13 +62,22 @@ class Drivetrain(commands2.Subsystem):
         self.resetGyro()
 
         # Set up the virtual bumper
+        # we want kP to be 1 at the VIRTUAL_BUMPER_MAX and 0 at
+        # VIRTUAL_BUMPER_MIN. So try setting kP to cause that,
+        # rather than tuning it by hand.
+        # WARNING! PIDController measures error = setpoint - measurement
+        # so it returns -1 when distance = VIRTUAL_BUMPER_MAX. Therefore
+        # we have to negate it, otherwise it drives the robot back
+        # at max velocity.
         self.virtualBumper = PIDController(
-            k.VIRTUAL_BUMPER_P,
+            -1/(k.VIRTUAL_BUMPER_MAX-k.VIRTUAL_BUMPER_MIN),
             k.VIRTUAL_BUMPER_I,
             k.VIRTUAL_BUMPER_D,
         )
         self.virtualBumper.setSetpoint(k.VIRTUAL_BUMPER_MIN)
         self.virtualBumper.setTolerance(k.VIRTUAL_BUMPER_TOL)
+        self.fwd_speed = 0
+        self.pidOutput = 0
         
         # Set up the differential drive controller and differential drive odometry
         self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
@@ -80,6 +93,8 @@ class Drivetrain(commands2.Subsystem):
             self.getLeftDistanceInch(),
             self.getRightDistanceInch(),
         )
+        SmartDashboard.putNumber('fwd_speed',self.fwd_speed)
+        SmartDashboard.putNumber('pidOutput',self.pidOutput)
         SmartDashboard.putNumber("x", pose.x)
         SmartDashboard.putNumber("y", pose.y)
         SmartDashboard.putNumber("z-heading", pose.rotation().degrees())
@@ -98,18 +113,30 @@ class Drivetrain(commands2.Subsystem):
         :param fwd: the commanded forward movement
         :param rot: the commanded rotation
         """
+        # apply deadband
+        fwd_speed = wpimath.applyDeadband(fwd,k.DEADBAND)
+        turn_speed = wpimath.applyDeadband(rot,k.DEADBAND)
+
         # Virtual bumper: if we are inside the warning zone, let PID decide
         # the forward speed instead of the joystick.
         distance = self.getDistanceToObstacle()
 
-        if (not math.isnan(distance) and
-            distance < k.VIRTUAL_BUMPER_MAX and
-            fwd > 0
+        if (not math.isnan(distance)
+                and distance < k.VIRTUAL_BUMPER_MAX
+                #and fwd_speed > 0
         ):
             pidOutput = self.virtualBumper.calculate(distance)
             pidOutput = _clip(pidOutput, -1.0, 1.0)
-            fwd = pidOutput        
-        self.drive.arcadeDrive(fwd, -rot, False)
+            fwd_speed = min(pidOutput,fwd_speed)
+        else:
+            pidOutput = 0
+        self.pidOutput = pidOutput
+        self.fwd_speed = fwd_speed
+
+        self.drive.arcadeDrive(
+            apply_ks(fwd_speed),
+            -turn_speed,
+            False)
 
     def stop(self) -> None:
         """

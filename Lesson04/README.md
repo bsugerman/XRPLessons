@@ -115,22 +115,59 @@ internal friction, and so to motors actually turn. No need for `kI`.
 # Let's use PID to make a "Virtual Bumper"
 
 The virtual bumper is going to start slowing down the robot if the
-distance sensor is less than 0.5 meters. The robot should not ever
+distance sensor is less than 0.4 meters. The robot should not ever
 be closer than 0.2 meters to an object, so this is our setpoint. Let's
-be generous and give a threshold of 0.04 m. We need P, I, and D values
-but we have no idea what they should be for now. So we need to define
-all the constants:
+be generous and give a threshold of 0.04 m.
 
-```
-VIRTUAL_BUMPER_kP = 1.0
-VIRTUAL_BUMPER_kI = 0.0
-VIRTUAL_BUMPER_kD = 0.0
 VIRTUAL_BUMPER_MAX = 0.5   # start slowing down under this distance (meters)
 VIRTUAL_BUMPER_MIN = 0.2   # stop/goal distance (meters)
 VIRTUAL_BUMPER_TOL = 0.04  # tolerance (meters)
+
+We need P, I, and D values. P is actually the easier one. Bear with me.
+Whatever forward speed we have, we want it to begin to slow down once
+the robot crosses VIRTUAL_BUMPER_MAX, and reach 0 speed at VIRTUAL_BUMPER_MIN.
+Let's define `kP = 1/(VIRTUAL_BUMPER_MAX - VIRTUAL_BUMPER_MAX)` or `kP=5`
+in this case.
+
+The PIDController computes `error = setpoint - measurement` so when
+the robot crosses VIRTUAL_BUMPER_MAX, `error = 0.2-0.4 = -0.2` and PID
+output = `kP x -0.2` = -1. As the distance goes toward
+VIRTUAL_BUMPER_MIN, PID output goes to -0. I don't like the negative
+sign, so I'm going to define `kP = -1/(VIRTUAL_BUMPER_MAX -
+VIRTUAL_BUMPER_MAX)` or `kP=-5`
+
+Now check out this code.
+
+```
+        distance = self.getDistanceToObstacle()
+
+        if (not math.isnan(distance)
+                and distance < k.VIRTUAL_BUMPER_MAX
+            ):
+            pidOutput = -self.virtualBumper.calculate(distance)
+            pidOutput = _clip(pidOutput, -1.0, 1.0)
+            fwd_speed = min(pidOutput,fwd_speed)
+        else:
+            pidOutput = 0
 ```
 
-Where should these go? We can put them at the top of the file where
+Let's say you are driving the robot forward at full speed, so
+`fwd_speed=1`. `kP=-5` so `pidOutput=1`. We take the smaller of
+these: `min(1,1) = 1` and let the robot keep driving forward at
+`fwd_speed=1` The next timestep, distance will be smaller, so
+`pidOutput` will be less than 1 (say 0.9) and `min(0.9,1)=0.9`
+and the robot slows down. It keeps slowing as it approaches the
+VIRTUAL_BUMPER_MIN. If we came in at a lower speed, we would keep
+driving at that lower speed until `pidOutput` was smaller than `fwd_speed`
+and again the robot would slow down.
+
+What happens if the robot crosses VIRTUAL_BUMPER_MIN? Then `pidOutput`
+is less than 0, and it drives the robot backwards until it crosses VIRTUAL_BUMPER_MIN. In other words, it makes an elastic boundary and the robot
+can't stay inside VIRTUAL_BUMPER_MIN distance of an object!
+
+## How to code this.
+
+Where should all this go? We can put them at the top of the file where
 they will be used, but in preparation for more general coding, we
 could also create a `constants.py` file. Let's start with the first
 option. We want the virtual bumper called every time the drivebase is
@@ -143,12 +180,13 @@ In WPILib there is a built-in PID controller called `wpimath.controller.PIDContr
 from wpimath.controller import PIDController
 ```
 
-We have to instantiate (create) our bumper, and define the P,I,D values
-as well as the setpoint and tolerance:
+We have to instantiate (create) our bumper, and define the P,I,D
+values as well as the setpoint and tolerance. Put all of this inside
+the `__init__()` function so that it is all initialized.
 
 ```
 self.virtualBumper = PIDController(
-    VIRTUAL_BUMPER_kP,
+   -1/(k.VIRTUAL_BUMPER_MAX-k.VIRTUAL_BUMPER_MIN),
     VIRTUAL_BUMPER_kI,
     VIRTUAL_BUMPER_kD,
 )
@@ -156,27 +194,8 @@ self.virtualBumper.setSetpoint(VIRTUAL_BUMPER_MIN)
 self.virtualBumper.setTolerance(VIRTUAL_BUMPER_TOL)
 ```
 
-Put all of this inside the `__init__()` function so that it is all
-initialized.
-
-Now we have to put the bumper logic inside the function that actually does
-the drivetrain. So in the `arcadeDrive()` function, before any motor code
-that actually moves the robot, we have to potentially slow down the
-forward speed toward zero as the distance sensor moves between 0.5 and
-0.2 meters:
-
-```
-def arcadeDrive(self, fwd: float, rot: float, square: bool = False) -> None:
-
-    distance = self.getDistanceToObstacle()
-
-    # Virtual bumper: if we are inside the warning zone, let PID decide
-    # the forward speed instead of the joystick.
-    if not math.isnan(distance) and distance < VIRTUAL_BUMPER_MAX:
-        pidOutput = self.virtualBumper.calculate(distance)
-        pidOutput = _clip(pidOutput, -1.0, 1.0)
-        fwd = pidOutput
-```
+Now put the bumper logic code with pidOutput into the `def arcadeDrive`
+function. 
 
 You'll notice that near the top of the `subsystems/drivetrain.py`
 file, there are already a few constants added right under the class
@@ -185,6 +204,19 @@ convenient to move all the constants to one constants.py file, so they
 can all be changed easily without hunting for them. You should do that
 in addition to adding the above commands.
 
+## There is one thing missing: whining motors
+
+We should also apply a really simple feedforward correction to the
+drive motor, so that a small pidOutput value actually moves the robot.
+For my robot, I found setting `kS=0.5` and using `apply_ks`
+after computing the virtual bumper speed works well. 
+
 I made a version of all the .py files in the `answers/` directory so you
-can see what the final product looks like, with the virtual bumper
-and a `constants.py` file added. 
+can see what the final product looks like, with the virtual bumper,
+feedforward, and a `constants.py` file added.
+
+## Further work
+
+The PID controller pushes the robot backwards very fast, and so it
+tends to end up much farther from the obstacle than k.VIRTUAL_BUMPER_MIN.
+Clearly this could use a lot of tuning. 
