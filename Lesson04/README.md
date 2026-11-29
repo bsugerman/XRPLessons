@@ -40,10 +40,109 @@ What is this "injection"?  It means giving access to components
 (motors, sensors, etc) without having to manually define/pass them
 with a class `__init__`. Yeah, what? Here is the drivetrain from this lesson, written both ways.
 
+<table>
+<tr>
+<th>CommandsV2</th>
+<th>MagicBot</th>
+</tr>
+<tr>
+<td valign="top">
 
-| CommandsV2 | MagicBot |
-| :--- | :--- |
-| <pre lang="python"><code>import commands2<br>import wpilib<br>import xrp<br>from wpilib.drive import DifferentialDrive<br><br><br>class Drivetrain(commands2.Subsystem):<br>    def __init__(self) -> None:<br>        super().__init__()<br>        self.leftMotor = xrp.XRPMotor(0)<br>        self.rightMotor = xrp.XRPMotor(1)<br>        self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)<br>        # ... encoders, gyro, odometry ...<br><br>    def arcadeDrive(self, fwd: float, rot: float) -> None:<br>        self.drive.arcadeDrive(fwd, -rot, False)<br><br><br>class ArcadeDrive(commands2.Command):<br>    def __init__(self, drive, forward, rotation) -> None:<br>        super().__init__()<br>        self.drive = drive<br>        self.forward = forward<br>        self.rotation = rotation<br>        self.addRequirements(self.drive)<br><br>    def execute(self) -> None:<br>        self.drive.arcadeDrive(self.forward(), self.rotation())<br><br><br>class RobotContainer:<br>    def __init__(self) -> None:<br>        self.drivetrain = Drivetrain()<br>        self.joystick = wpilib.Joystick(0)<br>        self.drivetrain.setDefaultCommand(<br>            ArcadeDrive(<br>                self.drivetrain,<br>                lambda: -self.joystick.getRawAxis(1),<br>                lambda: self.joystick.getRawAxis(0),<br>            )<br>        )</code></pre> | <pre lang="python"><code>import magicbot<br>import wpilib<br>import xrp<br>from magicbot import will_reset_to<br>from wpilib.drive import DifferentialDrive<br><br><br>class Drivetrain:<br>    leftMotor: xrp.XRPMotor<br>    rightMotor: xrp.XRPMotor<br>    # ... encoder, gyro, sensor type hints ...<br><br>    forward = will_reset_to(0.0)<br>    rotation = will_reset_to(0.0)<br><br>    def setup(self) -> None:<br>        self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)<br>        # ... encoders, gyro, odometry ...<br><br>    def arcadeDrive(self, fwd: float, rot: float) -> None:<br>        self.forward = fwd<br>        self.rotation = rot<br><br>    def execute(self) -> None:<br>        self.drive.arcadeDrive(self.forward, -self.rotation, False)<br><br><br>class MyRobot(magicbot.MagicRobot):<br>    drivetrain: Drivetrain<br><br>    def createObjects(self) -> None:<br>        self.leftMotor = xrp.XRPMotor(0)<br>        self.rightMotor = xrp.XRPMotor(1)<br>        self.joystick = wpilib.Joystick(0)<br><br>    def teleopPeriodic(self) -> None:<br>        self.drivetrain.arcadeDrive(<br>            -self.joystick.getRawAxis(1),<br>            self.joystick.getRawAxis(0),<br>        )</code></pre> |
+```python
+import commands2
+import wpilib
+import xrp
+from wpilib.drive import DifferentialDrive
+
+
+class Drivetrain(commands2.Subsystem):
+    def __init__(self) -> None:
+        super().__init__()
+        self.leftMotor = xrp.XRPMotor(0)
+        self.rightMotor = xrp.XRPMotor(1)
+        self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
+        # ... encoders, gyro, odometry ...
+
+    def arcadeDrive(self, fwd: float, rot: float) -> None:
+        self.drive.arcadeDrive(fwd, -rot, False)
+
+
+class ArcadeDrive(commands2.Command):
+    def __init__(self, drive, forward, rotation) -> None:
+        super().__init__()
+        self.drive = drive
+        self.forward = forward
+        self.rotation = rotation
+        self.addRequirements(self.drive)
+
+    def execute(self) -> None:
+        self.drive.arcadeDrive(self.forward(), self.rotation())
+
+
+class RobotContainer:
+    def __init__(self) -> None:
+        self.drivetrain = Drivetrain()
+        self.joystick = wpilib.Joystick(0)
+        self.drivetrain.setDefaultCommand(
+            ArcadeDrive(
+                self.drivetrain,
+                lambda: -self.joystick.getRawAxis(1),
+                lambda: self.joystick.getRawAxis(0),
+            )
+        )
+```
+
+</td>
+<td valign="top">
+
+```python
+import magicbot
+import wpilib
+import xrp
+from magicbot import will_reset_to
+from wpilib.drive import DifferentialDrive
+
+
+class Drivetrain:
+    leftMotor: xrp.XRPMotor
+    rightMotor: xrp.XRPMotor
+    # ... encoder, gyro, sensor type hints ...
+
+    forward = will_reset_to(0.0)
+    rotation = will_reset_to(0.0)
+
+    def setup(self) -> None:
+        self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
+        # ... encoders, gyro, odometry ...
+
+    def arcadeDrive(self, fwd: float, rot: float) -> None:
+        self.forward = fwd
+        self.rotation = rot
+
+    def execute(self) -> None:
+        self.drive.arcadeDrive(self.forward, -self.rotation, False)
+
+
+class MyRobot(magicbot.MagicRobot):
+    drivetrain: Drivetrain
+
+    def createObjects(self) -> None:
+        self.leftMotor = xrp.XRPMotor(0)
+        self.rightMotor = xrp.XRPMotor(1)
+        self.joystick = wpilib.Joystick(0)
+
+    def teleopPeriodic(self) -> None:
+        self.drivetrain.arcadeDrive(
+            -self.joystick.getRawAxis(1),
+            self.joystick.getRawAxis(0),
+        )
+```
+
+</td>
+</tr>
+</table>
+
+
 
 Deadband, encoder setup, odometry, and the virtual bumper are left out
 of this snippet so the framework difference is easier to see. They are
