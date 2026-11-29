@@ -33,7 +33,7 @@ os.environ["HALSIMXRP_HOST"] = "192.168.42.1"
 os.environ["HALSIMXRP_PORT"] = "3540"
 
 MIN_DIST = 0.2 # minimum distance to obstacle in meters
-xoDEADBAND = 0.1
+DEADBAND = 0.1
 kS = 0.5
 
 def squareSpeed(speed: float) -> float:
