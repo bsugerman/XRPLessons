@@ -13,82 +13,72 @@
 #    # Windows
 #    py -3 -m robotpy sim --xrp
 #
-#    # Linux/macOS/Chromebook
+#    # Linux/macOS
 #    python -m robotpy sim --xrp
 #
-# By default, the WPILib simulation GUI will be displayed. To disable the display
+# By default the WPILib simulation GUI will be displayed. To disable the display
 # you can add the --nogui option
 #
 
 import os
+import typing
 
-import magicbot
 import wpilib
-import xrp
+import commands2
 
-from components.arm import Arm
-from components.drivetrain import Drivetrain
+from robotcontainer import RobotContainer
 
 # If your XRP isn't at the default address, set that here
 os.environ["HALSIMXRP_HOST"] = "192.168.42.1"
 os.environ["HALSIMXRP_PORT"] = "3540"
 
 
-class MyRobot(magicbot.MagicRobot):
-    """A MagicBot robot.
-
-    The two lines below are the whole "wiring diagram". MagicBot sees the
-    type hints, creates a ``Drivetrain`` and an ``Arm``, and injects the
-    matching hardware from ``createObjects()`` into them.
-
-    This means you don't define self.drivetrain=Drivetrain() or
-    self.arm = Arm(). Magicbot will do it for you. 
+class MyRobot(commands2.TimedCommandRobot):
+    """
+    Command v2 robots are encouraged to inherit from TimedCommandRobot, which
+    has an implementation of robotPeriodic which runs the scheduler for you
     """
 
-    drivetrain: Drivetrain # MagicBot's way of self.drivetrain=Drivetrain()
-    arm: Arm # MagicBot's way of self.arm=Arm()
+    autonomousCommand: typing.Optional[commands2.Command] = None
 
-    def createObjects(self) -> None:
-        """Create every piece of hardware in one place.
-
-        MagicBot calls this before it creates the components. Do not use
-        ``self.drivetrain`` or ``self.arm`` here; they do not exist yet.
+    def robotInit(self) -> None:
+        """
+        This function is run when the robot is first started up and should be used for any
+        initialization code.
         """
 
-        # The XRP has the left and right motors set to
-        # PWM channels 0 and 1 respectively.
-        self.leftMotor = xrp.XRPMotor(0)
-        self.rightMotor = xrp.XRPMotor(1)
+        # Instantiate our RobotContainer.  This will perform all our button bindings, and put our
+        # autonomous chooser on the dashboard.
+        self.container = RobotContainer()
 
-        # The XRP has onboard encoders that are hardcoded
-        # to use DIO pins 4/5 and 6/7 for the left and right.
-        self.leftEncoder = wpilib.Encoder(4, 5)
-        self.rightEncoder = wpilib.Encoder(6, 7)
+    def disabledInit(self) -> None:
+        """This function is called once each time the robot enters Disabled mode."""
 
-        # Onboard sensors.
-        self.gyro = xrp.XRPGyro()
-        self.accelerometer = wpilib.BuiltInAccelerometer()
-        self.reflectanceSensor = xrp.XRPReflectanceSensor()
-        self.distanceSensor = xrp.XRPRangefinder()
+    def disabledPeriodic(self) -> None:
+        """This function is called periodically when disabled"""
 
-        # Device number 4 maps to the physical Servo 1 port on the XRP.
-        self.armServo = xrp.XRPServo(4)
+    def autonomousInit(self) -> None:
+        """This autonomous runs the autonomous command selected by your RobotContainer class."""
+        self.autonomousCommand = self.container.getAutonomousCommand()
 
-        # Assumes a gamepad plugged into channel 0.
-        self.joystick = wpilib.Joystick(0)
+        if self.autonomousCommand:
+            self.autonomousCommand.schedule()
 
-    def teleopPeriodic(self) -> None:
-        """Read the controller and ask the drivetrain to drive.
-
-        This replaces ``commands/arcadedrive.py``. There is no command
-        object and no scheduler: we simply hand the values to the
-        component, and its ``execute()`` runs later this same loop.
-        """
-
-        forward = -self.joystick.getRawAxis(1)
-        rotation = self.joystick.getRawAxis(0)
-
-        self.drivetrain.arcadeDrive(forward, rotation)
+    def autonomousPeriodic(self) -> None:
+        """This function is called periodically during autonomous"""
 
     def teleopInit(self) -> None:
-        self.drivetrain.stop()
+        # This makes sure that the autonomous stops running when
+        # teleop starts running. If you want the autonomous to
+        # continue until interrupted by another command, remove
+        # this line or comment it out.
+        if self.autonomousCommand:
+            self.autonomousCommand.cancel()
+        self.container.teleopInit()
+
+    def teleopPeriodic(self) -> None:
+        """This function is called periodically during operator control"""
+
+    def testInit(self) -> None:
+        # Cancels all running commands at the start of test mode
+        commands2.CommandScheduler.getInstance().cancelAll()
