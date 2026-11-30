@@ -3,9 +3,13 @@
 This is straight out of Gene Panov's lessons. Please watch the video
 at https://www.youtube.com/watch?v=IMcCfoPA8P4
 
-# The file structure has changed again!
+You don't need to download his code from github, it is already in this
+directory's folder, as well as everything he says to add in the
+answers/` directory. `
 
-We are continuing with the commands-style codebase, and now Gene Panov
+## The file structure has changed again!
+
+We are continuing with the commands-style codebase, and now Gene 
 has added a LOT of functionality that he will discuss in this and the
 next lesson. 
 

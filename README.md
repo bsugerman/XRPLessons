@@ -1,6 +1,9 @@
 # Lessons for using the XRP robot.
 
-Based on the video tutorials and repositories of Gene Panov
+These lessons are based on the amazing video tutorials and
+repositories of Dr. Gene Panov, who is a mentor on FRC Team 714. Huge
+thanks to him for discovering the XRP, posting the videos, and making
+the code public.
 
 * Lesson 01
    - Gene Panov's first video, introduction to XRP robot and very basic drive.
@@ -21,3 +24,31 @@ Based on the video tutorials and repositories of Gene Panov
    - A lot more on proportional controls, including a different way to write feedforward.
 * Lesson 07
    - Reorganizing the code using `magicbot` architecture.
+
+## coming soon...
+
+* Closed-loop drivebase so the wheels turn at the same physical speed
+
+## The complete "FRC Python from Absolute Zero" playlist from Dr. Panov:
+
+1. How We Started: https://www.youtube.com/watch?v=gauDdVtz1wQ
+2. Small safe Robot - XRP: https://www.youtube.com/watch?v=doHw68EDf84
+3. Command Based Small XRP: https://www.youtube.com/watch?v=IMcCfoPA8P4
+3P. Proportional control is everywhere: https://www.youtube.com/watch?v=iWZxhCIgLWY
+3V. Vision for object-following robot: https://www.youtube.com/watch?v=RItXN6ept6Q (the video he mentions of his student explaining the camera is at https://www.youtube.com/watch?v=YXhtoQTlq6U&t)
+3T. Autonomously hitting ostacles using camera: https://www.youtube.com/watch?v=z2iyzgHK9MM
+3Y. Making your own commands: https://www.youtube.com/watch?v=66HoS6A4OZc
+4. Simple Rev Tank: https://www.youtube.com/watch?v=fDLtGSMIzp0
+5. Tank Drive with Odometry: https://www.youtube.com/watch?v=DhYMjLz0ync
+6. Swerve Drive with Odometry: https://www.youtube.com/watch?v=44iMiQXQH5U
+6A. Simple Localization with Limelight: https://www.youtube.com/watch?v=XaRrQIs9nD4
+7. Robotic Arm: https://www.youtube.com/watch?v=LK_3x4hh1ik
+8. Limelight Camera: https://www.youtube.com/watch?v=8b9DZQ8CyII
+9. Intake: https://www.youtube.com/watch?v=66ylrm3AKcE
+10. Shooter: https://www.youtube.com/watch?v=EaTflxCLpQY
+11. First Real Command: https://www.youtube.com/watch?v=fVBM7mdL_tU
+12. Command with timers: https://www.youtube.com/watch?v=olkrq8lZ9bs
+13. Autonomous Driving Part A: https://www.youtube.com/watch?v=qyBeTRxfuNw
+14. Autonomous Driving Part B: https://www.youtube.com/watch?v=Qx2SbmgZEFw
+15. Super simple Photon vision: https://www.youtube.com/watch?v=wza2zjz49co
+16. Dirt cheap FRC Robot localizer: https://www.youtube.com/watch?v=uepJraxo4rA

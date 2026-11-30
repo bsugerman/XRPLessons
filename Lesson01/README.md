@@ -1,6 +1,6 @@
 # Super simple Python code to get XRP robot working with joystick and odometry.
 e
-This code goes with the video https://youtu.be/doHw68EDf84?si=42V_fk2upLhxCt7r
+This code goes with the video https://youtu.be/doHw68EDf84
 and is just a clone of github.com/epanov1602/XRPSuperSimple but with
 my own comments in the README. 
 
