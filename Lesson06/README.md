@@ -1,4 +1,4 @@
-# Adding new functions to the XRP robot
+# Adding new functions and command-based instribution to the XRP robot
 
 This is straight out of Gene Panov's lessons. Please watch the video
 at https://www.youtube.com/watch?v=IMcCfoPA8P4

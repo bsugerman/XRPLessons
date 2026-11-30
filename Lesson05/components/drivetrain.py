@@ -16,9 +16,6 @@ from wpilib.drive import DifferentialDrive
 from wpimath.geometry import Pose2d, Rotation2d
 from wpimath.kinematics import DifferentialDriveOdometry
 
-DEADBAND = 0.1
-MIN_DIST = 0.15  # meters
-
 
 class Drivetrain:
     """Owns the drive motors, encoders, gyro, and odometry.
@@ -79,8 +76,8 @@ class Drivetrain:
         them later in the same loop.
         """
 
-        self.forward = wpimath.applyDeadband(fwd, DEADBAND)
-        self.rotation = wpimath.applyDeadband(rot, DEADBAND)
+        self.forward = fwd
+        self.rotation = rot
 
     def stop(self) -> None:
         """Request zero forward and rotation speed."""
@@ -91,13 +88,7 @@ class Drivetrain:
     def execute(self) -> None:
         """Runs every enabled control loop, after ``teleopPeriodic()``."""
 
-        fwd = self.forward
-
-        # Simple virtual bumper: never drive forward into an obstacle.
-        if self.getDistanceToObstacle() < MIN_DIST and fwd > 0:
-            fwd = 0.0
-
-        self.drive.arcadeDrive(fwd, -self.rotation, False)
+        self.drive.arcadeDrive(self.forward, -self.rotation, False)
 
         pose = self.odometry.update(
             Rotation2d.fromDegrees(self.getGyroAngleZ()),
