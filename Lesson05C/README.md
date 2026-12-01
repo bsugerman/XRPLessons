@@ -89,6 +89,7 @@ Maybe `kP` is now 2. Let's retrace the readings for the steps above:
   our 0.02-m tolerance.
 
 The blue curve below shows what we just described, as we try to reach the fixed distance of 0.2 meters, now with a tolerance of 0.01-m (grey line).
+
 ![Second Try at PID](images/Ex02.png)
 
 The `kI` (Integral) term is a "frustration timer" that adds up your
@@ -106,6 +107,7 @@ with the example above, here is how `kI` solves it.
 The blue curve below shows what we just described, and you can see
 the `kI` term kick in that little extra boost at reading 11 to reach
 the threshold. 
+
 ![Third Try at PID](images/Ex03.png)
 
 There is a danger with using `kI` however. By the time we reach the threshold
