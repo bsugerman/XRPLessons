@@ -214,8 +214,13 @@ calls that are in the commands version in this Lesson 3 directory.
     * 
     * ...
 
-# Project: Add deadband and stopping if the sensor is 0.15-m from an
-  obstacle back into the robot control system.
+# Project: 
+
+In Lesson 01, we added deadband and stopping if the sensor is 0.15-m from an obstacle. Put those into this `commands` version of the robot control system. My version is in the `answers/` directory. 
+
+# Up Next:
+
+The next lesson shows how to use a completely different architecture called `magicbot`. After Lesson 04, you will see that many of the lessons have a "C" or "M" after them, which means they are written for the `commands` or `magicbot` methods, respectively. 
 
 ## A few notes
 
