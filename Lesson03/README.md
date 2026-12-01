@@ -220,7 +220,10 @@ In Lesson 01, we added deadband and stopping if the sensor is 0.15-m from an obs
 
 # Up Next:
 
-The next lesson shows how to use a completely different architecture called `magicbot`. After Lesson 04, you will see that many of the lessons have a "C" or "M" after them, which means they are written for the `commands` or `magicbot` methods, respectively. 
+The next lesson shows how to use a completely different framework
+called `magicbot`. After Lesson 04, you will see that many of the
+lessons have a "C" or "M" after them, which means they are written for
+the `commands` or `magicbot` methods, respectively.
 
 ## A few notes
 

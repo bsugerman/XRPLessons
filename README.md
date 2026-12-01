@@ -12,11 +12,12 @@ the code public.
 * Lesson 02
    - Adding feedforward to make driving a little easier.
 * Lesson 03
-   - Reorganizing the code using `commands` architecture.
+   - Reorganizing the code using `commands` framework.
 * Lesson 04
-   - Reorganizing the code using `magicbot` architecture.
+   - Reorganizing the code using `magicbot` framework.
 
- #### From this point forward, anything ending in 'C' uses the `commands` architecture, and 'M' uses `magicbot`
+### From this point forward, anything ending in 'C' uses the
+      `commands` framework, and 'M' uses `magicbot`
 
 * Lesson 05C
    - Learning PID 
