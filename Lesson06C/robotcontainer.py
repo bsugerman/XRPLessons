@@ -17,10 +17,6 @@ from commands.rotateangle import RotateAngle
 
 from subsystems.drivetrain import Drivetrain
 from subsystems.arm import Arm
-from subsystems.stopwatch import Stopwatch
-
-from commands.aimtodirection import AimToDirection
-from commands.gotopoint import GoToPoint
 
 class RobotContainer:
     """
@@ -34,8 +30,6 @@ class RobotContainer:
         # The robot's subsystems are defined here
         self.drivetrain = Drivetrain()
         self.arm = Arm()
-
-        self.stopwatch = Stopwatch("race-time")
 
         # Assume that joystick "j0" is plugged into channel 0
         self.j0 = CommandXboxController(0)

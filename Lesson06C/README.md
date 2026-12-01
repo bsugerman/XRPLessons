@@ -24,8 +24,12 @@ next lesson.
 * `commands/drivedistance.py`
   * `DriveDistance(commands2.Command)`: custom command to drive a certain dist* `commands/rotateangle.py`
   * `RotateAngle(commands2.Command)`: custom command to rotate a certain distance
-* `commands/aimtodirection.py`
-  * `AimToDirection(commands2.Command)`: custom command to aim at a given direction
-* `commands/gotopoint.py`
-  * `GoToPoint(commands2.Command)`: custom command to drive to a point. 
 
+## An important note from Dr. Panov: the minimum required for a `command`
+
+In your `commandsv2.Command` class, you must have the following functions defined:
+
+* `initialize()`: when the command starts, this is what your robot must do.
+* `execute()`: what should the robot do while the command is in progress?
+* `end()`: what should the robot do when the command is finished?
+* `isFinished()`: when do you consider the command to be finished?
