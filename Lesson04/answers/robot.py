@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+#
+# Copyright (c) FIRST and other WPILib contributors.
+# Open Source Software; you can modify and/or share it under the terms of
+# the WPILib BSD license file in the root directory of this project.
+#
+
+# Run the program
+# ---------------
+#
+# To run the program you will need to explicitly use the ws-client option:
+#
+#    # Windows
+#    py -3 -m robotpy sim --xrp
+#
+#    # Linux/macOS/Chromebook
+#    python -m robotpy sim --xrp
+#
+# By default, the WPILib simulation GUI will be displayed. To disable the display
+# you can add the --nogui option
+#
+
+import os
+
+import magicbot
+import wpilib
+import xrp
+
+from components.arm import Arm
+from components.drivetrain import Drivetrain
+
+# If your XRP isn't at the default address, set that here
+os.environ["HALSIMXRP_HOST"] = "192.168.42.1"
+os.environ["HALSIMXRP_PORT"] = "3540"
+
+
+class MyRobot(magicbot.MagicRobot):
+    """A MagicBot robot.
+
+    The two lines below are the whole "wiring diagram". MagicBot sees the
+    type hints, creates a ``Drivetrain`` and an ``Arm``, and injects the
+    matching hardware from ``createObjects()`` into them.
+
+    This means you don't define self.drivetrain=Drivetrain() or
+    self.arm = Arm(). Magicbot will do it for you. 
+    """
+
+    drivetrain: Drivetrain # MagicBot's way of self.drivetrain=Drivetrain()
+    arm: Arm # MagicBot's way of self.arm=Arm()
+
+    def createObjects(self) -> None:
+        """Create every piece of hardware in one place.
+
+        MagicBot calls this before it creates the components. Do not use
+        ``self.drivetrain`` or ``self.arm`` here; they do not exist yet.
+        """
+
+        # The XRP has the left and right motors set to
+        # PWM channels 0 and 1 respectively.
+        self.leftMotor = xrp.XRPMotor(0)
+        self.rightMotor = xrp.XRPMotor(1)
+
+        # The XRP has onboard encoders that are hardcoded
+        # to use DIO pins 4/5 and 6/7 for the left and right.
+        self.leftEncoder = wpilib.Encoder(4, 5)
+        self.rightEncoder = wpilib.Encoder(6, 7)
+
+        # Onboard sensors.
+        self.gyro = xrp.XRPGyro()
+        self.accelerometer = wpilib.BuiltInAccelerometer()
+        self.reflectanceSensor = xrp.XRPReflectanceSensor()
+        self.distanceSensor = xrp.XRPRangefinder()
+
+        # Device number 4 maps to the physical Servo 1 port on the XRP.
+        self.armServo = xrp.XRPServo(4)
+
+        # Assumes a gamepad plugged into channel 0.
+        self.joystick = wpilib.Joystick(0)
+
+    def teleopPeriodic(self) -> None:
+        """Read the controller and ask the drivetrain to drive.
+
+        This replaces ``commands/arcadedrive.py``. There is no command
+        object and no scheduler: we simply hand the values to the
+        component, and its ``execute()`` runs later this same loop.
+        """
+
+        forward = -self.joystick.getRawAxis(1)
+        rotation = self.joystick.getRawAxis(0)
+
+        self.drivetrain.arcadeDrive(forward, rotation)
+
+    def teleopInit(self) -> None:
+        self.drivetrain.stop()
