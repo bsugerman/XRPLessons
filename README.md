@@ -14,19 +14,23 @@ the code public.
 * Lesson 03
    - Reorganizing the code using `commands` architecture.
 * Lesson 04
+   - Reorganizing the code using `magicbot` architecture.
+
+ #### From this point forward, anything ending in 'C' uses the `commands` architecture, and 'M' uses `magicbot`
+
+* Lesson 05C
    - Learning PID 
    - You add a virtual bumper so the robot doesn't hit things
-* Lesson 05
+* Lesson 06C
    - Gene Panov's 2nd video
    - You bind buttons to commands and program many different actions
-* Lesson 06
+* Lesson 07C
    - Gene Panov's 3rd video
    - A lot more on proportional controls, including a different way to write feedforward.
-* Lesson 07
-   - Reorganizing the code using `magicbot` architecture.
 
 ## coming soon...
 
+* Magicbot versions of lessons 5-7
 * Closed-loop drivebase so the wheels turn at the same physical speed
 
 ## The complete "FRC Python from Absolute Zero" playlist from Dr. Panov:
