@@ -236,7 +236,7 @@ The PID controller pushes the robot backwards very fast, and so it
 tends to end up much farther from the obstacle than k.VIRTUAL_BUMPER_MIN.
 Clearly this could use a lot of tuning.
 
-In Lessons 5 and 6, we'll be going back to Gene Panov's videos for
+In Lessons 6 and 7, we'll be going back to Gene Panov's videos for
 adding a lot of button and drive commands. At the bottom of his
 `subsystems/drivetrain.py` you will find a function called
 `_protect_from_min_motor_speed()`, which is another way to
