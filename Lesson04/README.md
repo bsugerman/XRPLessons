@@ -1,228 +1,565 @@
-# What happened when you told the robot to stop 15-cm away from an obstacle in Lesson 01?
+# Lesson 3, again: the same robot with MagicBot
 
-If you drove full speed toward a wall, you crashed into the wall. But
-you told the robot to stop the motors when the distance sensor reached
-0.15-m. Why didn't it work? Your robot was going at 100% speed until
-0.15-m and then once the sensor realized it was under that distance,
-it stopped sending power to the motors. It didn't **stop** them, it
-just stopped pushing them. Your robot has momentum and keeps rolling,
-and _smack_, it hits the wall. Yes, you could make the offset distance
-larger, say 0.3 meters, but a better solution is to force the robot to
-start slowing down as it approaches 0.15 meters. You already learned
-about this in Lesson 04, when you did Proportional Drive: proportional
-drive pushes less on the motors as you arrive closer to the stopping
-point. The proportional constant `kP` is actually part of a larger control
-system called **PID**.
+This folder is the **same robot as `Lesson03`**, rebuilt with
+[MagicBot](https://robotpy.readthedocs.io/en/stable/magicbot/) instead of
+WPILib's command-based framework (`commands2`).
 
-# What is PID?
+The goal is not "one framework is better." The goal is to see that both
+frameworks answer the same question:
 
-Think of PID as a feedback loop. Your brain does this all the time,
-and you didn't even realize it.  When you put in a little bit of input
-(move the joystick), you expect a certain outcome (robot moves). If it
-doesn't move if pushed a little, then you keep pushing more until it
-moves. But then if it jumps forward really quickly and you didn't want
-that, you back off on the controller, and fiddle around back and
-forth quickly until you found the speed you wanted. You just did PD
-control on-the-fly with your brain. The robot moves **proportionally**
-to how much you push forward on the controller (the **P** term). But
-when it moved too fast (a large change in a short time) you pushed a
-little less -- that change is a **derivative** and you subtracted
-signal when the derivative was too high (the **D** term). Now let's
-say you drove it forward for a while but noticed it keeps turning a
-little to the right. You say to yourself "I need to push the
-controller up and slightly to the left to make it go straight." You
-noticed that over a long time, it wasn't behaving quite correctly and
-you took the sum (or **integral**) of that behavior and corrected for
-it. You just did PD control on-the-fly.  Put them all together and
-that is PID.
+> Where does each piece of code belong?
 
-In code, PID is a math equation for that control, where you define the
-constants `kP`, `kI`, and `kD`, and a goal, like move forward 10 cm or
-rotate this arm to 90 degrees. Let's use the example of the distance
-sensor and stopping at 20 cm from an object. Let's work through a
-numeric example. You start 0.5 m away, you define your **setpoint** as
-0.2 m, and for no particular reason, you define `kP=3`. We start at
-Reading 1, which is the first sensor measurement. 
+They just draw the boundaries differently.
 
-* Reading 1: The robot is  at 0.5 m and the goal is 0.2 m.
-  * The error is `0.5 - 0.2 = 0.3 m`
-  * `kP` calculates `0.3*3` and sends 90% power. The robot rockets forward.
-* Reading 2: You are now at 0.3 m.
-  * The error is `0.3 - 0.2 = 0.1 m`.
-  * `kP` calculates `0.1*3` and sends 30% power. The robot slows down, but
-  it was already moving fast, so its momentum still carries it fast.
-* Reading 3: Momentum made it overshoot and it is now at 0.1 m.
-  * The error is `0.1 - 0.2 = -0.1 m`
-  * `kP` calculates `-0.1*3` and sends 30% power to drive the robot
-  backwards.
-* Reading 4: The robot overshoots to 0.25 m.
-  * The error is `0.25 - 0.2 = 0.05 m`
-  * `kP` calculates 15% power to drive forward.
-* Future readings: 
-  * The robot drives forward, and overshoots, backs up and overshoots,
-  and keeps this up until the power level is too low to overcome static
-  friction. The motors whine and never stop. 
+| | Command-based (`Lesson03`) | MagicBot (`Lesson07`) |
+|---|---|---|
+| Hardware owner | `Subsystem` | component (plain class) |
+| One behavior | `Command` | method on a component |
+| "Always running" behavior | default command | `execute()` + `will_reset_to` |
+| Sequence of steps | `Command` group / `SequentialCommandGroup` | `StateMachine` |
+| Wiring | `RobotContainer` | `createObjects()` + type hints |
+| Loop driver | `CommandScheduler` | `MagicRobot` |
 
-OK, these oscillations are ridiculous, and unnecessary. Let's build in
-a **tolerance** that says "if we are within this distance from our
-setpoint, stop." We could use a tolerance of 1 cm. That stops some of
-the oscillation at the end. But the speed of our first jump from
-50 to 30 cm was clearly way too fast. We could lower `kP` and the robot would
-move slower in that first jump. It would also move slower in every
-other step. So instead, let's try to slow it down when it tries to
-change its speed by a huge amount by applying a `kD` (Derivative)
-term, to stop huge sudden changes. So let's imagine we have `kP` and
-`kD` tuned nicely, so the robot doesn't violently overshoot anymore.
-Maybe `kP` is now 2. Let's retrace the readings for the steps above:
+---
 
-* Reading 1: You are at 0.5 m and the goal is 0.2 m. `kP` sends 60% power and
-  the robot drives forward to 0.35 m.
-* Reading 2: You are now 0.15 m away.  `kP` sends 30% power and drives
-  the robot forward to 0.28 m.
-* Reading 3: You are now 0.08 m away. `kP` sends 16% power and drives
- the robot forward to 0.23 m.
-* Reading 4: You are now 0.03 m away. `kP` sends 6% power, which is too little
-  to move the robot, and the motors whine forever because they aren't within
-  our 0.01-m tolerance.
+## 1. The big idea
 
-The `kI` (Integral) term is a "frustration timer" that adds up your
-remaining error over time to give the motors an extra push when `kP`
-alone isn't strong enough to reach the target.  Continuing directly
-with the example above, here is how `kI` solves it.
+MagicBot has three rules:
 
-* Reading 5: You are still 0.03 m away. `kI` sees an 0.03-m error and adds 1%
-  extra power.
-* Reading 6-10: You are still 0.03 m away. 'kI` adds another 1% extra power
-  at each reading.
-* Reading 11: You reach 12% power which was enough to overcome friction,
-  and the robot creeps forward until it reaches less than 0.01-m distance. 
+1. **All hardware is created in one place:** `MyRobot.createObjects()`.
+2. **Components are plain Python classes.** They do not create motors.
+   They declare what they need with type hints, and MagicBot hands it
+   to them. This is called **dependency injection**.
+3. **Every component has an `execute()` method.** MagicBot calls it once
+   per control loop. That is where the component does its work.
 
-There is a danger with using `kI` however. By the time we reach the threshold
-distance, `kI` might have added in so much extra power that we still
-overshoot. This is called "the integral windup". The Integral term can
-be very helpful when fighting against a constant force like gravity or
-to keep a flywheel spinning at an exact speed, but for driving a robot,
-people often leave `kI=0`.
+If you remember those three rules, you can read the whole folder.
 
-At this point, you might be saying to yourself "Wait a minute!
-Feed-forward provides a static-friction term `S` that keeps the motor
-able to turn all the time." And indeed, feed-forward can be added to
-PID for this very purpose. We set a minimum power level that is _just_
-enough to almost overcome static friction, and then if the `kP` term
-gives 2% power, that is 2% on top of whatever was needed to overcome
-internal friction, and so to motors actually turn. No need for `kI`.
 
-# Let's use PID to make a "Virtual Bumper"
+What is this "injection"?  It means giving access to components
+(motors, sensors, etc) without having to manually define/pass them
+with a class `__init__`. Yeah, what? Here is the drivetrain from this lesson, written both ways.
 
-The virtual bumper is going to start slowing down the robot if the
-distance sensor is less than 0.4 meters. The robot should not ever
-be closer than 0.2 meters to an object, so this is our setpoint. Let's
-be generous and give a threshold of 0.04 m.
+<table>
+<tr>
+<th>CommandsV2</th>
+<th>MagicBot</th>
+</tr>
+<tr>
+<td valign="top">
 
-VIRTUAL_BUMPER_MAX = 0.5   # start slowing down under this distance (meters)
-VIRTUAL_BUMPER_MIN = 0.2   # stop/goal distance (meters)
-VIRTUAL_BUMPER_TOL = 0.04  # tolerance (meters)
+```python
+import commands2
+import wpilib
+import xrp
+from wpilib.drive import DifferentialDrive
 
-We need P, I, and D values. P is actually the easier one. Bear with me.
-Whatever forward speed we have, we want it to begin to slow down once
-the robot crosses VIRTUAL_BUMPER_MAX, and reach 0 speed at VIRTUAL_BUMPER_MIN.
-Let's define `kP = 1/(VIRTUAL_BUMPER_MAX - VIRTUAL_BUMPER_MAX)` or `kP=5`
-in this case.
 
-The PIDController computes `error = setpoint - measurement` so when
-the robot crosses VIRTUAL_BUMPER_MAX, `error = 0.2-0.4 = -0.2` and PID
-output = `kP x -0.2` = -1. As the distance goes toward
-VIRTUAL_BUMPER_MIN, PID output goes to -0. I don't like the negative
-sign, so I'm going to define `kP = -1/(VIRTUAL_BUMPER_MAX -
-VIRTUAL_BUMPER_MAX)` or `kP=-5`
+class Drivetrain(commands2.Subsystem):
+    def __init__(self) -> None:
+        super().__init__()
+        self.leftMotor = xrp.XRPMotor(0)
+        self.rightMotor = xrp.XRPMotor(1)
+        self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
 
-Now check out this code.
+    def arcadeDrive(self, fwd: float, rot: float) -> None:
+        self.drive.arcadeDrive(fwd, -rot, False)
 
-```
-        distance = self.getDistanceToObstacle()
 
-        if (not math.isnan(distance)
-                and distance < k.VIRTUAL_BUMPER_MAX
-            ):
-            pidOutput = -self.virtualBumper.calculate(distance)
-            pidOutput = _clip(pidOutput, -1.0, 1.0)
-            fwd_speed = min(pidOutput,fwd_speed)
-        else:
-            pidOutput = 0
+class ArcadeDrive(commands2.Command):
+    def __init__(self, drive, forward, rotation) -> None:
+        super().__init__()
+        self.drive = drive
+        self.forward = forward
+        self.rotation = rotation
+        self.addRequirements(self.drive)
+
+    def execute(self) -> None:
+        self.drive.arcadeDrive(self.forward(), self.rotation())
+
+
+class RobotContainer:
+    def __init__(self) -> None:
+        self.drivetrain = Drivetrain()
+        self.joystick = wpilib.Joystick(0)
+        self.drivetrain.setDefaultCommand(
+            ArcadeDrive(
+                self.drivetrain,
+                lambda: -self.joystick.getRawAxis(1),
+                lambda: self.joystick.getRawAxis(0),
+            )
+        )
 ```
 
-Let's say you are driving the robot forward at full speed, so
-`fwd_speed=1`. `kP=-5` so `pidOutput=1`. We take the smaller of
-these: `min(1,1) = 1` and let the robot keep driving forward at
-`fwd_speed=1` The next timestep, distance will be smaller, so
-`pidOutput` will be less than 1 (say 0.9) and `min(0.9,1)=0.9`
-and the robot slows down. It keeps slowing as it approaches the
-VIRTUAL_BUMPER_MIN. If we came in at a lower speed, we would keep
-driving at that lower speed until `pidOutput` was smaller than `fwd_speed`
-and again the robot would slow down.
+</td>
+<td valign="top">
 
-What happens if the robot crosses VIRTUAL_BUMPER_MIN? Then `pidOutput`
-is less than 0, and it drives the robot backwards until it crosses VIRTUAL_BUMPER_MIN. In other words, it makes an elastic boundary and the robot
-can't stay inside VIRTUAL_BUMPER_MIN distance of an object!
+```python
+import magicbot
+import wpilib
+import xrp
+from wpilib.drive import DifferentialDrive
 
-## How to code this.
 
-Where should all this go? We can put them at the top of the file where
-they will be used, but in preparation for more general coding, we
-could also create a `constants.py` file. Let's start with the first
-option. We want the virtual bumper called every time the drivebase is
-called, so this has to go in `subsystems/drivetrain.py`. Go ahead and put
-them there.
+class Drivetrain:
+    leftMotor: xrp.XRPMotor
+    rightMotor: xrp.XRPMotor
 
-In WPILib there is a built-in PID controller called `wpimath.controller.PIDController` so we have to import that with the other import statements:
+    forward = magicbot.will_reset_to(0.0)
+    rotation = magicbot.will_reset_to(0.0)
 
+    def setup(self) -> None:
+        self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
+
+    def arcadeDrive(self, fwd: float, rot: float) -> None:
+        self.forward = fwd
+        self.rotation = rot
+
+    def execute(self) -> None:
+        self.drive.arcadeDrive(self.forward, -self.rotation, False)
+
+
+class MyRobot(magicbot.MagicRobot):
+    drivetrain: Drivetrain
+
+    def createObjects(self) -> None:
+        self.leftMotor = xrp.XRPMotor(0)
+        self.rightMotor = xrp.XRPMotor(1)
+        self.joystick = wpilib.Joystick(0)
+
+    def teleopPeriodic(self) -> None:
+        self.drivetrain.arcadeDrive(
+            -self.joystick.getRawAxis(1),
+            self.joystick.getRawAxis(0),
+        )
 ```
-from wpimath.controller import PIDController
+
+</td>
+</tr>
+</table>
+
+
+
+Deadband, encoder setup, odometry, and the virtual bumper are left out
+of this snippet so the framework difference is easier to see. They are
+the same in both versions.
+
+---
+
+## 2. The files
+
+```text
+Lesson07/
+├── robot.py                     # MyRobot(magicbot.MagicRobot)
+├── components/
+│   ├── __init__.py
+│   ├── drivetrain.py            # Drivetrain component
+│   └── arm.py                   # Arm component
+├── autonomous/
+│   ├── __init__.py
+│   └── drive_forward.py         # DriveForward(AutonomousStateMachine)
+├── requirements.txt
+└── pyproject.toml
 ```
 
-We have to instantiate (create) our bumper, and define the P,I,D
-values as well as the setpoint and tolerance. Put all of this inside
-the `__init__()` function so that it is all initialized.
+Compare that to `Lesson03`:
 
+```text
+Lesson03/
+├── robot.py                     # MyRobot(commands2.TimedCommandRobot)
+├── robotcontainer.py            # RobotContainer: wiring
+├── subsystems/
+│   ├── drivetrain.py            # Drivetrain(commands2.Subsystem)
+│   └── arm.py                   # Arm(commands2.Subsystem)
+└── commands/
+    └── arcadedrive.py           # ArcadeDrive(commands2.Command)
 ```
-self.virtualBumper = PIDController(
-   -1/(k.VIRTUAL_BUMPER_MAX-k.VIRTUAL_BUMPER_MIN),
-    VIRTUAL_BUMPER_kI,
-    VIRTUAL_BUMPER_kD,
-)
-self.virtualBumper.setSetpoint(VIRTUAL_BUMPER_MIN)
-self.virtualBumper.setTolerance(VIRTUAL_BUMPER_TOL)
+
+The `commands/` folder is gone. `robotcontainer.py` is gone. The
+subsystems became components. The `ArcadeDrive` command became a method
+call in `robot.py`.
+
+---
+
+## 3. `robot.py`: hardware and the main loop
+
+```python
+class MyRobot(magicbot.MagicRobot):
+    drivetrain: Drivetrain
+    arm: Arm
+
+    def createObjects(self) -> None:
+        self.leftMotor = xrp.XRPMotor(0)
+        self.rightMotor = xrp.XRPMotor(1)
+        self.leftEncoder = wpilib.Encoder(4, 5)
+        self.rightEncoder = wpilib.Encoder(6, 7)
+        self.gyro = xrp.XRPGyro()
+        # ...
+        self.joystick = wpilib.Joystick(0)
 ```
 
-Now put the bumper logic code with pidOutput into the `def arcadeDrive`
-function. 
+### What the two type hints do
 
-You'll notice that near the top of the `subsystems/drivetrain.py`
-file, there are already a few constants added right under the class
-definition.  There is nothing wrong with that, but it would probably be
-convenient to move all the constants to one constants.py file, so they
-can all be changed easily without hunting for them. You should do that
-in addition to adding the above commands.
+```python
+drivetrain: Drivetrain
+arm: Arm
+```
 
-## There is one thing missing: whining motors
+These lines are not comments and they are not decoration. MagicBot reads
+them and says:
 
-We should also apply a really simple feedforward correction to the
-drive motor, so that a small pidOutput value actually moves the robot.
-For my robot, I found setting `kS=0.5` and using `apply_ks`
-after computing the virtual bumper speed works well. 
+- "There should be a component called `drivetrain` whose class is
+  `Drivetrain`."
+- "Create it for me."
+- "Look at its type hints and inject anything it asks for."
 
-I made a version of all the .py files in the `answers/` directory so you
-can see what the final product looks like, with the virtual bumper,
-feedforward, and a `constants.py` file added.
+You never write `self.drivetrain = Drivetrain()`. MagicBot does it.
 
-## Further work
+### What `createObjects()` does
 
-The PID controller pushes the robot backwards very fast, and so it
-tends to end up much farther from the obstacle than k.VIRTUAL_BUMPER_MIN.
-Clearly this could use a lot of tuning.
+It creates every motor, encoder, sensor, servo, and joystick **once**.
+This is the only place where port numbers and device numbers appear.
+That makes wiring changes easy to find.
 
-In Lessons 5 and 6, we'll be going back to Gene Panov's videos for
-adding a lot of button and drive commands. At the bottom of his
-`subsystems/drivetrain.py` you will find a function called
-`_protect_from_min_motor_speed()`, which is another way to
-implement feedforward. 
+> **Important:** do not touch `self.drivetrain` or `self.arm` inside
+> `createObjects()`. They have not been created yet. MagicBot creates
+> them after `createObjects()` returns.
+
+### `teleopPeriodic()`
+
+```python
+def teleopPeriodic(self) -> None:
+    forward = -self.joystick.getRawAxis(1)
+    rotation = self.joystick.getRawAxis(0)
+    self.drivetrain.arcadeDrive(forward, rotation)
+```
+
+That is the whole driver-control story. It replaces
+`commands/arcadedrive.py` and the default-command binding in
+`RobotContainer`.
+
+There is no command object, no scheduler, and no `addRequirements()`
+because there is no competition for the drivetrain. Only `teleopPeriodic`
+and the autonomous state machine ever call `arcadeDrive()`.
+
+---
+
+## 4. `components/drivetrain.py`: injection and `execute()`
+
+The top of the class is the injection request:
+
+```python
+class Drivetrain:
+    leftMotor: xrp.XRPMotor
+    rightMotor: xrp.XRPMotor
+    leftEncoder: wpilib.Encoder
+    rightEncoder: wpilib.Encoder
+    gyro: xrp.XRPGyro
+    # ...
+```
+
+MagicBot matches these **names and types** against the attributes on
+`MyRobot`. If `robot.py` creates `self.leftMotor` and the component asks
+for `leftMotor: xrp.XRPMotor`, the component gets it. If the name is
+misspelled or the type does not match, MagicBot stops at startup with a
+clear error. That is much nicer than a `None` blowing up mid-match.
+
+### `setup()`
+
+```python
+def setup(self) -> None:
+    self.rightMotor.setInverted(True)
+    self.leftEncoder.setDistancePerPulse(...)
+    self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
+    self.odometry = DifferentialDriveOdometry(...)
+```
+
+`setup()` runs **once**, after injection. Use it for configuration that
+needs the injected hardware. Do not put this in `__init__`: at
+`__init__` time the injected variables do not exist yet.
+
+### `arcadeDrive()` stores a request
+
+```python
+def arcadeDrive(self, fwd: float, rot: float) -> None:
+    self.forward = fwd
+    self.rotation = rot
+```
+
+Notice that this method does **not** write to the motors. It only
+remembers what was requested. This is the MagicBot pattern:
+
+> Control methods set values. `execute()` acts on them.
+
+Why? Because it guarantees that all decisions for one control loop are
+made before any motor is written. It also makes `will_reset_to` work.
+
+### `execute()` acts
+
+```python
+def execute(self) -> None:
+    fwd = self.forward
+
+    if self.getDistanceToObstacle() < MIN_DIST and fwd > 0:
+        fwd = 0.0
+
+    self.drive.arcadeDrive(fwd, -self.rotation, False)
+
+    pose = self.odometry.update(...)
+    SmartDashboard.putNumber("x", pose.x)
+    # ...
+```
+
+This runs once per enabled loop, right after `teleopPeriodic()`. It
+contains exactly the code that used to live in
+`Drivetrain.periodic()` plus the drive call.
+
+### `will_reset_to` is a default command
+
+```python
+forward = will_reset_to(0.0)
+rotation = will_reset_to(0.0)
+```
+
+At the **end** of every loop, MagicBot sets these back to `0.0`.
+
+So if `teleopPeriodic()` calls `arcadeDrive()`, the values are used and
+then cleared. If nothing calls `arcadeDrive()` this loop, the values are
+already `0.0`, and the robot stops.
+
+That is the MagicBot equivalent of a default command:
+
+| Command-based | MagicBot |
+|---|---|
+| `drivetrain.setDefaultCommand(ArcadeDrive(...))` | `forward = will_reset_to(0.0)` |
+| Default command stops when another command takes over | Values reset every loop, so nobody has to "take over" |
+| Scheduler decides who runs | Last caller in the loop wins; next loop starts clean |
+
+### `on_disable()` is not optional
+
+```python
+def on_disable(self) -> None:
+    self.drive.arcadeDrive(0, 0)
+```
+
+`execute()` is **not called while the robot is disabled**. If you only
+set `self.forward = 0.0`, the motors would keep their last PWM value. So
+`on_disable()` writes zero to the motors directly.
+
+This is a common MagicBot mistake. Remember:
+
+- `execute()` = enabled loops only.
+- `on_disable()` = your one chance to make hardware safe when disabled.
+
+---
+
+## 5. `components/arm.py`: the smallest possible component
+
+```python
+class Arm:
+    armServo: xrp.XRPServo
+
+    def setup(self) -> None:
+        self.angle = 0.0
+
+    def setAngle(self, degrees: float) -> None:
+        self.angle = degrees
+
+    def execute(self) -> None:
+        self.armServo.setAngle(self.angle)
+```
+
+Three things to notice:
+
+1. It asks for one piece of hardware.
+2. `setAngle()` only stores the request.
+3. `execute()` writes it to the servo.
+
+A servo holds its position, so writing the same angle every loop is
+harmless. The important part is the shape: **request, then execute.**
+
+---
+
+## 6. `autonomous/drive_forward.py`: a state machine
+
+Command-based sequences look like this:
+
+```python
+forward.andThen(stop)
+```
+
+MagicBot uses a state machine:
+
+```python
+class DriveForward(magicbot.AutonomousStateMachine):
+    MODE_NAME = "Drive Forward"
+    DEFAULT = True
+
+    drivetrain: Drivetrain
+
+    @magicbot.timed_state(duration=2.0, first=True, next_state="stop")
+    def drive(self) -> None:
+        self.drivetrain.arcadeDrive(0.5, 0.0)
+
+    @magicbot.state
+    def stop(self) -> None:
+        self.drivetrain.stop()
+        self.done()
+```
+
+- `MODE_NAME` is the name shown in the dashboard chooser.
+- `DEFAULT = True` makes it the default selection.
+- `@timed_state(duration=2.0, ...)` runs `drive()` for two seconds.
+- `next_state="stop"` names the next step.
+- `@state` runs until it calls `next_state()` or `done()`.
+- `self.done()` ends the autonomous routine.
+
+Every state function runs once per autonomous loop. That is why `drive()`
+calls `arcadeDrive()` every loop: the request is cleared by
+`will_reset_to`, so it has to be renewed.
+
+> **Ordering matters in teleop, but not here.** In autonomous, MagicBot
+> runs the state machine first, then `Drivetrain.execute()`. So the
+> request is fresh when the drivetrain uses it.
+
+---
+
+## 7. The control loop, step by step
+
+### Teleop
+
+```text
+MagicRobot loop
+  ├── teleopPeriodic()
+  │     └── drivetrain.arcadeDrive(fwd, rot)   # store request
+  ├── Drivetrain.execute()                     # read request, drive motors
+  ├── Arm.execute()                            # write servo angle
+  └── will_reset_to                             # forward = 0, rotation = 0
+```
+
+### Autonomous
+
+```text
+MagicRobot loop
+  ├── DriveForward state machine
+  │     └── drivetrain.arcadeDrive(0.5, 0.0)   # store request
+  ├── Drivetrain.execute()                     # read request, drive motors
+  ├── Arm.execute()
+  └── will_reset_to                             # forward = 0, rotation = 0
+```
+
+### Disabled
+
+```text
+MagicRobot loop
+  └── Drivetrain.on_disable()                   # write 0 to motors directly
+```
+
+---
+
+## 8. Lifecycle reference
+
+| Method | When it runs | Use it for |
+|---|---|---|
+| `createObjects()` | once, at startup | creating motors, sensors, joystick |
+| `setup()` | once, after injection | configuring injected hardware |
+| `teleopPeriodic()` | every teleop loop | reading the controller |
+| `execute()` | every enabled loop | driving motors, updating odometry |
+| `on_enable()` | when a mode starts | resetting state |
+| `on_disable()` | when the robot is disabled | stopping motors directly |
+| `@timed_state` / `@state` | every autonomous loop | autonomous steps |
+
+---
+
+## 9. Side-by-side translation
+
+| `Lesson03` (command-based) | `Lesson07` |
+|---|---|
+| `MyRobot(commands2.TimedCommandRobot)` | `MyRobot(magicbot.MagicRobot)` |
+| `RobotContainer.__init__()` creates subsystems | `createObjects()` creates hardware; type hints create components |
+| `Drivetrain(commands2.Subsystem)` | `Drivetrain` (plain class) |
+| `Drivetrain.periodic()` | `Drivetrain.execute()` |
+| `Drivetrain.arcadeDrive()` writes motors immediately | `arcadeDrive()` stores; `execute()` writes |
+| `ArcadeDrive(commands2.Command)` | `teleopPeriodic()` calls `drivetrain.arcadeDrive()` |
+| `drivetrain.setDefaultCommand(drive)` | `forward = will_reset_to(0.0)` |
+| `addRequirements(drivetrain)` | no equivalent needed |
+| `CommandScheduler.getInstance().run()` | `MagicRobot` calls `execute()` for you |
+| `SequentialCommandGroup` | `StateMachine` |
+| `commands2.Command` `isFinished()` | `self.done()` |
+
+---
+
+## 10. Running it
+
+From this folder:
+
+```bash
+python -m robotpy sim --xrp
+```
+
+Headless:
+
+```bash
+python -m robotpy sim --xrp --nogui
+```
+
+The first run may need the dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+MagicBot comes from `robotpy-wpilib-utilities`, not from `commands2`.
+That is why `robotpy-commands-v2` is **not** in `requirements.txt` for
+this folder.
+
+---
+
+## 11. Exercises
+
+1. **Add deadband and a virtual bumper**. These will go into
+  `components/drivetrain.py` but not both in the same place. Deadband
+  will go into the function `Drivetrain.arcadeDrive` and virtual
+  bumper into `Drivetrain.execute`. You can see the final product in
+  the `answers` directory.
+
+2. **Add an arm button like in Lesson05.** In `teleopPeriodic()`, if
+   `self.joystick.getRawButton(1)` is pressed, call
+   `self.arm.setAngle(90)`. Otherwise call `self.arm.setAngle(0)`.
+   Notice that you did not need a command class.
+
+3. **Add a second autonomous mode.** Create
+   `autonomous/turn_right.py` with a class that has a different
+   `MODE_NAME`. It will appear in the dashboard chooser automatically.
+
+4. **Make the virtual bumper smarter.** Replace the `MIN_DIST` stop with
+   the PID version from `Lesson04`. The only code that changes is
+   `Drivetrain.execute()`.
+
+5. **Break injection on purpose.** Rename `self.leftMotor` to
+   `self.left_motor` in `createObjects()`. Read the error MagicBot gives
+   you at startup. Then fix it.
+
+---
+
+## 12. Common mistakes
+
+| Mistake | What happens | Fix |
+|---|---|---|
+| Creating motors in a component's `__init__` | injection has nothing to give; hardware is duplicated | create hardware in `createObjects()` |
+| Using a component in `createObjects()` | `AttributeError` | use it in `teleopPeriodic()` or `setup()` |
+| Forgetting `execute()` | MagicBot refuses to start | add `execute()` |
+| Writing motors in `arcadeDrive()` instead of `execute()` | `will_reset_to` becomes pointless; ordering gets confusing | store in the control method, act in `execute()` |
+| Not stopping in `on_disable()` | motors keep running when disabled | write zero directly in `on_disable()` |
+| Calling `self.drivetrain.arcadeDrive()` once in a state and expecting it to persist | request is reset at the end of the loop | call it every loop from the state function |
+
+---
+
+## 13. The one-sentence summary
+
+> Command-based asks *"which command owns the drivetrain right now?"*
+> MagicBot asks *"what did the components request this loop?"*
+
+Both keep hardware code out of `robot.py`. MagicBot does it with
+injection and `execute()`; command-based does it with subsystems, commands,
+and a scheduler.
