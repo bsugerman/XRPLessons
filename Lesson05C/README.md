@@ -63,6 +63,9 @@ Reading 1, which is the first sensor measurement.
   and keeps this up until the power level is too low to overcome static
   friction. The motors whine and never stop. 
 
+The blue curve below shows what we just described, as we try to reach the fixed distance of 0.2 meters (grey line).
+![First Try at PID](images/Ex01.png)
+
 OK, these oscillations are ridiculous, and unnecessary. Let's build in
 a **tolerance** that says "if we are within this distance from our
 setpoint, stop." We could use a tolerance of 1 cm. That stops some of
