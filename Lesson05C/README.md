@@ -68,7 +68,7 @@ The blue curve below shows what we just described, as we try to reach the fixed 
 
 OK, these oscillations are ridiculous, and unnecessary. Let's build in
 a **tolerance** that says "if we are within this distance from our
-setpoint, stop." We could use a tolerance of 1 cm. That stops some of
+setpoint, stop." We could use a tolerance of 2 cm (0.02 m). That stops some of
 the oscillation at the end. But the speed of our first jump from
 50 to 30 cm was clearly way too fast. We could lower `kP` and the robot would
 move slower in that first jump. It would also move slower in every
@@ -86,7 +86,10 @@ Maybe `kP` is now 2. Let's retrace the readings for the steps above:
  the robot forward to 0.23 m.
 * Reading 4: You are now 0.03 m away. `kP` sends 6% power, which is too little
   to move the robot, and the motors whine forever because they aren't within
-  our 0.01-m tolerance.
+  our 0.02-m tolerance.
+
+The blue curve below shows what we just described, as we try to reach the fixed distance of 0.2 meters, now with a tolerance of 0.01-m (grey line).
+![Second Try at PID](images/Ex02.png)
 
 The `kI` (Integral) term is a "frustration timer" that adds up your
 remaining error over time to give the motors an extra push when `kP`
@@ -98,7 +101,12 @@ with the example above, here is how `kI` solves it.
 * Reading 6-10: You are still 0.03 m away. 'kI` adds another 1% extra power
   at each reading.
 * Reading 11: You reach 12% power which was enough to overcome friction,
-  and the robot creeps forward until it reaches less than 0.01-m distance. 
+  and the robot creeps forward until it reaches less than 0.02-m distance. 
+
+The blue curve below shows what we just described, and you can see
+the `kI` term kick in that little extra boost at reading 11 to reach
+the threshold. 
+![Third Try at PID](images/Ex03.png)
 
 There is a danger with using `kI` however. By the time we reach the threshold
 distance, `kI` might have added in so much extra power that we still
