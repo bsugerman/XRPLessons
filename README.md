@@ -1,5 +1,12 @@
 # Lessons for using the XRP robot.
 
+## Step 0: Build the robot:
+
+* Follow this video to build it: https://www.youtube.com/watch?v=D6m1FcjIfis. **Note** There are 3 tiny screws in the kit--two of them are to attach the wheels to the motors, and you will need these even though the guy in the video says you won't. 
+* Follow this video to test it using WPI's XRP website: https://www.youtube.com/watch?v=idhONRByaBM. **Note** We are going to use WPILib moving forward, so you are only going to use this website to perform all the initial tests. 
+
+## WPILib Lessons
+
 These lessons are based on the amazing video tutorials and
 repositories of Dr. Gene Panov, who is a mentor on FRC Team 714. Huge
 thanks to him for discovering the XRP, posting the videos, and making
