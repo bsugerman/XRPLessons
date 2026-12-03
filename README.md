@@ -1,16 +1,16 @@
 # Lessons for using the XRP robot.
 
+These lessons are based on the amazing video tutorials and
+repositories of Dr. Gene Panov, who is a mentor on FRC Team 714. Huge
+thanks to him for discovering the XRP, posting the videos, and making
+the code public.
+
 ## Step 0: Build the robot:
 
 * Follow this video to build it: https://www.youtube.com/watch?v=D6m1FcjIfis. **Note** There are 3 tiny screws in the kit--two of them are to attach the wheels to the motors, and you will need these even though the guy in the video says you won't. 
 * Follow this video to test it using WPI's XRP website: https://www.youtube.com/watch?v=idhONRByaBM. **Note** We are going to use WPILib moving forward, so you are only going to use this website to perform all the initial tests. 
 
-## WPILib Lessons
-
-These lessons are based on the amazing video tutorials and
-repositories of Dr. Gene Panov, who is a mentor on FRC Team 714. Huge
-thanks to him for discovering the XRP, posting the videos, and making
-the code public.
+## First Lessons: Software and Frameworks
 
 * Lesson 01
    - Gene Panov's first video, introduction to XRP robot and very basic drive.
@@ -21,25 +21,30 @@ the code public.
 * Lesson 03
    - Reorganizing the code using `magicbot` framework.
 
-### From this point forward, anything ending in 'C' uses the
-`commands` framework, and 'M' uses `magicbot`
+### From this point forward, anything ending in "C" uses the `commands` framework, and "M" uses `magicbot`
 
-* Lesson 04C
+* Lesson 04
    - Gene Panov's 2nd video
    - You bind buttons to commands and program many different actions
-* Lesson 05C
+* Lesson 05
    - Gene Panov's 3rd video
    - A lot about on proportional controls and making sequences
-* Lesson 06C
-   - Adding feedforward to make driving a little easier.
-* Lesson 07C
+ 
+### What is Feedforward and PID: An intuitive exploration:
+* Lesson 06
+   - Learning Feedforward
+   - Adding the static coefficient to make driving a little easier.
+* Lesson 07
    - Learning PID 
    - You add a virtual bumper so the robot doesn't hit things
+* Lesson 08
+   - Combine feedforward and PID to create a closed-loop drivetrain so the wheels turn at the same physical speed.
 
 ## coming soon...
 
-* Magicbot versions of lessons 4-7
-* Closed-loop drivebase so the wheels turn at the same physical speed
+* Magicbot versions of lessons 4-8
+
+---
 
 # The complete "FRC Python from Absolute Zero" playlist from Dr. Panov:
 
