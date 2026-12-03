@@ -65,7 +65,15 @@ class MyRobot(wpilib.TimedRobot):
         # 1b. obstacle avoidance
         if self.drivetrain.getDistanceToObstacle() < MIN_DIST and fwd_speed > 0:
             fwd_speed = 0.
+        
         self.drivetrain.arcadeDrive(fwd_speed, turn_speed)
+
+        # 1c. Let's move the arm:
+        if self.joystick.getRawButton(1):      # raise if "A" is pressed
+            self.arm.setAngle(90)
+        else:    # lower if "A" is released
+            self.arm.setAngle(0)
+            
         self.drivetrain.periodic()  # updates odometry
 
 
