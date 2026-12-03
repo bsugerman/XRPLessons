@@ -140,7 +140,7 @@ from commands import squares
 ```
 and then binding the button is just one line:
 ```
-self.j0.povDown().onTrue(HalfSquare(self.drivetrain))
+self.j0.povDown().onTrue(squares.HalfSquare(self.drivetrain))
 ```
 
 Go ahead and make that new file and try this out. 
