@@ -17,39 +17,39 @@ the code public.
    - You set up python, pycharm, connect to the robot, and push code. 
    - You add deadband and a very simple virtual bumper. 
 * Lesson 02
-   - Adding feedforward to make driving a little easier.
-* Lesson 03
    - Reorganizing the code using `commands` framework.
-* Lesson 04
+* Lesson 03
    - Reorganizing the code using `magicbot` framework.
 
 ### From this point forward, anything ending in 'C' uses the
       `commands` framework, and 'M' uses `magicbot`
 
-* Lesson 05C
-   - Learning PID 
-   - You add a virtual bumper so the robot doesn't hit things
-* Lesson 06C
+* Lesson 04C
    - Gene Panov's 2nd video
    - You bind buttons to commands and program many different actions
-* Lesson 07C
+* Lesson 05C
    - Gene Panov's 3rd video
-   - A lot more on proportional controls, including a different way to write feedforward.
+   - A lot about on proportional controls and making sequences
+* Lesson 06C
+   - Adding feedforward to make driving a little easier.
+* Lesson 07C
+   - Learning PID 
+   - You add a virtual bumper so the robot doesn't hit things
 
 ## coming soon...
 
-* Magicbot versions of lessons 5-7
+* Magicbot versions of lessons 4-7
 * Closed-loop drivebase so the wheels turn at the same physical speed
 
-## The complete "FRC Python from Absolute Zero" playlist from Dr. Panov:
+# The complete "FRC Python from Absolute Zero" playlist from Dr. Panov:
 
 **1.** How We Started: https://www.youtube.com/watch?v=gauDdVtz1wQ
 
-**2.** Small safe Robot - XRP: https://www.youtube.com/watch?v=doHw68EDf84
+**2.** Small safe Robot - XRP: https://www.youtube.com/watch?v=doHw68EDf84 (this is Lesson 01)
 
-**3.** Command Based Small XRP: https://www.youtube.com/watch?v=IMcCfoPA8P4
+**3.** Command Based Small XRP: https://www.youtube.com/watch?v=IMcCfoPA8P4 (this is Lesson 04)
 
-**3P.** Proportional control is everywhere: https://www.youtube.com/watch?v=iWZxhCIgLWY
+**3P.** Proportional control is everywhere: https://www.youtube.com/watch?v=iWZxhCIgLWY (this is Lesson 05)
 
 **3V.** Vision for object-following robot: https://www.youtube.com/watch?v=RItXN6ept6Q (the video he mentions of his 
 student explaining the camera is at https://www.youtube.com/watch?v=YXhtoQTlq6U&t)

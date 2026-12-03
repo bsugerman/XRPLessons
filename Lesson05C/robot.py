@@ -13,7 +13,7 @@
 #    # Windows
 #    py -3 -m robotpy sim --xrp
 #
-#    # Linux/macOS/Chromebook
+#    # Linux/macOS
 #    python -m robotpy sim --xrp
 #
 # By default the WPILib simulation GUI will be displayed. To disable the display
@@ -23,8 +23,8 @@
 import os
 import typing
 
-import commands2
 import wpilib
+import commands2
 
 from robotcontainer import RobotContainer
 
@@ -36,7 +36,7 @@ os.environ["HALSIMXRP_PORT"] = "3540"
 class MyRobot(commands2.TimedCommandRobot):
     """
     Command v2 robots are encouraged to inherit from TimedCommandRobot, which
-    has an implementation of robotPeriodic which runs the scheduler for you.
+    has an implementation of robotPeriodic which runs the scheduler for you
     """
 
     autonomousCommand: typing.Optional[commands2.Command] = None
@@ -47,13 +47,12 @@ class MyRobot(commands2.TimedCommandRobot):
         initialization code.
         """
 
-        # Instantiate our RobotContainer. This will perform all our button bindings, and put our
+        # Instantiate our RobotContainer.  This will perform all our button bindings, and put our
         # autonomous chooser on the dashboard.
         self.container = RobotContainer()
 
     def disabledInit(self) -> None:
         """This function is called once each time the robot enters Disabled mode."""
-        self.container.drivetrain.stop()
 
     def disabledPeriodic(self) -> None:
         """This function is called periodically when disabled"""
@@ -75,7 +74,7 @@ class MyRobot(commands2.TimedCommandRobot):
         # this line or comment it out.
         if self.autonomousCommand:
             self.autonomousCommand.cancel()
-        self.container.drivetrain.stop()
+        self.container.teleopInit()
 
     def teleopPeriodic(self) -> None:
         """This function is called periodically during operator control"""
@@ -83,4 +82,3 @@ class MyRobot(commands2.TimedCommandRobot):
     def testInit(self) -> None:
         # Cancels all running commands at the start of test mode
         commands2.CommandScheduler.getInstance().cancelAll()
-        self.container.drivetrain.stop()

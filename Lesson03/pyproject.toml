@@ -13,7 +13,6 @@ robotpy_version = "2024.3.2.2"
 robotpy_extras = [
     # "all",
     # "apriltag",
-    "commands2",
     # "cscore",
     # "navx",
     # "pathplannerlib",
@@ -28,4 +27,7 @@ robotpy_extras = [
 ]
 
 # Other pip packages to install
-requires = []
+# magicbot lives in robotpy-wpilib-utilities
+requires = [
+    "robotpy-wpilib-utilities",
+]
