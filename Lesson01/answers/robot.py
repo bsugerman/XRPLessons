@@ -26,7 +26,7 @@ import wpimath
 import drivetrain
 import arm
 
-MIN_DIST = 0.2 # minimum distance to obstacle in meters
+MIN_DIST = 0.15 # minimum distance to obstacle in meters
 DEADBAND = 0.1 # ignore this percent of joystick motion
 
 # If your XRP isn't at the default address, set that here

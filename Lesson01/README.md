@@ -72,13 +72,13 @@ In the `robotPeriodic` you can put a line that says "if the value of
 `getDistanceToObstacle()` is less than X, stop the robot" with the following:
 
 ```
-    if self.drivetrain.getDistanceToObstacle < 0.2 and fwd_speed > 0:
+    if self.drivetrain.getDistanceToObstacle < 0.15 and fwd_speed > 0:
         fwd_speed = 0.
 ```
 
 Note that we only want to stop the robot from moving **forward** but
 not stop it altogether, otherwise it could never back up! Also note,
-setting the threshold value of 0.2 m here is bad coding if you are
+setting the threshold value of 0.15 m here is bad coding if you are
 trying to make a huge system that lots of people can work on. It is
 never a good idea to hardcode values that someone might want to change
 (same with the deadband). It's a much better idea to define constants

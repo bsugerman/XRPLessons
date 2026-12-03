@@ -1,13 +1,17 @@
 # Everything can't be in robot.py.
 
-You'll notice in Lessons 1 and 2 that everything was put into the
-`robot.py` file. That's fine for one joystick and two motors, but it
-becomes unmaintainable once you add a second mechanism, autonomous
-routines, and multiple drivers. A command-based structure gives each
+You'll notice in Lesson 1 that everything was put into the
+`robot.py` file. That's fine for one joystick, two motors, and a few
+commands, but it
+becomes unmaintainable once you add multiple mechanisms, autonomous
+routines, and multiple drivers. A **command-based structure** gives each
 piece of hardware and each behavior a clear home, and lets WPILib
 coordinate them for you. There is another structure called magicbot,
 which we'll get to later. (If you want to compare now, the same robot
-written with MagicBot is in `Lesson04/`.)
+written with MagicBot is in `Lesson03/`.)
+
+Note that moving forward, any lesson that ends in "C" will use the
+`Commands` framework presented here.
 
 ---
 
@@ -15,12 +19,12 @@ written with MagicBot is in `Lesson04/`.)
 
 ## 1. The problem with "everything in `robot.py`"
 
-In `Lesson01`/`Lesson02`, `MyRobot.robotPeriodic()` does all of this
+In `Lesson01`, `MyRobot.robotPeriodic()` does all of this
 every 20 ms:
 
 ```
-fwd_speed = wpimath.applyDeadband(-self.joystick.getRawAxis(1), DEADBAND)
-turn_speed = wpimath.applyDeadband(self.joystick.getRawAxis(0), DEADBAND)
+fwd_speed = wpimath.applyDeadband(-self.joystick.getRawAxis(1), 0.1)
+turn_speed = wpimath.applyDeadband(self.joystick.getRawAxis(0), 0.1)
 if self.drivetrain.getDistanceToObstacle() < MIN_DIST and fwd_speed > 0:
     fwd_speed = 0.
 self.drivetrain.arcadeDrive(fwd_speed, turn_speed)
@@ -36,8 +40,7 @@ That works, but notice what's mixed together:
 - updating odometry.
 
 Now imagine adding an arm, an elevator, an intake, and an autonomous
-mode. `robotPeriodic()` turns into hundreds of lines of "if this
-button, then that motor." It becomes hard to read, hard to test, and
+mode.  It becomes hard to read, hard to test, and
 easy to break: two pieces of code can fight over the same motor.
 
 ---
@@ -66,10 +69,10 @@ A command is a small, reusable behavior.
 ### The scheduler decides what runs
 
 Instead of coding `robotPeriodic()` manually in `robot.py`, WPILib
-probides robot classes that call this for you. In Lesson 4, we'll be
+provides robot classes that call this for you. In this lesson, we'll be
 using the `TimedCommandRobot` class in `robot.py` for `MyRobot()`.
 
-`TimedCommandRobot.robotPeriodic()` clso calls
+`TimedCommandRobot.robotPeriodic()` also calls
 `CommandScheduler.getInstance().run()` for you.
 
 - It calls `execute()` on running commands.
@@ -115,7 +118,8 @@ Commands snap together:
 forward8inches.andThen(right90degrees).andThen(forward8inches)
 ```
 
-That is how the autonomous routine in `Lesson03` is built: a sequence of small, reusable commands.
+That is how the autonomous routine in `Lesson04C` is built: a sequence
+of small, reusable commands.
 
 ### Automatic periodic calls
 
@@ -129,9 +133,9 @@ in `RobotContainer`. Each file stays small and readable.
 
 ---
 
-## 4. Concrete mapping from Lesson02 # Lesson04
+## 4. Concrete mapping from Lesson01 
 
-| Lesson02 | Lesson03 / `Lesson_subsystems` |
+| Lesson01 | Lesson02 (you are here)  |
 |---|---|
 | `MyRobot.robotPeriodic()` reads joystick and drives | `ArcadeDrive.execute()` as the drivetrain's default command |
 | `drivetrain.arcadeDrive(...)` called every loop | `ArcadeDrive.execute()` calls it |
@@ -157,10 +161,10 @@ than one mechanism, the command-based structure pays for itself.
 > Command-based asks *"what action should the robot be doing right now?"*  
 > The scheduler turns the second question into the first, so you don't have to.
 
-That is why `Lesson04` uses `RobotContainer`, `TimedCommandRobot`,
-subsystems, and commands: it is the structure WPILib is designed
-around, and it is what real FRC teams use to keep complex robots
-understandable.
+That is why `Lesson04C` and beyond uses `RobotContainer`,
+`TimedCommandRobot`, subsystems, and commands: it is the structure
+WPILib is designed around, and it is what real FRC teams use to keep
+complex robots understandable.
 
 ---
 
@@ -186,7 +190,7 @@ what is in this directory. Here is an architecture of what was in Lesson 1:
   * `setAngle()`: moves servo
 
 Now fill in the architecture below with the files, classes, and function
-calls that are in the commands version in this Lesson 3 directory.
+calls that are in the commands version in this Lesson 02 directory.
 
 * `robot.py`
   * class `MyRobot(wpilib.TimedCommandRobot)`
@@ -194,7 +198,7 @@ calls that are in the commands version in this Lesson 3 directory.
     * 
     * ...
 * `robotcontainer.py`
- * class RobotContainer`: central wiring for subsystems, controls, and autonomous
+ * `class RobotContainer`: central wiring for subsystems, controls, and autonomous
    * `__init__()`: 
    * 
    * 
@@ -216,12 +220,106 @@ calls that are in the commands version in this Lesson 3 directory.
 
 # Project: 
 
-In Lesson 01, we added deadband and stopping if the sensor is 0.15-m from an obstacle. Put those into this `commands` version of the robot control system. My version is in the `answers/` directory. 
+In Lesson 01, we added deadband, stopping if the sensor is 0.15-m from
+an obstacle, and moving the arm. Put those into this `commands`
+version of the robot control system. My version is in the `answers/`
+directory.
+
+Remember, the organizational structure is:
+* `subsystems/` files only know the hardware, so in there we create the functions to control hardware. These also hold the rules that must be followed no matter who calls the function. 
+* `commands/` files only know how to create behaviors, so we define what hardware will do for a single use case. 
+* `robotcontainer.py` holds the `RobotContainer()` class, which is the wiring, i.e. "button X makes this happen..."
+
+## Deadband and distance sensor
+
+Both of these touch the drivetrain, but they belong in different layers. 
+The **subsystem** is
+`subsystems/drivetrain.py`, and the **command** to actually make the
+drivebase do things is `commands/arcadedrive.py`.
+
+The deadband has to be applied to forward and rotation values
+when they are being sent to control the drive, so these go in the **commands** file. We need to edit `commands/arcadedrive.py` so the `execute` function reads:
+```
+    def execute(self) -> None:
+        fwd = wpimath.applyDeadband(self.forward(), DEADBAND)
+        rot = wpimath.applyDeadband(self.rotation(), DEADBAND)
+        self.drive.arcadeDrive(fwd, rot)
+```
+Note that we are using `wpimath` so be sure to import it at the top of that
+file.
+
+The rule "never hit an object within 0.15 meters" applies to every use
+and user of the drive system, including autonomous. So that goes into
+the **subsystem** file. We need to change the forward speed before
+passing it to the drive, so add that logic to the `arcadeDrive`
+function in `subsystems/drivetrain.py`:
+
+```
+def arcadeDrive(self, fwd: float, rot: float) -> None:
+    # Safety invariant: no caller may drive forward into an obstacle.
+    if self.getDistanceToObstacle() < 0.15 and fwd > 0:
+        fwd = 0.0
+
+    self.drive.arcadeDrive(fwd, -rot, False)
+```
+
+## Move the arm
+
+We have a subsystem for the arm already made for us, in `subsystems/arm.py`
+which has the functions needed to define the arm subsystem and has the
+only control call we will need: `setAngle`. What we don't have is a command
+to actually move the arm. Commands have a minimum structure that includes
+
+* `initialize()`: when the command starts, this is what your robot must do.
+* `execute()`: what should the robot do while the command is in progress?
+* `end()`: what should the robot do when the command is finished?
+* `isFinished()`: when do you consider the command to be finished?
+
+For moving the arm, the servo simply moves it in one action, so there is no
+need for an `execute()` or `end()` function. The minimum `MoveArm` command
+will look like this:
+```
+import commands2
+
+from subsystems.arm import Arm
+
+
+class MoveArm(commands2.Command):
+    def __init__(self, arm: Arm, angle: float) -> None:
+        super().__init__()
+        self.arm = arm
+        self.angle = angle
+        self.addRequirements(arm)
+
+    def initialize(self) -> None:
+        self.arm.setAngle(self.angle)
+
+    def isFinished(self) -> bool:
+        return True
+```
+You need to put that code into a new file `commands/movearm.py`.
+
+Now we need the wiring, which is in `robotcontainer.py` to tell a
+button press what to actually do.
+
+In the import statements, we need to add
+```
+from commands2.button import JoystickButton
+from commands.movearm import MoveArm
+```
+and then to "bind buttons to actions," inside the `configureButtonBindings()` function, add
+```
+arm_button = JoystickButton(self.joystick, 1)   # button 1 = "A"
+arm_button.onTrue(MoveArm(self.arm, 90))        # pressed  -> up
+arm_button.onFalse(MoveArm(self.arm, 0))        # released -> down
+```
+
+Note: In Lesson 04C, you will see a different way to move the arm. 
 
 # Up Next:
 
 The next lesson shows how to use a completely different framework
-called `magicbot`. After Lesson 04, you will see that many of the
+called `magicbot`. After that, you will see that many of the
 lessons have a "C" or "M" after them, which means they are written for
 the `commands` or `magicbot` methods, respectively.
 

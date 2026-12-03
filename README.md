@@ -22,7 +22,7 @@ the code public.
    - Reorganizing the code using `magicbot` framework.
 
 ### From this point forward, anything ending in 'C' uses the
-      `commands` framework, and 'M' uses `magicbot`
+`commands` framework, and 'M' uses `magicbot`
 
 * Lesson 04C
    - Gene Panov's 2nd video

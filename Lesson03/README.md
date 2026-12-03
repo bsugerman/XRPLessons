@@ -1,6 +1,6 @@
 # Lesson 3, again: the same robot with MagicBot
 
-This folder is the **same robot as `Lesson03`**, rebuilt with
+This folder is the **same robot as `Lesson02`**, rebuilt with
 [MagicBot](https://robotpy.readthedocs.io/en/stable/magicbot/) instead of
 WPILib's command-based framework (`commands2`).
 
@@ -11,7 +11,7 @@ frameworks answer the same question:
 
 They just draw the boundaries differently.
 
-| | Command-based (`Lesson03`) | MagicBot (`Lesson07`) |
+| | Command-based (`Lesson02`) | MagicBot (you are here) |
 |---|---|---|
 | Hardware owner | `Subsystem` | component (plain class) |
 | One behavior | `Command` | method on a component |
