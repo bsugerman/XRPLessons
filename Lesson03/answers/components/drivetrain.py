@@ -7,7 +7,6 @@
 import math
 
 import wpilib
-import wpimath
 import xrp
 
 from magicbot import will_reset_to
@@ -17,8 +16,7 @@ from wpimath.geometry import Pose2d, Rotation2d
 from wpimath.kinematics import DifferentialDriveOdometry
 
 DEADBAND = 0.1
-MIN_DIST = 0.15  # meters
-
+MIN_DIST = 0.15
 
 class Drivetrain:
     """Owns the drive motors, encoders, gyro, and odometry.
@@ -77,10 +75,15 @@ class Drivetrain:
 
         Nothing moves yet. The values are stored, and ``execute()`` uses
         them later in the same loop.
+
+        This method does NOT apply a deadband. A deadband is a property
+        of the joystick, not the drivetrain, so it belongs in
+        ``teleopPeriodic()`` in ``robot.py``. Autonomous commands may
+        legitimately ask for small speeds and should not be zeroed.
         """
 
-        self.forward = wpimath.applyDeadband(fwd, DEADBAND)
-        self.rotation = wpimath.applyDeadband(rot, DEADBAND)
+        self.forward = fwd
+        self.rotation = rot        
 
     def stop(self) -> None:
         """Request zero forward and rotation speed."""

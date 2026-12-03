@@ -149,7 +149,7 @@ the same in both versions.
 ## 2. The files
 
 ```text
-Lesson07/
+Lesson03/
 ├── robot.py                     # MyRobot(magicbot.MagicRobot)
 ├── components/
 │   ├── __init__.py
@@ -162,10 +162,10 @@ Lesson07/
 └── pyproject.toml
 ```
 
-Compare that to `Lesson03`:
+Compare that to `Lesson02`:
 
 ```text
-Lesson03/
+Lesson02/
 ├── robot.py                     # MyRobot(commands2.TimedCommandRobot)
 ├── robotcontainer.py            # RobotContainer: wiring
 ├── subsystems/
@@ -173,11 +173,13 @@ Lesson03/
 │   └── arm.py                   # Arm(commands2.Subsystem)
 └── commands/
     └── arcadedrive.py           # ArcadeDrive(commands2.Command)
+    └── movearm.py               # MoveArm(commands2.Command)
 ```
 
 The `commands/` folder is gone. `robotcontainer.py` is gone. The
 subsystems became components. The `ArcadeDrive` command became a method
-call in `robot.py`.
+call in `robot.py`, and the `MoveArm` command became a method call
+in `teleopPeriodic()`.
 
 ---
 
@@ -234,9 +236,10 @@ def teleopPeriodic(self) -> None:
     self.drivetrain.arcadeDrive(forward, rotation)
 ```
 
-That is the whole driver-control story. It replaces
-`commands/arcadedrive.py` and the default-command binding in
-`RobotContainer`.
+That is the whole driver-control story **before the project**. In the
+project below you will add a deadband and the arm button right here.
+This replaces `commands/arcadedrive.py`, the `MoveArm` command, and the
+button bindings in `RobotContainer`.
 
 There is no command object, no scheduler, and no `addRequirements()`
 because there is no competition for the drivetrain. Only `teleopPeriodic`
@@ -292,7 +295,10 @@ remembers what was requested. This is the MagicBot pattern:
 > Control methods set values. `execute()` acts on them.
 
 Why? Because it guarantees that all decisions for one control loop are
-made before any motor is written. It also makes `will_reset_to` work.
+made before any motor is written. It also makes `will_reset_to` work. It
+also does **not** apply the deadband. A deadband is a property of
+the joystick, so it belongs in `teleopPeriodic()`. Autonomous commands
+may legitimately ask for small speeds and should not be zeroed. 
 
 ### `execute()` acts
 
@@ -313,6 +319,9 @@ def execute(self) -> None:
 This runs once per enabled loop, right after `teleopPeriodic()`. It
 contains exactly the code that used to live in
 `Drivetrain.periodic()` plus the drive call.
+`MIN_DIST` is defined near the top of this file. This is the same
+safety invariant as Lesson02: it applies to every caller, including
+the autonomous state machine.
 
 ### `will_reset_to` is a default command
 
@@ -377,7 +386,15 @@ Three things to notice:
 
 A servo holds its position, so writing the same angle every loop is
 harmless. The important part is the shape: **request, then execute.**
+The component does not decide *when* to move. That is the job of
+`teleopPeriodic()` in `robot.py`:
 
+```python
+if self.joystick.getRawButton(1):      # "A" held
+    self.arm.setAngle(90)
+else:                                   # "A" released
+    self.arm.setAngle(0)
+    
 ---
 
 ## 6. `autonomous/drive_forward.py`: a state machine
@@ -431,10 +448,12 @@ calls `arcadeDrive()` every loop: the request is cleared by
 ```text
 MagicRobot loop
   ├── teleopPeriodic()
+  │     └── apply deadband to joystick axes
   │     └── drivetrain.arcadeDrive(fwd, rot)   # store request
-  ├── Drivetrain.execute()                     # read request, drive motors
+  │     └── arm.setAngle()                     # store request
+  ├── Drivetrain.execute()                     # bumper + drive motors
   ├── Arm.execute()                            # write servo angle
-  └── will_reset_to                             # forward = 0, rotation = 0
+  └── will_reset_to                            # forward = 0, rotation = 0
 ```
 
 ### Autonomous
@@ -473,7 +492,7 @@ MagicRobot loop
 
 ## 9. Side-by-side translation
 
-| `Lesson03` (command-based) | `Lesson07` |
+| `Lesson02` (command-based) | `Lesson03` (MagicBot) |
 |---|---|
 | `MyRobot(commands2.TimedCommandRobot)` | `MyRobot(magicbot.MagicRobot)` |
 | `RobotContainer.__init__()` creates subsystems | `createObjects()` creates hardware; type hints create components |
@@ -486,7 +505,9 @@ MagicRobot loop
 | `CommandScheduler.getInstance().run()` | `MagicRobot` calls `execute()` for you |
 | `SequentialCommandGroup` | `StateMachine` |
 | `commands2.Command` `isFinished()` | `self.done()` |
-
+| Deadband in `ArcadeDrive.execute()` | Deadband in `teleopPeriodic()` |
+| Virtual bumper in `Drivetrain.arcadeDrive()` | Virtual bumper in `Drivetrain.execute()` |
+| `MoveArm` command + `JoystickButton` binding | `self.arm.setAngle()` in `teleopPeriodic()` |
 ---
 
 ## 10. Running it
@@ -515,31 +536,124 @@ this folder.
 
 ---
 
-## 11. Exercises
+## 11. Project: add deadband, the virtual bumper, and the arm
 
-1. **Add deadband and a virtual bumper**. These will go into
-  `components/drivetrain.py` but not both in the same place. Deadband
-  will go into the function `Drivetrain.arcadeDrive` and virtual
-  bumper into `Drivetrain.execute`. You can see the final product in
-  the `answers` directory.
+In `Lesson02` you added three things to the command-based robot:
 
-2. **Add an arm button like in Lesson05.** In `teleopPeriodic()`, if
-   `self.joystick.getRawButton(1)` is pressed, call
-   `self.arm.setAngle(90)`. Otherwise call `self.arm.setAngle(0)`.
-   Notice that you did not need a command class.
+1. a joystick deadband,
+2. a virtual bumper at 0.15 m,
+3. an arm button.
 
-3. **Add a second autonomous mode.** Create
+This is the same robot. The features are the same, but the places they
+live move because MagicBot has no command objects.
+
+The organizational rule is the same as Lesson02:
+
+* `components/` files own hardware **and the rules that must hold no
+  matter who calls them**. The virtual bumper goes here.
+* `teleopPeriodic()` in `robot.py` is the input/wiring layer. It is the
+  MagicBot equivalent of `commands/arcadedrive.py` plus the button
+  bindings, so the deadband and the arm button go here.
+* There is no `commands/` folder, so the arm does not need a `MoveArm`
+  class. A plain method call is enough.
+
+### Deadband: `robot.py`, in `teleopPeriodic()`
+
+A deadband is a property of the **joystick**, not the drivetrain.
+Autonomous commands may legitimately ask for small speeds, so the
+deadband must not live in `Drivetrain.arcadeDrive()`.
+
+Add `import wpimath` and `DEADBAND = 0.1` near the top of `robot.py`,
+then change `teleopPeriodic()` to:
+
+```python
+def teleopPeriodic(self) -> None:
+    # 1. Input shaping: ignore joystick values near zero.
+    forward = wpimath.applyDeadband(-self.joystick.getRawAxis(1), DEADBAND)
+    rotation = wpimath.applyDeadband(self.joystick.getRawAxis(0), DEADBAND)
+
+    # 2. Request a drive speed. Drivetrain.execute() applies the bumper.
+    self.drivetrain.arcadeDrive(forward, rotation)
+
+    # 3. Arm behavior. No command class is needed in MagicBot.
+    if self.joystick.getRawButton(1):      # "A" held
+        self.arm.setAngle(90)
+    else:                                   # "A" released
+        self.arm.setAngle(0)
+```
+
+### Virtual bumper: `components/drivetrain.py`, in `execute()`
+
+"Never drive forward into an obstacle" is a safety rule that should
+hold for every caller, including the autonomous state machine. Add it
+to `Drivetrain.execute()`:
+
+```python
+def execute(self) -> None:
+    fwd = self.forward
+
+    # Safety invariant: no caller may drive forward into an obstacle.
+    if self.getDistanceToObstacle() < MIN_DIST and fwd > 0:
+        fwd = 0.0
+
+    self.drive.arcadeDrive(fwd, -self.rotation, False)
+    ...
+```
+
+Define `MIN_DIST = 0.15` near the top of `components/drivetrain.py`.
+
+Do **not** put the deadband in `Drivetrain.arcadeDrive()`. It is input
+policy, not a drivetrain invariant. The finished `answers/` folder
+keeps `arcadeDrive()` as a pure "store the request" method.
+
+### Arm: `robot.py`, in `teleopPeriodic()`
+
+The arm is the clearest place to see the framework difference. In
+Lesson02 you needed:
+
+```text
+commands/movearm.py          # MoveArm(commands2.Command)
+robotcontainer.py            # JoystickButton(..., 1).onTrue(...).onFalse(...)
+```
+
+In MagicBot, the arm component already exposes `setAngle()`. Just call
+it when you read the button:
+
+```python
+if self.joystick.getRawButton(1):
+    self.arm.setAngle(90)
+else:
+    self.arm.setAngle(0)
+```
+
+`Arm.setAngle()` stores the angle, and `Arm.execute()` writes it to the
+servo later in the same loop. No command object, no
+`addRequirements()`, no button binding.
+
+### Where each feature goes
+
+| Feature | Lesson02 (commands2) | Lesson03 (MagicBot) | Why |
+|---|---|---|---|
+| Deadband | `commands/arcadedrive.py:execute()` | `robot.py:teleopPeriodic()` | It is input policy, so it belongs with the teleop input. |
+| Virtual bumper | `subsystems/drivetrain.py:arcadeDrive()` | `components/drivetrain.py:execute()` | It is a safety invariant, so every caller gets it. |
+| Arm | `MoveArm` command + `JoystickButton` | `self.arm.setAngle()` in `teleopPeriodic()` | MagicBot behaviors are method calls, not command objects. |
+
+The finished version is in the `answers/` directory.
+
+### Further exercises
+
+1. **Add a second autonomous mode.** Create
    `autonomous/turn_right.py` with a class that has a different
    `MODE_NAME`. It will appear in the dashboard chooser automatically.
 
-4. **Make the virtual bumper smarter.** Replace the `MIN_DIST` stop with
-   the PID version from `Lesson04`. The only code that changes is
+2. **Make the virtual bumper smarter.** Replace the `MIN_DIST` stop with
+   the PID version from `Lesson05C`. The only code that changes is
    `Drivetrain.execute()`.
 
-5. **Break injection on purpose.** Rename `self.leftMotor` to
+3. **Break injection on purpose.** Rename `self.leftMotor` to
    `self.left_motor` in `createObjects()`. Read the error MagicBot gives
    you at startup. Then fix it.
-
+   
 ---
 
 ## 12. Common mistakes
@@ -552,6 +666,8 @@ this folder.
 | Writing motors in `arcadeDrive()` instead of `execute()` | `will_reset_to` becomes pointless; ordering gets confusing | store in the control method, act in `execute()` |
 | Not stopping in `on_disable()` | motors keep running when disabled | write zero directly in `on_disable()` |
 | Calling `self.drivetrain.arcadeDrive()` once in a state and expecting it to persist | request is reset at the end of the loop | call it every loop from the state function |
+| Applying the deadband in `Drivetrain.arcadeDrive()` | autonomous commands get their small speeds zeroed | apply it in `teleopPeriodic()`, where the joystick is read |
+| Putting the virtual bumper in `teleopPeriodic()` | autonomous commands bypass the safety rule | put it in `Drivetrain.execute()` |
 
 ---
 
