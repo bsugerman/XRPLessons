@@ -1,24 +1,48 @@
 # Super simple Python code to get XRP robot working with joystick and odometry.
-e
+
 This code goes with the video https://youtu.be/doHw68EDf84
 and is just a clone of github.com/epanov1602/XRPSuperSimple but with
 my own comments in the README. 
 
-# Things to try:
+# After the video is over, do these exercises:
 
 ## Joystick controls
 
 The joystick may show on the simulator that it never actually
 reaches `0.0`, so this is where a deadband comes in. In this code, the
-drive is defined in `drivetrain.py` under the class `Drivetrain`. The
-actual drive is defined as `self.drive = DifferentialDrive()` and
+drive is defined in `drivetrain.py` under the class `Drivetrain`:
+
+```python
+class Drivetrain(commands2.Subsystem):
+    .
+    .
+    .
+        # Set up the differential drive controller and differential drive odometry                                     
+        self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
+```
+
 `DifferentialDrive` is a child class of the parent
 `RobotDriveBase`. Ths parent class automatically comes with a deadband
-of `0.02`.  You can increase this by calling
-`self.drive.setDeadband(NewValue)` to apply that to all drive inputs. Easy!
-Or you can challenge yourself further by using the build in command
+of `0.02`.  You can increase this to 0.1 adding this command as the very next line:
+
+```
+    self.drive.setDeadband(0.1)
+````
+
+Easy! Or you can challenge yourself further by using the build-in command
 `wpimath.applyDeadband()` on the `fwd_speed` and `turn_speed` variables
-in `robot.py`.
+in `robot.py`. First, you have to add `import wpimath` to the other import statements at the top of `robot.py`. Then, find the lines that define fwd_speed and turn_speed and edit them like this:
+```
+        # 1. driving: take the speeds from joystick                            
+        fwd_speed = wpimath.applyDeadband(
+            -self.joystick.getRawAxis(1),
+            0.1
+        )
+        turn_speed = wpimath.applyDeadband(
+            self.joystick.getRawAxis(0),
+            0.1
+        )
+```
 
 Another juicy little gem is that command `arcadeDrive`
 in the `Drivetrain` class is just a convenience call to `self.drive.arcadeDrive`, another build-in child class of WPILib's `RobotDriveBase`. The authors
@@ -62,16 +86,37 @@ in a special constants.py file that is imported, or at a minimum, put
 the values at the top of your .py file (after the imports) and then
 use the variable names later. Many people write constants in all-caps
 when they have been defined at the top of the file, as a clue
-to the reader to go look there to change it. So you could edit the `robot.py`
-file so the top reads
+to the reader to go look there to change it. 
 
+## Make the arm move
+
+You know, we have this arm on the robot. We should really do something with it. In fact, 
+we've even defined the arm in our `robot.py` already as `self.arm` so all we need to 
+do is learn how to make a specific joystick button cause a specific action. We'll do 
+a lot more of that in later lessons, but for now here is a quick and dirty way. Buttons
+on the joystick might be labeled "A" and "X" but they map to unique integers. A quick look 
+on google says button 1 is "A", 2 is "B", 3 is "X", and 4 is "Y". 
+
+Our controller is called `self.joystick` and it has an internal function `getRawButton(J)` that returns a `True`
+value if button `J` is pressed. So we can add these lines toward the end of the `robotPeriodic` function:
+
+```python
+    def robotPeriodic(self) -> None:
+        """This function is called periodically (by default, 50 times per second)"""
+        super().robotPeriodic()
+
+        # 1. driving: take the speeds from joystick                            
+        fwd_speed = -self.joystick.getRawAxis(1)
+        turn_speed = self.joystick.getRawAxis(0)
+        self.drivetrain.arcadeDrive(fwd_speed, turn_speed)
+
+        if self.joystick.getRawButton(1):      # raise if "A" is pressed
+            self.arm.setAngle(90)
+        else:    # lower if "A" is released. 
+            self.arm.setAngle(0)
+
+        self.drivetrain.periodic()  # updates odometry
 ```
-...
-os.environ["HALSIMXRP_PORT"] = "3540"
+Try that out and see what happens. 
 
-DEADBAND = 0.1
-
-class MyRobot(wpilib.TimedRobot):
-...
-```
-
+In this lesson and all future ones, you will find an `answers/` directory where I have put my implementations of all these commands. That way if you aren't sure what to do from the prompts here, you can see them in action in the actual files in that directory. 
