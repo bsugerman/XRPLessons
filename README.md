@@ -38,7 +38,7 @@ the code public.
    - Learning PID 
    - You add a virtual bumper so the robot doesn't hit things
 * Lesson 08
-   - Combine feedforward and PID to create a closed-loop drivetrain so the wheels turn at the same physical speed.
+   - Combine feedforward and PID to create a closed-loop drivetrain so the wheels turn at the same physical speed in m/s
 
 ## coming soon...
 

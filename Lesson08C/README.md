@@ -519,3 +519,164 @@ A good XRP drivetrain has **one** velocity-control layer:
 Teleop and autonomous then differ only in **how they produce the wheel speed
 request**. The motors always get the same kind of closed-loop control, so the
 wheels stay together whether a human or a command is driving.
+
+---
+
+## Stage 2 (optional): bring back the virtual bumper
+
+In Lesson 07 you added a virtual bumper so the robot would stop short of a
+wall. That code lived in `arcadeDrive()` and worked in **duty-cycle** units.
+Now that the drivetrain controls **wheel speed**, the bumper has to move to the
+new layer. The behavior you want is the same:
+
+- full speed at `0.4 m`,
+- progressively slower from `0.4 m` to `0.2 m`,
+- hold still inside the tolerance band (`0.2 ± 0.04 m`).
+
+### Put it at the forward-speed choke point
+
+The right place is the start of `drive()`, before the kinematics:
+
+```text
+arcadeDrive() ──┐
+                ├──> drive(vx, omega) ──> kinematics ──> setWheelSpeeds()
+DriveDistance()─┘          ^
+                           |
+                    virtual bumper limits vx
+```
+
+Why here:
+
+- `drive()` is the last point where a **forward speed** still exists. After
+  the kinematics you only have left and right wheel speeds.
+- If you put it in `arcadeDrive()`, autonomous bypasses it.
+- If you put it in `setWheelSpeeds()`, you end up limiting the *inside* wheel
+  during a turn even when the robot is not driving at the wall, because a
+  wheel speed is not a forward speed.
+
+Leave `setWheelSpeeds()` as the raw entry point. A command that really needs
+to ignore the bumper can call it directly.
+
+### The units changed
+
+In Lesson 07 the bumper produced a number in `[-1, 1]` and you fed it to
+`DifferentialDrive.arcadeDrive()` as a power fraction. Here the request is in
+**meters per second**, so scale the output:
+
+```text
+limit_mps = -virtualBumper.calculate(distance) * MAX_SPEED_MPS
+```
+
+Do not skip the `* MAX_SPEED_MPS`. With `kP = 1 / (MAX - MIN) = 5`, the raw
+PID output reaches `1.0` exactly at `VIRTUAL_BUMPER_MAX`. If you treat that
+`1.0` as `1 m/s`, the limit stays clipped at `MAX_SPEED_MPS` until the robot
+is much closer than `0.4 m`, and the ramp starts late.
+
+### Keep the sign flip
+
+`PIDController` computes `error = setpoint - measurement`, and the setpoint is
+`VIRTUAL_BUMPER_MIN`. Farther away means a negative error, so negate the
+result. Without the negation the robot drives *away* from the wall at full
+speed. Lesson 07 hit the same thing.
+
+### The tolerance hold matters more now
+
+Inside the tolerance band, force the limit to zero, exactly like Lesson 07's
+`atSetpoint()` branch.
+
+This is more important in this lesson. In Lesson 07 a small positive output
+like `0.05` went through `apply_ks()` and became about 50% power, so the robot
+crept. Here the feedforward's `kS` is in **volts**, so a `0.05 m/s` setpoint
+really does move the robot. Without the hold, the bumper creeps forward inside
+the band and the "push the stick and it will not drive forward" behavior is
+gone.
+
+Two details:
+
+- Call `calculate()` **before** `atSetpoint()`. `atSetpoint()` reports the
+  result of the last calculation.
+- Give the bumper its **own** `PIDController`. Do not reuse either wheel's
+  PID.
+
+Also, do not call `apply_ks()` any more. The feedforward replaces it.
+
+### Only slow down, never speed up
+
+The bumper is a limiter, not a controller. Take the smaller of the driver's
+request and the bumper's limit. It should never add speed when the driver is
+barely touching the stick.
+
+For reverse, leave the request alone: the front rangefinder should not stop
+the robot from backing away from the wall.
+
+A simple rule:
+
+- if the forward request is positive, return the smaller of the request and
+  the limit;
+- otherwise return the request unchanged.
+
+### Do not let it reverse the robot
+
+Lesson 07 allowed a negative output to push the robot back out if it got
+closer than `VIRTUAL_BUMPER_MIN`. That produces the "elastic boundary" the
+Lesson 07 README lists under *Further work*: the robot bounces and ends up
+farther away than intended.
+
+For this lesson, clamp the limit at zero and **hold** instead. If you later
+want the back-out behavior, treat it as a separate, tuned feature.
+
+### Constants
+
+Reuse the Lesson 07 names:
+
+- `VIRTUAL_BUMPER_MAX = 0.4`
+- `VIRTUAL_BUMPER_MIN = 0.2`
+- `VIRTUAL_BUMPER_TOL = 0.04`
+- `VIRTUAL_BUMPER_I = 0.0`
+- `VIRTUAL_BUMPER_D = 0.0`
+
+Do not add `VIRTUAL_BUMPER_P`; the code computes `1 / (MAX - MIN)` so the ramp
+hits full speed at `MAX` and zero at `MIN`. And do not reuse `DRIVE_kS` for the
+bumper. In this lesson `DRIVE_kS` is in volts; the bumper's gain is in
+`(m/s) per meter`.
+
+### Guard the sensor
+
+`getDistanceToObstacle()` returns `nan` beyond `0.5 m`, and
+`VIRTUAL_BUMPER_MAX` is `0.4 m`. Check `math.isnan(distance)` and skip the
+bumper when the reading is unusable. Do not let a `nan` reach the PID.
+
+### Autonomous
+
+Change `DriveDistance` to request a chassis speed instead of wheel speeds:
+call `drive(speed, 0.0)` rather than `setWheelSpeeds(speed, speed)`. With zero
+turn the wheel speeds are the same, but now the bumper sees the request and
+can slow it.
+
+One consequence: if a wall is in the way, the command may never reach its
+distance and `isFinished()` will not fire. Add a timeout or a "no progress"
+check so autonomous cannot hang forever. That interaction is the point of the
+exercise: the safety layer is allowed to override the command.
+
+### Test it
+
+1. Put a wall at about `0.4 m` and drive forward at full stick. The robot
+   should slow smoothly, not stop abruptly.
+2. At about `0.2 m` it should stop. Watch `drive/left-setpoint` and
+   `drive/right-setpoint` go to zero inside the band.
+3. Set it at `0.21 m` and push the stick forward. It should not drive forward.
+4. Back away with the stick. Reverse should be unrestricted.
+5. Turn in place near the wall. Rotation should still work; only forward
+   motion is limited.
+6. Drive at an angle toward the wall. It should slow but keep turning.
+
+If it chatters at the band edge, widen `VIRTUAL_BUMPER_TOL` slightly or add a
+little hysteresis. If it stops too early, check that you scaled by
+`MAX_SPEED_MPS` exactly once.
+
+### The answer
+
+The finished stage-2 drivetrain, with the bumper ported into `drive()`, is in
+[`stage2/`](stage2/). Compare your `subsystems/drivetrain.py` and
+`constants.py` against it when you are done.
+
