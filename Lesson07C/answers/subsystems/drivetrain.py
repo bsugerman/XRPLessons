@@ -93,8 +93,6 @@ class Drivetrain(commands2.Subsystem):
             self.getLeftDistanceInch(),
             self.getRightDistanceInch(),
         )
-        SmartDashboard.putNumber('fwd_speed',self.fwd_speed)
-        SmartDashboard.putNumber('pidOutput',self.pidOutput)
         SmartDashboard.putNumber("x", pose.x)
         SmartDashboard.putNumber("y", pose.y)
         SmartDashboard.putNumber("z-heading", pose.rotation().degrees())
@@ -141,8 +139,6 @@ class Drivetrain(commands2.Subsystem):
             fwd_speed = min(pidOutput,fwd_speed)
         else:
             pidOutput = 0
-        self.pidOutput = pidOutput
-        self.fwd_speed = fwd_speed
 
         self.drive.arcadeDrive(
             apply_ks(fwd_speed),
