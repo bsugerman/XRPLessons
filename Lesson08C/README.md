@@ -555,7 +555,9 @@ Why here:
   wheel speed is not a forward speed.
 
 Leave `setWheelSpeeds()` as the raw entry point. A command that really needs
-to ignore the bumper can call it directly.
+to ignore the bumper can call it directly. `tankDrive()` converts its two
+wheel requests into a forward speed and turn rate before calling `drive()`, so
+it gets the bumper too.
 
 ### The units changed
 
@@ -655,15 +657,17 @@ can slow it.
 
 One consequence: if a wall is in the way, the command may never reach its
 distance and `isFinished()` will not fire. Add a timeout or a "no progress"
-check so autonomous cannot hang forever. That interaction is the point of the
-exercise: the safety layer is allowed to override the command.
+check so autonomous cannot hang forever. The reference uses a timeout of about
+twice the expected travel time plus one second. That interaction is the point
+of the exercise: the safety layer is allowed to override the command.
 
 ### Test it
 
 1. Put a wall at about `0.4 m` and drive forward at full stick. The robot
    should slow smoothly, not stop abruptly.
-2. At about `0.2 m` it should stop. Watch `drive/left-setpoint` and
-   `drive/right-setpoint` go to zero inside the band.
+2. At about `0.2 m` it should stop. Watch `drive/left-setpoint`,
+   `drive/right-setpoint`, and `drive/forward-limit` go to zero inside the
+   band.
 3. Set it at `0.21 m` and push the stick forward. It should not drive forward.
 4. Back away with the stick. Reverse should be unrestricted.
 5. Turn in place near the wall. Rotation should still work; only forward
