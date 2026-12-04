@@ -134,22 +134,25 @@ distance sensor is less than 0.4 meters. The robot should not ever
 be closer than 0.2 meters to an object, so this is our setpoint. Let's
 be generous and give a threshold of 0.04 m.
 
-VIRTUAL_BUMPER_MAX = 0.5   # start slowing down under this distance (meters)
+VIRTUAL_BUMPER_MAX = 0.4   # start slowing down under this distance (meters)
 VIRTUAL_BUMPER_MIN = 0.2   # stop/goal distance (meters)
 VIRTUAL_BUMPER_TOL = 0.04  # tolerance (meters)
 
 We need P, I, and D values. P is actually the easier one. Bear with me.
 Whatever forward speed we have, we want it to begin to slow down once
 the robot crosses VIRTUAL_BUMPER_MAX, and reach 0 speed at VIRTUAL_BUMPER_MIN.
-Let's define `kP = 1/(VIRTUAL_BUMPER_MAX - VIRTUAL_BUMPER_MAX)` or `kP=5`
+Let's define `kP = 1/(VIRTUAL_BUMPER_MIN - VIRTUAL_BUMPER_MAX)` or `kP=5`
 in this case.
 
 The PIDController computes `error = setpoint - measurement` so when
 the robot crosses VIRTUAL_BUMPER_MAX, `error = 0.2-0.4 = -0.2` and PID
 output = `kP x -0.2` = -1. As the distance goes toward
 VIRTUAL_BUMPER_MIN, PID output goes to -0. I don't like the negative
-sign, so I'm going to define `kP = -1/(VIRTUAL_BUMPER_MAX -
-VIRTUAL_BUMPER_MAX)` or `kP=-5`
+sign, so I'm going to define use the negative of the PID output.
+
+How do we get the robot to actually stop? We use the boolean `atSetpoint()`
+which returns `True` if we are within the tolerance band. If that happens,
+let's manually force the pidOutput to zero, meaning stop.
 
 Now check out this code.
 
@@ -160,6 +163,10 @@ Now check out this code.
                 and distance < k.VIRTUAL_BUMPER_MAX
             ):
             pidOutput = -self.virtualBumper.calculate(distance)
+
+            if self.virtualBumper.atSetpoint():
+                pidOutput = 0.
+
             pidOutput = _clip(pidOutput, -1.0, 1.0)
             fwd_speed = min(pidOutput,fwd_speed)
         else:
@@ -201,7 +208,7 @@ the `__init__()` function so that it is all initialized.
 
 ```
 self.virtualBumper = PIDController(
-   -1/(k.VIRTUAL_BUMPER_MAX-k.VIRTUAL_BUMPER_MIN),
+   1/(k.VIRTUAL_BUMPER_MIN-k.VIRTUAL_BUMPER_MAX),
     VIRTUAL_BUMPER_kI,
     VIRTUAL_BUMPER_kD,
 )

@@ -28,7 +28,7 @@ def _clip(x, minimum, maximum):
 def apply_ks(speed: float, ks: float = k.DRIVE_kS) -> float:
     if speed == 0.0:
         return 0.0
-    return math.copysign(k.DRIVE_kS + (1.0 - ks) * abs(speed), speed)
+    return math.copysign(ks + (1.0 - ks) * abs(speed), speed)
 
 class Drivetrain(commands2.Subsystem):
     def __init__(self) -> None:
@@ -70,7 +70,7 @@ class Drivetrain(commands2.Subsystem):
         # we have to negate it, otherwise it drives the robot back
         # at max velocity.
         self.virtualBumper = PIDController(
-            -1/(k.VIRTUAL_BUMPER_MAX-k.VIRTUAL_BUMPER_MIN),
+            1/(k.VIRTUAL_BUMPER_MAX-k.VIRTUAL_BUMPER_MIN),
             k.VIRTUAL_BUMPER_I,
             k.VIRTUAL_BUMPER_D,
         )
@@ -125,8 +125,19 @@ class Drivetrain(commands2.Subsystem):
                 and distance < k.VIRTUAL_BUMPER_MAX
                 #and fwd_speed > 0
         ):
-            pidOutput = self.virtualBumper.calculate(distance)
+            # need -PID value to slow down
+            pidOutput = -self.virtualBumper.calculate(distance)
+
+            # Check if the robot is close enough, i.e within the
+            # tolerance band. We use the boolean atSetpoint() to
+            # ask if we're inside the tolerance band. If so,
+            # we should stop moving forward. 
+            if self.virtualBumper.atSetpoint(): 
+                pidOutput = 0.
+
+            # safety check: make sure pidOutput is between -1 and 1
             pidOutput = _clip(pidOutput, -1.0, 1.0)
+            # now select the slower of the two speeds
             fwd_speed = min(pidOutput,fwd_speed)
         else:
             pidOutput = 0
