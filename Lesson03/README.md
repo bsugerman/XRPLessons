@@ -60,14 +60,21 @@ class Drivetrain(commands2.Subsystem):
         super().__init__()
         self.leftMotor = xrp.XRPMotor(0)
         self.rightMotor = xrp.XRPMotor(1)
-        self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
+        self.drive = DifferentialDrive(
+            self.leftMotor,
+            self.rightMotor,
+        )
 
-    def arcadeDrive(self, fwd: float, rot: float) -> None:
+    def arcadeDrive(
+        self, fwd: float, rot: float
+    ) -> None:
         self.drive.arcadeDrive(fwd, -rot, False)
 
 
 class ArcadeDrive(commands2.Command):
-    def __init__(self, drive, forward, rotation) -> None:
+    def __init__(
+        self, drive, forward, rotation
+    ) -> None:
         super().__init__()
         self.drive = drive
         self.forward = forward
@@ -75,20 +82,22 @@ class ArcadeDrive(commands2.Command):
         self.addRequirements(self.drive)
 
     def execute(self) -> None:
-        self.drive.arcadeDrive(self.forward(), self.rotation())
+        self.drive.arcadeDrive(
+            self.forward(),
+            self.rotation(),
+        )
 
 
 class RobotContainer:
     def __init__(self) -> None:
         self.drivetrain = Drivetrain()
         self.joystick = wpilib.Joystick(0)
-        self.drivetrain.setDefaultCommand(
-            ArcadeDrive(
-                self.drivetrain,
-                lambda: -self.joystick.getRawAxis(1),
-                lambda: self.joystick.getRawAxis(0),
-            )
+        drive = ArcadeDrive(
+            self.drivetrain,
+            lambda: -self.joystick.getRawAxis(1),
+            lambda: self.joystick.getRawAxis(0),
         )
+        self.drivetrain.setDefaultCommand(drive)
 ```
 
 </td>
@@ -109,14 +118,23 @@ class Drivetrain:
     rotation = magicbot.will_reset_to(0.0)
 
     def setup(self) -> None:
-        self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
+        self.drive = DifferentialDrive(
+            self.leftMotor,
+            self.rightMotor,
+        )
 
-    def arcadeDrive(self, fwd: float, rot: float) -> None:
+    def arcadeDrive(
+        self, fwd: float, rot: float
+    ) -> None:
         self.forward = fwd
         self.rotation = rot
 
     def execute(self) -> None:
-        self.drive.arcadeDrive(self.forward, -self.rotation, False)
+        self.drive.arcadeDrive(
+            self.forward,
+            -self.rotation,
+            False,
+        )
 
 
 class MyRobot(magicbot.MagicRobot):
