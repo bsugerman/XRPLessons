@@ -117,7 +117,7 @@ distance to find out whether you’re pedaling too fast.
 
 Open [`subsystems/drivetrain.py`](subsystems/drivetrain.py). The `TODO`
 in `__init__()` is where we’ll set up the tools. In `constants.py`, start
-with these example gains from Stage 1. We’ll check them on the robot later:
+with these example gains that worked on my robot. We’ll check them on the robot later:
 
 ```python
 DRIVE_kS = 2.4                # Volts to get the wheel moving
@@ -217,7 +217,7 @@ self.setWheelSpeeds(wheelSpeeds.left, wheelSpeeds.right)
 The middle `0.0` is sideways speed. This robot doesn’t slide sideways on
 purpose. `desaturate()` handles the case where a tight turn at full stick
 asks too much of one wheel. It scales **both** targets down by the same
-ratio. For instance, if you ask for `0.20` and `0.40 m/s` and the limit is
+ratio. For instance, if you ask for `0.20` and `0.40 m/s`, and the limit is
 `0.30 m/s`, the two targets become `0.15` and `0.30`. The robot slows down
 without losing that two-to-one turning ratio.
 
@@ -228,13 +228,9 @@ option, `tankDrive()`, lets you ask for one speed per side.
 
 ## Try the finished version, then tune yours
 
-Compare your work with the [Stage 1 reference](stage1/). To run it from
-`Lesson08C/`:
+Try running your code. If it burps, compare your work with the [Stage 1 reference](stage1/). 
 
-```bash
-cd stage1
-python -m robotpy sim --xrp
-```
+Now it's time to tune. 
 
 ### Check the ruler before changing the gains
 
@@ -254,7 +250,8 @@ python -m robotpy sim --xrp
 ### Make a good guess, then let PID help
 
 **First, get the feedforward close.** Measure what gets the wheels
-rolling, like you did in Lesson 06. If it takes `0.40` effort, that’s about
+rolling, like you did in Lesson 06. If it takes `0.40` effort (meaning
+a value of 0.4 from the controller on the dashboard), that’s about
 `0.40 × 6 V = 2.4 V` for `kS`. For `kV`, try two different steady speeds
 in the same direction and record the effort (converted to volts) at each.
 Divide the change in volts by the change in speed. That tells you how
@@ -283,7 +280,7 @@ above and below, try less `kP`; if they’re slow to catch up and there’s
 voltage to spare, try a little more. Change one thing at a time so you know
 which change mattered.
 
-Start with I and D off. If a small speed error sticks around after you’ve
+Start with `I` and `D` off. If a small speed error sticks around after you’ve
 checked your feedforward, you can try a tiny `kI` and watch for the windup
 from Lesson 07. You don’t need to use all three letters just because PID
 came with them.
