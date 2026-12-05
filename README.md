@@ -23,24 +23,20 @@ the code public.
 
 ### From this point forward, anything ending in "C" uses the `commands` framework, and "M" uses `magicbot`
 
-* Lesson 04
+* Lesson 04 ([Commands](Lesson04C/) · [MagicBot](Lesson04M/))
    - Gene Panov's 2nd video
    - You bind buttons to commands and program many different actions
-* Lesson 05
+* Lesson 05 ([Commands](Lesson05C/) · [MagicBot](Lesson05M/))
    - Gene Panov's 3rd video
    - A lot about on proportional controls and making sequences
  
 ### What is Feedforward and PID: An intuitive exploration:
-* [Lesson 06](Lesson06C/)
+* Lesson 06 ([Commands](Lesson06C/) · [MagicBot](Lesson06M/))
    - Start with static friction, then use WPILib feedforward to predict the voltage needed for a wheel speed.
-* [Lesson 07](Lesson07C/)
-   - Use WPILib PID feedback to build a virtual bumper that limits forward effort.
-* [Lesson 08](Lesson08C/)
+* Lesson 07 ([Commands](Lesson07C/) · [MagicBot](Lesson07M/))
+   - Use WPILib PID feedback to slow down near an obstacle and back away if it gets too close.
+* Lesson 08 ([Commands](Lesson08C/) · [MagicBot](Lesson08M/))
    - Combine feedforward and PID in a shared teleop and autonomous wheel-speed loop, using the same architecture as a full-size FRC robot.
-
-## coming soon...
-
-* Magicbot versions of lessons 4-8
 
 ---
 
