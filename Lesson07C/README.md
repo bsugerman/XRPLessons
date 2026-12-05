@@ -26,11 +26,15 @@ Our XRP can do something similar with its front distance sensor:
 4. Use the error to decide how much motor effort to ask for, then do it
    again with the next reading.
 
-In [Lesson 06](../Lesson06C/) we gave the motor a push based on what we
-*expected* it to need. That was feedforward. Here we’re asking the sensor
-what *actually happened*. WPILib’s `PIDController` gives us three ways to
-respond to the error. The letters stand for **Proportional, Integral,
-Derivative**. The names sound worse than the ideas.
+In [Lesson 06](../Lesson06C/) we gave the motor a push based on what
+we *expected* it to need. That was feedforward. Here we’re asking the
+sensor what *actually happened*. WPILib’s `PIDController` gives us
+three ways to respond to the error. The letters stand for
+**Proportional, Integral, Derivative**. The names sound worse than the
+ideas. Below, we'll walk through how they work with only descriptions
+(qualitative). You can jump down toward the end of this README to see
+the same material presented again with some real numbers (more
+quantitative).
 
 ### P: How far off am I right now?
 
@@ -204,3 +208,116 @@ Here the sensor tells us how far away the wall is. In
 [Lesson 08](../Lesson08C/), the sensors will tell us how fast the **wheels**
 are turning. We’ll use Lesson 06’s prediction to get close, then use
 feedback to fix the part we guessed wrong.
+
+---
+
+# What is PID? A more quantitative description. 
+
+Think of PID as a feedback loop. Your brain does this all the time,
+and you didn't even realize it.  When you put in a little bit of input
+(move the joystick), you expect a certain outcome (robot moves). If it
+doesn't move if pushed a little, then you keep pushing more until it
+moves. But then if it jumps forward really quickly and you didn't want
+that, you back off on the controller, and fiddle around back and
+forth quickly until you found the speed you wanted. You just did PD
+control on-the-fly with your brain. The robot moves **proportionally**
+to how much you push forward on the controller (the **P** term). But
+when it moved too fast (a large change in a short time) you pushed a
+little less -- that change is a **derivative** and you subtracted
+signal when the derivative was too high (the **D** term). Now let's
+say you drove it forward for a while but noticed it keeps turning a
+little to the right. You say to yourself "I need to push the
+controller up and slightly to the left to make it go straight." You
+noticed that over a long time, it wasn't behaving quite correctly and
+you took the sum (or **integral**) of that behavior and corrected for
+it. You just did PD control on-the-fly.  Put them all together and
+that is PID.
+
+In code, PID is a math equation for that control, where you define the
+constants `kP`, `kI`, and `kD`, and a goal, like move forward 10 cm or
+rotate this arm to 90 degrees. Let's use the example of the distance
+sensor and stopping at 20 cm from an object. Let's work through a
+numeric example. You start 0.5 m away, you define your **setpoint** as
+0.2 m, and for no particular reason, you define `kP=3`. We start at
+Reading 1, which is the first sensor measurement. 
+
+* Reading 1: The robot is  at 0.5 m and the goal is 0.2 m.
+  * The error is `0.5 - 0.2 = 0.3 m`
+  * `kP` calculates `0.3*3` and sends 90% power. The robot rockets forward.
+* Reading 2: You are now at 0.3 m.
+  * The error is `0.3 - 0.2 = 0.1 m`.
+  * `kP` calculates `0.1*3` and sends 30% power. The robot slows down, but
+  it was already moving fast, so its momentum still carries it fast.
+* Reading 3: Momentum made it overshoot and it is now at 0.1 m.
+  * The error is `0.1 - 0.2 = -0.1 m`
+  * `kP` calculates `-0.1*3` and sends 30% power to drive the robot
+  backwards.
+* Reading 4: The robot overshoots to 0.25 m.
+  * The error is `0.25 - 0.2 = 0.05 m`
+  * `kP` calculates 15% power to drive forward.
+* Future readings: 
+  * The robot drives forward, and overshoots, backs up and overshoots,
+  and keeps this up until the power level is too low to overcome static
+  friction. The motors whine and never stop. 
+
+The blue curve below shows what we just described, as we try to reach the fixed distance of 0.2 meters (grey line).
+![First Try at PID](images/Ex01.png)
+
+OK, these oscillations are ridiculous, and unnecessary. Let's build in
+a **tolerance** that says "if we are within this distance from our
+setpoint, stop." We could use a tolerance of 2 cm (0.02 m). That stops some of
+the oscillation at the end. But the speed of our first jump from
+50 to 30 cm was clearly way too fast. We could lower `kP` and the robot would
+move slower in that first jump. It would also move slower in every
+other step. So instead, let's try to slow it down when it tries to
+change its speed by a huge amount by applying a `kD` (Derivative)
+term, to stop huge sudden changes. So let's imagine we have `kP` and
+`kD` tuned nicely, so the robot doesn't violently overshoot anymore.
+Maybe `kP` is now 2. Let's retrace the readings for the steps above:
+
+* Reading 1: You are at 0.5 m and the goal is 0.2 m. `kP` sends 60% power and
+  the robot drives forward to 0.35 m.
+* Reading 2: You are now 0.15 m away.  `kP` sends 30% power and drives
+  the robot forward to 0.28 m.
+* Reading 3: You are now 0.08 m away. `kP` sends 16% power and drives
+ the robot forward to 0.23 m.
+* Reading 4: You are now 0.03 m away. `kP` sends 6% power, which is too little
+  to move the robot, and the motors whine forever because they aren't within
+  our 0.02-m tolerance.
+
+The blue curve below shows what we just described, as we try to reach the fixed distance of 0.2 meters, now with a tolerance of 0.01-m (grey line).
+
+![Second Try at PID](images/Ex02.png)
+
+The `kI` (Integral) term is a "frustration timer" that adds up your
+remaining error over time to give the motors an extra push when `kP`
+alone isn't strong enough to reach the target.  Continuing directly
+with the example above, here is how `kI` solves it.
+
+* Reading 5: You are still 0.03 m away. `kI` sees an 0.03-m error and adds 1%
+  extra power.
+* Reading 6-10: You are still 0.03 m away. 'kI` adds another 1% extra power
+  at each reading.
+* Reading 11: You reach 12% power which was enough to overcome friction,
+  and the robot creeps forward until it reaches less than 0.02-m distance. 
+
+The blue curve below shows what we just described, and you can see
+the `kI` term kick in that little extra boost at reading 11 to reach
+the threshold. 
+
+![Third Try at PID](images/Ex03.png)
+
+There is a danger with using `kI` however. By the time we reach the threshold
+distance, `kI` might have added in so much extra power that we still
+overshoot. This is called "the integral windup". The Integral term can
+be very helpful when fighting against a constant force like gravity or
+to keep a flywheel spinning at an exact speed, but for driving a robot,
+people often leave `kI=0`.
+
+At this point, you might be saying to yourself "Wait a minute!
+Feed-forward provides a static-friction term `S` that keeps the motor
+able to turn all the time." And indeed, feed-forward can be added to
+PID for this very purpose. We set a minimum power level that is _just_
+enough to almost overcome static friction, and then if the `kP` term
+gives 2% power, that is 2% on top of whatever was needed to overcome
+internal friction, and so to motors actually turn. No need for `kI`.
