@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+#
+# Copyright (c) FIRST and other WPILib contributors.
+# Open Source Software; you can modify and/or share it under the terms of
+# the WPILib BSD license file in the root directory of this project.
+#
+
+# Run the program
+# ---------------
+#
+# To run the program you will need to explicitly use the ws-client option:
+#
+#    # Windows
+#    py -3 -m robotpy sim --xrp
+#
+#    # Linux/macOS/Chromebook
+#    python -m robotpy sim --xrp
+#
+# By default, the WPILib simulation GUI will be displayed. To disable the display
+# you can add the --nogui option
+#
+
+import os
+
+import magicbot
+import wpilib
+import xrp
+
+from components.drivetrain import Drivetrain
+
+# If your XRP isn't at the default address, set that here
+os.environ["HALSIMXRP_HOST"] = "192.168.42.1"
+os.environ["HALSIMXRP_PORT"] = "3540"
+
+
+class MyRobot(magicbot.MagicRobot):
+    """MagicBot creates these components and gives them their hardware."""
+
+    drivetrain: Drivetrain
+
+    def createObjects(self) -> None:
+        """Create every piece of hardware in one place.
+
+        MagicBot calls this before it creates the drivetrain component.
+        """
+
+        # The XRP has the left and right motors set to
+        # PWM channels 0 and 1 respectively.
+        self.leftMotor = xrp.XRPMotor(0)
+        self.rightMotor = xrp.XRPMotor(1)
+
+        # The XRP has onboard encoders that are hardcoded
+        # to use DIO pins 4/5 and 6/7 for the left and right.
+        self.leftEncoder = wpilib.Encoder(4, 5)
+        self.rightEncoder = wpilib.Encoder(6, 7)
+
+        # Onboard sensors.
+        self.gyro = xrp.XRPGyro()
+        self.accelerometer = wpilib.BuiltInAccelerometer()
+        self.distanceSensor = xrp.XRPRangefinder()
+
+        # Assumes a gamepad plugged into channel 0.
+        self.joystick = wpilib.Joystick(0)
+
+    def teleopPeriodic(self) -> None:
+        """Give the drivetrain fresh joystick inputs for this loop."""
+        self.drivetrain.arcadeDrive(
+            -self.joystick.getRawAxis(1), self.joystick.getRawAxis(0), square=True
+        )
+
+    def teleopInit(self) -> None:
+        self.drivetrain.stop()
+        self.drivetrain.resetOdometry()
