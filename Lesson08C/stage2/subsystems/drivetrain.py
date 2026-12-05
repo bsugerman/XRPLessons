@@ -109,14 +109,12 @@ class Drivetrain(commands2.Subsystem):
         # Kinematics converts between chassis motion and wheel motion.
         self.kinematics = DifferentialDriveKinematics(k.TRACK_WIDTH_M)
 
-        # The virtual bumper is a forward-speed limiter, not a wheel-speed
-        # controller. It lives here and is applied in drive(), so teleop and
-        # autonomous both get it.
+        # The virtual bumper uses distance to change the forward speed request
+        # in drive(). The wheel controllers still decide how to reach that speed.
         #
-        # kP is chosen so the raw output is 1.0 at VIRTUAL_BUMPER_MAX and 0.0
-        # at VIRTUAL_BUMPER_MIN. PIDController computes
-        # error = setpoint - measurement, so the raw output is negative when
-        # the robot is too far away. drive() negates it.
+        # kP gives a raw output of -1.0 at VIRTUAL_BUMPER_MAX and 0.0 at
+        # VIRTUAL_BUMPER_MIN. Negating it makes a negative speed mean back up
+        # when the robot is too close.
         self.virtualBumper = PIDController(
             1.0 / (k.VIRTUAL_BUMPER_MAX - k.VIRTUAL_BUMPER_MIN), # P
             k.VIRTUAL_BUMPER_I,
@@ -134,7 +132,7 @@ class Drivetrain(commands2.Subsystem):
         self.leftSetpoint = 0.0
         self.rightSetpoint = 0.0
 
-        # The forward speed the bumper allowed last loop. Published for tuning.
+        # The bumper's speed limit: positive to allow forward, negative to retreat.
         self.forwardLimit = k.MAX_SPEED_MPS
 
         # Odometry uses encoder distance (meters) and gyro heading (degrees).
@@ -206,42 +204,37 @@ class Drivetrain(commands2.Subsystem):
     # ----------------------------------------------------------------------
 
     def _limitForwardSpeed(self, forwardMetersPerSecond: float) -> float:
-        """Slow a forward request as the robot approaches an obstacle.
-
-        Distance feedback sets a cap that only reduces the requested forward
-        speed. Reverse is untouched so the robot can back away from the wall.
-        """
+        """Slow down near an obstacle or back away if it gets too close."""
 
         # Assume no limit until the sensor says otherwise.
         self.forwardLimit = k.MAX_SPEED_MPS
 
-        # The front bumper only guards forward motion.
-        if forwardMetersPerSecond <= 0.0:
-            return forwardMetersPerSecond
-
+        # Check even with the stick centered: the obstacle might be moving.
         distance = self.getDistanceToObstacle()
 
         # Above 0.5 m the rangefinder returns NaN, which fails the range check.
         if not 0.0 <= distance < k.VIRTUAL_BUMPER_MAX:
             return forwardMetersPerSecond
 
-        # PID error is setpoint - distance, so "too far" is negative. Negate
-        # it to get a positive forward speed, then scale the [-1, 1]
-        # fraction into meters per second.
-        limit = -self.virtualBumper.calculate(distance) * k.MAX_SPEED_MPS
-
-        # Inside the tolerance band, hold still. Without this, a distance just
-        # above the setpoint gives a small positive speed, and the feedforward
-        # (kS is in volts) makes the robot creep forward.
-        if self.virtualBumper.atSetpoint():
+        if distance == 0.0:
+            # An uninitialized rangefinder input also reads zero. Block
+            # forward motion, but require a positive reading to back up.
             limit = 0.0
+        else:
+            # Flip the PID sign and convert the fraction to m/s. Closer than
+            # the goal gives a negative limit, which asks for reverse.
+            limit = -self.virtualBumper.calculate(distance) * k.MAX_SPEED_MPS
 
-        # Never let the bumper reverse the robot or exceed the speed limit.
-        limit = _clip(limit, 0.0, k.MAX_SPEED_MPS)
-        self.forwardLimit = limit
+            if self.virtualBumper.atSetpoint():
+                limit = 0.0
 
-        # Only ever slow the request, never speed it up.
-        return min(forwardMetersPerSecond, limit)
+        self.forwardLimit = _clip(
+            limit, -k.VIRTUAL_BUMPER_MAX_REVERSE_MPS, k.MAX_SPEED_MPS
+        )
+
+        # At a centered stick, min(0, a negative limit) still backs away.
+        # The driver can request faster reverse to move away on their own.
+        return min(forwardMetersPerSecond, self.forwardLimit)
 
     def setWheelSpeeds(self, leftMetersPerSecond: float, rightMetersPerSecond: float) -> None:
         """Autonomous entry point: request wheel linear speeds in m/s."""
@@ -256,9 +249,8 @@ class Drivetrain(commands2.Subsystem):
     def drive(self, forwardMetersPerSecond: float, turnRadiansPerSecond: float) -> None:
         """Request a chassis velocity: forward speed and turn rate."""
 
-        # The virtual bumper limits forward motion. It runs before the
-        # kinematics because this is the last point where a forward speed
-        # exists; after toWheelSpeeds() we only have left and right speeds.
+        # Apply the virtual bumper before splitting the request into left
+        # and right wheel speeds so we can change forward speed on its own.
         forwardMetersPerSecond = self._limitForwardSpeed(forwardMetersPerSecond)
 
         wheelSpeeds = self.kinematics.toWheelSpeeds(

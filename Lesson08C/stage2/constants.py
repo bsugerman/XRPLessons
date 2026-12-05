@@ -85,11 +85,14 @@ VIRTUAL_BUMPER_MAX = 0.4
 # Goal / stop distance (meters).
 VIRTUAL_BUMPER_MIN = 0.2
 
-# Tolerance band around the goal (meters). Inside this band the bumper holds
-# the robot still instead of creeping.
+# Tolerance around the goal (meters). Inside the band, the bumper's speed
+# limit is zero. Closer than the near edge, it can ask the robot to back up.
 VIRTUAL_BUMPER_TOL = 0.04
 
-# The P gain is computed in the drivetrain from MAX and MIN, so the raw
-# output is 1.0 at MAX and 0.0 at MIN. I and D stay at zero.
+# Maximum speed the bumper can request on its own when backing away (m/s).
+VIRTUAL_BUMPER_MAX_REVERSE_MPS = 0.10
+
+# The P gain is computed from MAX and MIN. The negated output is 1.0 at MAX
+# and 0.0 at MIN, before converting to m/s. I and D stay at zero.
 VIRTUAL_BUMPER_I = 0.0
 VIRTUAL_BUMPER_D = 0.0

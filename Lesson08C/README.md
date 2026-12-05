@@ -314,23 +314,25 @@ same wheel speed loop, just like the joystick does.
 ## Stage 2 (optional): Give the wall a vote
 
 Remember how the [Lesson 07 bumper](../Lesson07C/) could back away from
-cardboard even with your thumb off the stick? We’re making a different
-choice here. In this version the wall can say **“slow down”** or
-**“no more forward”**; only the driver or an autonomous command can
-actually ask to reverse. Try both lessons and watch for that difference.
+cardboard even with your thumb off the stick? Let’s give this robot the
+same reflex. Imagine another robot rolling toward your XRP while yours
+is sitting still. The bumper can say **“slow down,” “stop,”** or
+**“scoot back a bit.”** In Lesson 07 it asked for motor effort. Here it
+asks for a speed, and the wheel controllers work out how many volts it
+takes to move that fast.
 
 ### Where should the wall get a say?
 
 In `drive()`, we still have one number that means “how fast the whole
-robot is going forward.” That’s what the bumper should limit. After
-turning the request into two wheel speeds, slowing a single wheel would
-also change the turn. And if we put the bumper in the joystick command,
-autonomous would never see it.
+robot should move forward or backward.” That’s what the bumper changes.
+After turning the request into two wheel speeds, changing a single wheel
+would also change the turn. And if we put the bumper in the joystick
+command, autonomous would never see it.
 
 ```text
 arcadeDrive() and DriveDistance → drive() → left and right wheel targets
                                      ↑
-                          rangefinder limits forward speed
+                       rangefinder can slow or reverse the request
 ```
 
 In the [Stage 2 reference](stage2/), `tankDrive()` also goes through
@@ -338,7 +340,7 @@ In the [Stage 2 reference](stage2/), `tankDrive()` also goes through
 targets and skips the bumper. Use `drive()` when you want the bumper
 included.
 
-### Turn a fraction into a speed limit
+### Turn a fraction into a speed (even in reverse)
 
 Reuse the Lesson 07 range settings: start at `0.40 m`, aim for `0.20 m`,
 and use `0.04 m` of tolerance. Give the bumper its **own** `PIDController`
@@ -353,25 +355,39 @@ Flip the sign and you get **half**. Here, half means half of
 allows `0.15 m/s`. Multiply by the speed limit once to turn the fraction
 into meters per second.
 
+Now bring the cardboard to `0.15 m`. The error is `0.20 − 0.15 = +0.05 m`,
+so the PID returns `+0.25`. Flip the sign and multiply by `0.30 m/s` to
+get `−0.075 m/s`. With the stick centered, the driver is asking for `0.0`.
+Which number wins? `min(0.0, -0.075)` gives `−0.075`, so both wheels get a
+reverse target when there’s no turn request. The two wheel controllers
+use feedforward and encoder feedback to follow it, just like a speed
+you asked for with the stick.
+
 In `subsystems/drivetrain.py`, call `_limitForwardSpeed()` at the beginning
 of `drive()`, before computing the wheel targets. Here’s what that helper
 does:
 
-1. Leave zero and reverse requests alone. Ignore readings that don’t pass
-   `0.0 <= distance < VIRTUAL_BUMPER_MAX`; unusable `NaN` readings fail
-   that check too.
-2. Calculate `limit = -self.virtualBumper.calculate(distance) * k.MAX_SPEED_MPS`.
-   Then call `atSetpoint()`. Inside the tolerance band, set `limit = 0.0`
-   so the robot doesn’t creep.
-3. Clamp the limit between zero and `MAX_SPEED_MPS`, then take the smaller
-   of the limit and the forward request. Unlike Lesson 07, a negative
-   limit becomes zero instead of asking the robot to back up.
+1. Check the distance even with the stick centered. Readings outside the
+   warning zone or unusable values like `NaN` leave the request alone. A
+   reading of exactly zero can be an input that hasn’t started sending
+   data yet. Block forward motion, but wait for a positive reading before
+   asking for automatic reverse.
+2. For a positive reading inside the warning zone, calculate
+   `limit = -self.virtualBumper.calculate(distance) * k.MAX_SPEED_MPS`.
+   Then call `atSetpoint()`. Inside the tolerance band, set `limit = 0.0`.
+   The automatic retreat only kicks in past the close edge of that band,
+   about `0.16 m`.
+3. Clamp the limit between `-VIRTUAL_BUMPER_MAX_REVERSE_MPS` and
+   `MAX_SPEED_MPS`, then take the smaller of the limit and the driver’s
+   request. The reference lets the bumper ask for at most `0.10 m/s` in
+   reverse. You can still ask for faster reverse yourself.
 
 In `commands/drivedistance.py`, change the autonomous request to
 `self.drivetrain.drive(speed, 0.0)` so it goes through the same bumper.
 What if autonomous is supposed to go a meter, but there’s a wall halfway
-there? It might never finish. The reference gives it a timeout of about
-twice the expected travel time plus one second, so it stops trying.
+there? The bumper can slow it down or back it away, so the command might
+never reach its distance. The reference gives it a timeout of about twice
+the expected travel time plus one second, so it stops trying.
 
 ### Make a prediction, then try it
 
@@ -384,9 +400,17 @@ targets in the dashboard while driving straight:
 | Full forward at `0.40 m` | The bumper allows `0.30 m/s`, the reference’s full speed request. |
 | Full forward at `0.30 m` | The bumper allows `0.15 m/s`. |
 | Full forward at `0.23 m` | The target is zero because the robot is in the tolerance band. |
-| Full forward at `0.15 m` | The target stays zero. The bumper doesn’t switch into reverse. |
-| Back up or turn in place | Those requests still work. The bumper only limits forward motion. |
+| Stick centered at `0.15 m` | Both wheels get a `−0.075 m/s` target. |
+| Stick centered at `0.10 m` | The automatic reverse target is capped at `−0.10 m/s`. |
+| Pull the stick back or ask for a turn | You can back away faster yourself. A turn request still works, even if the bumper is also asking for reverse. |
 
-Once you’ve checked the numbers, try approaching at an angle or compare a
-joystick run with an autonomous run. The wall changes what speed the robot
-asks for. The two wheel controllers still decide how to get there.
+Try the cardboard test with room behind the XRP. Leave the stick centered,
+bring the cardboard close enough for the XRP to back up, then hold the
+cardboard still. Watch the wheel targets go negative, then return to zero
+as the reading gets back inside the tolerance band. How far did the robot
+actually roll before it stopped?
+
+Without an XRP, run `python -m robotpy sim` and set analog input 2 to
+`0.1875 V` to simulate a distance of `0.15 m`. Check the two wheel targets
+and the voltage requests. The bumper picks the speed; the wheel controllers
+figure out how to get there.

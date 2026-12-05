@@ -24,8 +24,8 @@ class DriveDistance(commands2.Command):
     and the drivetrain's velocity controller does the rest.
 
     The request goes through ``drive()`` rather than ``setWheelSpeeds()`` so
-    the virtual bumper can slow or stop the robot. If a wall blocks the path,
-    the command times out instead of running forever.
+    the virtual bumper can slow, stop, or back the robot away. If a wall
+    blocks the path, the command times out instead of running forever.
     """
 
     kP = 2.0
@@ -71,7 +71,7 @@ class DriveDistance(commands2.Command):
         # large. Clamp it to something the robot can actually track.
         speed = max(-self.maxSpeed, min(self.maxSpeed, speed))
 
-        # Go through drive() so the virtual bumper can limit the forward
+        # Go through drive() so the virtual bumper can change the speed
         # request. With zero turn, both wheels get the same speed.
         self.drivetrain.drive(speed, 0.0)
 
