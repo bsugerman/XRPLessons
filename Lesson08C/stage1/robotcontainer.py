@@ -5,6 +5,7 @@
 #
 
 import wpilib
+import xrp
 
 from commands.arcadedrive import ArcadeDrive
 from commands.drivedistance import DriveDistance
@@ -13,6 +14,7 @@ from subsystems.drivetrain import Drivetrain
 
 class RobotContainer:
     def __init__(self) -> None:
+        self.status = xrp.XRPOnBoardIO()
         self.drivetrain = Drivetrain()
 
         # Assumes a gamepad plugged into channel 0.
@@ -25,6 +27,9 @@ class RobotContainer:
             square=True,
         )
         self.drivetrain.setDefaultCommand(drive)
+
+    def updateStatusLed(self) -> None:
+        self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
 
     def teleopInit(self) -> None:
         # Start each teleop run with a fresh heading and encoder position.

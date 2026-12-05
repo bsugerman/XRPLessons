@@ -42,7 +42,7 @@ class MyRobot(magicbot.MagicRobot):
     matching hardware from ``createObjects()`` into them.
 
     This means you don't define self.drivetrain=Drivetrain() or
-    self.arm = Arm(). Magicbot will do it for you. 
+    self.arm = Arm(). Magicbot will do it for you.
     """
 
     drivetrain: Drivetrain # MagicBot's way of self.drivetrain=Drivetrain()
@@ -54,6 +54,8 @@ class MyRobot(magicbot.MagicRobot):
         MagicBot calls this before it creates the components. Do not use
         ``self.drivetrain`` or ``self.arm`` here; they do not exist yet.
         """
+        # status light
+        self.status = xrp.XRPOnBoardIO()
 
         # The XRP has the left and right motors set to
         # PWM channels 0 and 1 respectively.
@@ -76,6 +78,16 @@ class MyRobot(magicbot.MagicRobot):
 
         # Assumes a gamepad plugged into channel 0.
         self.joystick = wpilib.Joystick(0)
+
+
+    def robotPeriodic(self) -> None:
+        '''
+        Put things that should run every timestep in here.
+        '''
+        super().robotPeriodic()
+        # Light up LED when teleop is enabled.
+        self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
+
 
     def teleopPeriodic(self) -> None:
         """Read the controller and ask the drivetrain to drive.

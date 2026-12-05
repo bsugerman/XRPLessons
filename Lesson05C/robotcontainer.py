@@ -7,6 +7,7 @@
 import typing
 
 import wpilib
+import xrp
 import commands2
 from commands2.button import CommandXboxController
 from commands2 import InstantCommand, WaitCommand
@@ -31,6 +32,7 @@ class RobotContainer:
     """
 
     def __init__(self):
+        self.status = xrp.XRPOnBoardIO()
         # The robot's subsystems are defined here
         self.drivetrain = Drivetrain()
         self.arm = Arm()
@@ -42,6 +44,9 @@ class RobotContainer:
         # (you can also use CommandPS4Controller or CommandJoystick, if you prefer those)
 
         self.configureButtonBindings()
+
+    def updateStatusLed(self) -> None:
+        self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
 
     def configureButtonBindings(self):
         """Use this method to define your button->command mappings"""

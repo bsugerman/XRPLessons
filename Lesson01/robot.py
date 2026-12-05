@@ -22,7 +22,7 @@
 
 import os
 import wpilib
-
+import xrp
 import drivetrain
 import arm
 
@@ -39,7 +39,8 @@ class MyRobot(wpilib.TimedRobot):
         """
         # Assumes a gamepad plugged into channnel 0
         self.joystick = wpilib.Joystick(0)
-
+        # set up the status light
+        self.status = xrp.XRPOnBoardIO()
         # create a drivetrain (contains two motors, two encoders and a gyro)
         self.drivetrain = drivetrain.Drivetrain()
         self.arm = arm.Arm()
@@ -48,6 +49,9 @@ class MyRobot(wpilib.TimedRobot):
     def robotPeriodic(self) -> None:
         """This function is called periodically (by default, 50 times per second)"""
         super().robotPeriodic()
+
+        # 0. light up LED when teleop is enabled.
+        self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
 
         # 1. driving: take the speeds from joystick
         fwd_speed = -self.joystick.getRawAxis(1)

@@ -32,6 +32,9 @@ class MyRobot(commands2.TimedCommandRobot):
     def robotInit(self) -> None:
         self.container = RobotContainer()
 
+    def robotPeriodic(self) -> None:
+        self.container.updateStatusLed()
+
     def disabledInit(self) -> None:
         # The velocity loop is not running while disabled, so write zero
         # voltage to the motors instead of only changing the setpoint.

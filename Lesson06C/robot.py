@@ -51,6 +51,9 @@ class MyRobot(commands2.TimedCommandRobot):
         # autonomous chooser on the dashboard.
         self.container = RobotContainer()
 
+    def robotPeriodic(self) -> None:
+        self.container.updateStatusLed()
+
     def disabledInit(self) -> None:
         """This function is called once each time the robot enters Disabled mode."""
         self.container.drivetrain.stop()

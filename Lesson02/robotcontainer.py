@@ -5,6 +5,7 @@
 #
 
 import wpilib
+import xrp
 
 from commands.arcadedrive import ArcadeDrive
 from subsystems.arm import Arm
@@ -20,6 +21,7 @@ class RobotContainer:
     """
 
     def __init__(self):
+        self.status = xrp.XRPOnBoardIO()
         # The robot's subsystems are defined here
         self.drivetrain = Drivetrain()
         self.arm = Arm()
@@ -28,6 +30,9 @@ class RobotContainer:
         self.joystick = wpilib.Joystick(0)
 
         self.configureButtonBindings()
+
+    def updateStatusLed(self) -> None:
+        self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
 
     def configureButtonBindings(self):
         """Use this method to define your button->command mappings"""

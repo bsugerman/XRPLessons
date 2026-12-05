@@ -73,6 +73,9 @@ class MyRobot(magicbot.MagicRobot):
         ``self.drivetrain`` or ``self.arm`` here; they do not exist yet.
         """
 
+        # Status light.
+        self.status = xrp.XRPOnBoardIO()
+
         # The XRP has the left and right motors set to
         # PWM channels 0 and 1 respectively.
         self.leftMotor = xrp.XRPMotor(0)
@@ -94,6 +97,11 @@ class MyRobot(magicbot.MagicRobot):
 
         # Assumes a gamepad plugged into channel 0.
         self.joystick = wpilib.Joystick(0)
+
+    def robotPeriodic(self) -> None:
+        """Light the status LED when teleop is enabled."""
+        super().robotPeriodic()
+        self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
 
     def teleopPeriodic(self) -> None:
         """Read the controller and store requests for the components."""
