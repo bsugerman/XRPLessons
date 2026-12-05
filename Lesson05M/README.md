@@ -10,10 +10,12 @@ This time we’ll teach the robot to hurry when it’s far away and ease off
 as it gets close. Then we’ll time it around a square. If the robot takes
 a scenic detour, the stopwatch is going to notice.
 
-[Gene Panov’s video](https://www.youtube.com/watch?v=ckXZJz5kH6A) shows
-the idea in [Lesson05C](../Lesson05C/). This project starts from the
-[finished Lesson04M robot](../Lesson04M/answers/) and lets you try the
-same idea in MagicBot.
+This is the MagicBot version of Gene Panov’s video at
+https://www.youtube.com/watch?v=ckXZJz5kH6A. Please watch it, then the
+text below will help you out.  This project starts from the [finished
+Lesson04M robot](../Lesson04M/answers/) and lets you try the same idea
+in MagicBot. As before, finished code is available in the `answers/`
+directory in case you get stuck.
 
 ## Run the starter and make a prediction
 

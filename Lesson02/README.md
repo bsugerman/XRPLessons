@@ -1,4 +1,4 @@
-# Everything can't be in robot.py.
+# Lesson 02: Everything can't be in robot.py.
 
 You'll notice in Lesson 1 that everything was put into the
 `robot.py` file. That's fine for one joystick, two motors, and a few

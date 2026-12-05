@@ -1,4 +1,4 @@
-# Lesson 3, again: the same robot with MagicBot
+# Lesson 03: The same robot with MagicBot
 
 This folder is the **same robot as `Lesson02`**, rebuilt with
 [MagicBot](https://robotpy.readthedocs.io/en/stable/magicbot/) instead of

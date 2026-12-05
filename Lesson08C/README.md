@@ -1,4 +1,4 @@
-# Lesson 08: Why won’t this thing drive straight?
+# Lesson 08C: Why won’t this thing drive straight?
 
 Pick a spot across the floor. Point the XRP at it, push the stick straight
 forward, and see where it ends up. If it drifts, check your thumb first.

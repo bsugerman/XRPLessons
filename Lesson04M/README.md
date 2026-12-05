@@ -10,11 +10,15 @@ measure the straight part and a **gyro** (a sensor that tracks rotation) to
 measure the turn. The robot still has to stop and check its work every
 step of the way.
 
-[Dr. Gene Panov’s video](https://www.youtube.com/watch?v=IMcCfoPA8P4) shows
-the [Commands version](../Lesson04C/). This version starts from the
-[finished MagicBot project in Lesson 03](../Lesson03/answers/). You can
-follow the video for the moves and use this lesson to see how to write them
-in MagicBot.
+This is the MagicBot version of Gene Panov's lessons. Please watch the video
+at https://www.youtube.com/watch?v=IMcCfoPA8P4
+
+You don't need to download his code from github, it is already in this
+directory's folder. However, this is a magicbot framework version while
+he uses `commandsv2` so after you watch his full video, come back here
+and the text below should help. The finished drive code for you to check
+if you get stuck is in the 
+`answers/` directory. `
 
 ## Try the starter
 

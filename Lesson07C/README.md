@@ -1,4 +1,4 @@
-# Lesson 07: Who put that wall there?
+# Lesson 07C: Who put that wall there?
 
 In Lesson 01 we told the XRP to stop pushing when it got within 15 cm of
 an obstacle. If you drove straight at a wall, you might still have heard

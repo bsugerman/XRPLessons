@@ -1,4 +1,14 @@
-# Adding new functions and command-based instribution to the XRP robot
+# Lesson 04C: Adding new functions and command-based instribution to the XRP robot
+
+Try driving the XRP eight inches forward, then turning exactly 90°.
+Now do it three more times. Did you end up where you started, or did your
+square turn into a very ambitious parallelogram?
+
+Today we’ll teach the robot those moves so one button can start the whole
+route. We’ll use an **encoder** (a sensor that counts wheel motion) to
+measure the straight part and a **gyro** (a sensor that tracks rotation) to
+measure the turn. The robot still has to stop and check its work every
+step of the way.
 
 This is straight out of Gene Panov's lessons. Please watch the video
 at https://www.youtube.com/watch?v=IMcCfoPA8P4
@@ -168,4 +178,3 @@ And now we can easily create a `FullSquare` command by repeating
 that loop 4 times instead of 2. So try these in the `squares.py`
 file and update the call in `RobotContainer` to use the FullSquare
 command too. 
-
