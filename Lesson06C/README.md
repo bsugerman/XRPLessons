@@ -1,4 +1,4 @@
-# This drive sucks!!
+# This drive kind of sucks, doesn't it? 
 
 Push the joystick a tiny bit. Hear that high-pitched whine? Now push a little
 more. Still nothing. A little more and—there it goes! You asked for a tiny
@@ -40,6 +40,10 @@ From `Lesson06C/`, run the starter with an XRP connected:
 ```bash
 python -m robotpy sim --xrp
 ```
+
+Look at the values reported in the simulation for the controller as you push it:
+
+![controller values](images/joystick.png)
 
 Try a slow turn. How far do you have to move the stick before the robot
 starts to turn? Compare that with pushing straight ahead. If you’re working
