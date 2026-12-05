@@ -17,6 +17,19 @@ from wpimath.kinematics import DifferentialDriveOdometry
 from wpimath.controller import PIDController
 import constants as k
 
+# in the future let's just use numpy ok?
+def _clip(x, minimum, maximum):
+    if x > maximum:
+        x = maximum
+    if x < minimum:
+        x = minimum
+    return x
+
+def apply_ks(speed: float, ks: float = k.DRIVE_kS) -> float:
+    if speed == 0.0:
+        return 0.0
+    return math.copysign(ks + (1.0 - ks) * abs(speed), speed)
+
 class Drivetrain(commands2.Subsystem):
     def __init__(self) -> None:
         super().__init__()
@@ -48,18 +61,26 @@ class Drivetrain(commands2.Subsystem):
         self.resetEncoders()
         self.resetGyro()
 
-        # Across the warning zone, the magnitude of kP * error goes from 1 to 0.
+        # Set up the virtual bumper
+        # we want kP to be 1 at the VIRTUAL_BUMPER_MAX and 0 at
+        # VIRTUAL_BUMPER_MIN. So try setting kP to cause that,
+        # rather than tuning it by hand.
+        # WARNING! PIDController measures error = setpoint - measurement
+        # so it returns -1 when distance = VIRTUAL_BUMPER_MAX. Therefore
+        # we have to negate it, otherwise it drives the robot back
+        # at max velocity.
         self.virtualBumper = PIDController(
-            1.0 / (k.VIRTUAL_BUMPER_MAX - k.VIRTUAL_BUMPER_MIN),
+            1/(k.VIRTUAL_BUMPER_MAX-k.VIRTUAL_BUMPER_MIN),
             k.VIRTUAL_BUMPER_I,
             k.VIRTUAL_BUMPER_D,
         )
         self.virtualBumper.setSetpoint(k.VIRTUAL_BUMPER_MIN)
         self.virtualBumper.setTolerance(k.VIRTUAL_BUMPER_TOL)
-
+        self.fwd_speed = 0
+        self.pidOutput = 0
+        
         # Set up the differential drive controller and differential drive odometry
         self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
-        self.drive.setDeadband(0.0)  # The joystick deadband is applied below.
         self.odometry = DifferentialDriveOdometry(
             Rotation2d.fromDegrees(self.getGyroAngleZ()),
             self.getLeftDistanceInch(),
@@ -90,23 +111,39 @@ class Drivetrain(commands2.Subsystem):
         :param fwd: the commanded forward movement
         :param rot: the commanded rotation
         """
-        fwd_speed = wpimath.applyDeadband(fwd, k.DEADBAND)
-        turn_speed = wpimath.applyDeadband(rot, k.DEADBAND)
+        # apply deadband
+        fwd_speed = wpimath.applyDeadband(fwd,k.DEADBAND)
+        turn_speed = wpimath.applyDeadband(rot,k.DEADBAND)
+
+        # Virtual bumper: if we are inside the warning zone, let PID decide
+        # the forward speed instead of the joystick.
         distance = self.getDistanceToObstacle()
-        forward_limit = 1.0
 
-        # A NaN reading fails the range check. The front sensor only limits forward.
-        if fwd_speed > 0.0 and 0.0 <= distance < k.VIRTUAL_BUMPER_MAX:
-            # Farther than the setpoint gives negative error; negate it for a cap.
-            forward_limit = -self.virtualBumper.calculate(distance)
-            if self.virtualBumper.atSetpoint():
-                forward_limit = 0.0
+        if (not math.isnan(distance)
+                and distance < k.VIRTUAL_BUMPER_MAX
+                #and fwd_speed > 0
+        ):
+            # need -PID value to slow down
+            pidOutput = -self.virtualBumper.calculate(distance)
 
-            forward_limit = max(0.0, min(1.0, forward_limit))
-            fwd_speed = min(fwd_speed, forward_limit)
+            # Check if the robot is close enough, i.e within the
+            # tolerance band. We use the boolean atSetpoint() to
+            # ask if we're inside the tolerance band. If so,
+            # we should stop moving forward. 
+            if self.virtualBumper.atSetpoint(): 
+                pidOutput = 0.
 
-        SmartDashboard.putNumber("drive/forward-limit", forward_limit)
-        self.drive.arcadeDrive(fwd_speed, -turn_speed, False)
+            # safety check: make sure pidOutput is between -1 and 1
+            pidOutput = _clip(pidOutput, -1.0, 1.0)
+            # now select the slower of the two speeds
+            fwd_speed = min(pidOutput,fwd_speed)
+        else:
+            pidOutput = 0
+
+        self.drive.arcadeDrive(
+            apply_ks(fwd_speed),
+            -turn_speed,
+            False)
 
     def stop(self) -> None:
         """

@@ -1,231 +1,161 @@
-# Lesson 08: Combine feedforward and PID
+# Lesson 08: Why won’t this thing drive straight?
 
-This is the same control architecture you’ll use on a full-size FRC robot:
-turn a driver or autonomous request into wheel-speed targets, predict the
-voltage with feedforward, then correct each wheel with encoder feedback. The
-XRP’s dimensions, gains, and motor output interface are specific to the
-hardware. The controller structure carries over.
+Pick a spot across the floor. Point the XRP at it, push the stick straight
+forward, and see where it ends up. If it drifts, check your thumb first.
+Then look at the two wheels. They can get the same motor command and
+still turn at different speeds. One gearbox might be a little tighter,
+or one wheel might be rolling over a rough patch of floor. The wheel that
+gets ahead takes the robot with it.
 
-## The problem
+Imagine two people rowing a canoe. If one paddle is doing more work, the
+canoe curves. The XRP has two paddles too. They’re just round and a lot
+noisier.
 
-Right now the drivetrain does this:
+In this lesson we’ll stop giving both motors the same shove and hoping for
+the best. We’ll ask each wheel to move at a particular speed, check how fast
+it actually moves, and give that wheel more or less voltage as needed. This
+is the same setup you’ll use on a full-size FRC robot.
 
-```python
-self.leftMotor.set(fwd)
-self.rightMotor.set(fwd)
+## First, catch it in the act
+
+From `Lesson08C/`, run the starter on a connected XRP:
+
+```bash
+python -m robotpy sim --xrp
 ```
 
-`set()` controls **motor effort** (duty cycle), not **wheel speed**.
+On the dashboard, look at `drive/left-setpoint` and `drive/right-setpoint`:
+those are the speeds we’re asking for. Then look at `drive/left-measured`
+and `drive/right-measured`: those are the speeds the **encoders** report.
+An encoder counts little steps as each wheel turns. Try driving straight.
+Can you get the same two targets and different measured speeds?
 
-Two motors with the same power command do not spin at the same speed:
+The starter turns a speed request into an effort and calls `motor.set()`.
+That tells the motor how hard to try. The code reads the encoders for the
+dashboard but never uses those readings to change the effort. That’s called
+**open loop**. To check the calculations without an XRP, run
+`python -m robotpy sim`; the starter doesn’t simulate how fast a real wheel
+will spin on your floor.
 
-- one gearbox has more friction than the other,
-- the battery voltage sags when both motors start,
-- the wheels carry different loads,
-- the floor is not perfectly uniform.
+## Stage 1: Make each wheel keep up
 
-The result is that the robot curves even when you ask for "straight."
+### Who does what: feedforward and PID
 
-To keep the wheels at their targets, **measure each wheel’s speed and close a
-control loop around it**.
+Suppose we want both wheels to roll at `0.15 m/s`, or about 15 cm in one
+second. The [Lesson 06](../Lesson06C/) motor model might guess that each
+wheel needs `4.65 V`. Give them that voltage right away. That’s
+**feedforward**: a good guess based on the speed we asked for.
 
----
-
-## The one-sentence answer
-
-> Make teleop and autonomous both ask for **left and right wheel speeds in
-> meters per second**, then use a **feedforward + PID** controller on each
-> wheel's encoder rate to decide the voltage for that wheel.
-
-Teleop converts joystick values into wheel speeds. Autonomous commands wheel
-speeds directly (or uses a distance/heading controller to produce them). Both
-paths end in the same per-wheel velocity controller.
-
----
-
-## The control stack
+Now suppose the left wheel is moving at `0.10 m/s` and the right wheel is
+already at `0.15 m/s`. Which needs more voltage? Only the left. In
+[Lesson 07](../Lesson07C/) we used distance to work out how far we were
+from a goal. Here we use speed: the left wheel is `0.05 m/s` too slow, the
+right wheel is right on target. Give each wheel its own `PIDController`
+so each one can fix its own mistake:
 
 ```text
-TELEOP
-  joystick
-     |
-     v
-  arcadeDrive(fwd, rot)
-     |
-     v
-  ChassisSpeeds(vx, 0, omega)
-     |
-     v
-  DifferentialDriveKinematics.toWheelSpeeds()
-     |
-     v
-  left and right wheel speeds (m/s)  <---- setWheelSpeeds() <---- AUTONOMOUS
-     |
-     v
-  feedforward + PID, separately for each wheel
-     |
-     v
-  motor voltage requests → XRP: volts → clamped duty → motor.set()
-                         → FRC: motor.setVoltage(volts), where supported
+speed error = target speed − measured speed
+voltage to send = feedforward voltage + PID correction voltage
 ```
 
-The important part is the **fork in the middle**. Teleop and autonomous are
-just two ways to produce the same kind of request. The velocity controller
-does not know or care which mode produced it.
+If the left wheel is too fast next time, its correction goes negative and
+takes away some voltage. Every time we read the encoders, we can adjust
+again. That’s a **closed loop**: the result comes back around and changes
+what we do next.
 
----
+### The driver and autonomous both make the same kind of request
 
-## Why feedforward **and** PID?
-
-They do different jobs.
-
-### Feedforward predicts
-
-Reuse [`SimpleMotorFeedforwardMeters` from Lesson 06](../Lesson06C/):
+**Teleop** is when you drive with the joystick. **Autonomous** is when
+the code drives on its own. Imagine both asking for straight ahead at
+`0.15 m/s`. We shouldn’t need two different ways to make the wheels do it:
 
 ```text
-voltage = kS * sign(target_speed) + kV * target_speed
+Joystick → arcadeDrive() → drive() → figure out left and right speeds
+                                                ↓
+Autonomous command ───────────────→ setWheelSpeeds() stores the targets
+                                                ↓
+                           periodic() runs feedforward + PID for each wheel
+                                                ↓
+                                     send the voltage to the motors
 ```
 
-- `kS` is the voltage needed to break static friction and start moving.
-- `kV` is the voltage needed per meter per second.
-- `kA` stays at zero. Acceleration feedforward can come later with
-  acceleration profiles.
+Once the targets are set, the wheel controllers don’t need to know who
+asked. The `DriveDistance` command uses its own PID to decide *how fast to
+go* based on how much distance is left. The wheel controllers decide
+*how many volts to send*. Think of the distance command as someone saying
+“walk a little slower, we’re almost there,” not someone grabbing your shoes.
 
-Feedforward gets you close without waiting for an error to build up. It is
-what makes the response quick.
+### Before we do the math, make the sensor speak meters
 
-### PID corrects
+Here are the XRP numbers already in [`constants.py`](constants.py):
 
-Reuse [`PIDController` from Lesson 07](../Lesson07C/). A tighter gearbox or
-a sagging battery can make a wheel run slower than the feedforward model
-predicts. This time the measurement is an **encoder rate in m/s**, and the
-gains scale the error into a **voltage correction**:
-
-```text
-error = setpoint - measured_speed
-```
-
-and adds a correction:
-
-```text
-voltage = feedforward(setpoint) + PID(measured_speed, setpoint)
-```
-
-- `kP` reacts to the current error.
-- `kI` reacts to accumulated error (use it sparingly).
-- `kD` reacts to how fast the error is changing.
-
-Use one PID controller per wheel so each corrects its own error. For straight
-driving, equal targets should produce closely matched speeds when the targets
-are reachable and the gains are tuned. Turning calls for different speeds.
-
----
-
-## The math for the XRP
-
-The XRP documentation gives us the numbers:
-
-| Quantity | Value |
+| What are we measuring? | XRP value |
 |---|---|
-| Wheel diameter | 60 mm = 0.060 m |
-| Wheel circumference | π × 0.060 = 0.1885 m |
-| Track width | 155 mm = 0.155 m |
-| Encoder counts | 585 per wheel revolution |
-| Drive battery | 4 AA cells, about 6 V |
+| Wheel diameter (across one wheel) | `0.060 m` |
+| Wheel circumference (once around) | `π × 0.060 ≈ 0.1885 m` |
+| Track width (center of left wheel to center of right wheel) | `0.155 m` |
+| Encoder counts for one full wheel turn | `585` |
+| Battery pack (four AA cells) | About `6 V` |
 
-### Encoder distance and speed
+Put a mark on the tire and roll the robot until the mark comes back to
+where it started. In one turn the robot travels one circumference, and
+the encoder counts 585 steps. Divide the distance by the number of steps
+and tell WPILib how much ground each step represents:
 
 ```python
-distancePerPulse = (math.pi * 0.060) / 585.0  # meters per count
+distancePerPulse = math.pi * 0.060 / 585.0
 leftEncoder.setDistancePerPulse(distancePerPulse)
 rightEncoder.setDistancePerPulse(distancePerPulse)
 ```
 
-After this, `leftEncoder.getDistance()` is in meters and
-`leftEncoder.getRate()` is in meters per second. The XRP encoders count up
-when the robot moves forward, so no sign flip is needed.
+The starter already does this. Now `getDistance()` means meters traveled
+and `getRate()` means meters per second right now. The speed loop needs
+`getRate()`. Giving it distance would be like looking at your bike’s trip
+distance to find out whether you’re pedaling too fast.
 
-### Chassis speed to wheel speed
+### 1. Give each wheel a controller
 
-For a differential drive, a chassis request specifies forward speed `vx` in
-m/s and turn rate `omega` in rad/s. Positive `vx` is forward; positive `omega`
-is counterclockwise in WPILib. Convert that request to wheel speeds as follows:
-
-```text
-left_speed  = vx - omega * track_width / 2
-right_speed = vx + omega * track_width / 2
-```
-
-WPILib does this for you:
+Open [`subsystems/drivetrain.py`](subsystems/drivetrain.py). The `TODO`
+in `__init__()` is where we’ll set up the tools. In `constants.py`, start
+with these example gains from Stage 1. We’ll check them on the robot later:
 
 ```python
-wheelSpeeds = kinematics.toWheelSpeeds(ChassisSpeeds(vx, 0, omega))
-wheelSpeeds.desaturate(MAX_SPEED_MPS)
+DRIVE_kS = 2.4                # Volts to get the wheel moving
+DRIVE_kV = 15.0               # Extra volts per (m/s) of target speed
+DRIVE_kA = 0.0                # Save acceleration for a later lesson
+DRIVE_kP = 3.0                # Volts of correction per (m/s) of error
+DRIVE_kI = 0.0
+DRIVE_kD = 0.0
+DRIVE_TOLERANCE_MPS = 0.02     # "Close enough" for a PID tolerance check
 ```
 
-`desaturate()` matters when the driver holds forward and turn at the same
-time. One wheel may be asked for more than the robot can deliver; desaturation
-slows both wheels by the same ratio so the turn is preserved.
-
----
-
-## The code
-
-This folder is the **starting project**. It is complete and runnable, but the
-drivetrain is open loop: `setWheelSpeeds()` writes motor duty directly, so the
-robot curves. Run it once to see the problem:
-
-```bash
-python -m robotpy sim --xrp
-```
-
-Then make the edits in this lesson and compare them with the runnable
-[`stage1/`](stage1/) reference:
-
-```text
-stage1/
-├── robot.py
-├── robotcontainer.py
-├── constants.py
-├── commands/
-│   ├── arcadedrive.py
-│   └── drivedistance.py
-└── subsystems/
-    └── drivetrain.py
-```
-
-Run it with:
-
-```bash
-cd stage1
-python -m robotpy sim --xrp
-```
-
-The public API is deliberately small:
-
-| Method | Used by | Meaning |
-|---|---|---|
-| `arcadeDrive(fwd, rot)` | teleop | joystick values in `[-1, 1]` |
-| `tankDrive(left, right)` | teleop | one joystick per side |
-| `drive(vx, omega)` | either | forward m/s and turn rad/s |
-| `setWheelSpeeds(left, right)` | autonomous | wheel m/s directly |
-| `periodic()` | scheduler | runs the controllers and odometry |
-| `stop()` | disable/emergency | zero duty now |
-
-### The control loop
-
-In `subsystems/drivetrain.py`, create one `SimpleMotorFeedforwardMeters` with
-the gains from `constants.py`, and create `leftPID` and `rightPID` as separate
-`PIDController` instances. Remove the direct motor writes from
-`setWheelSpeeds()` so it only stores the targets. Move the motor writes into
-`periodic()`, which runs the control loop:
+Add `from wpimath.controller import PIDController, SimpleMotorFeedforwardMeters`
+at the top, then add this in `__init__()`:
 
 ```python
-def periodic(self) -> None:
-    leftMeasured = self.leftEncoder.getRate()
-    rightMeasured = self.rightEncoder.getRate()
+self.feedforward = SimpleMotorFeedforwardMeters(
+    k.DRIVE_kS, k.DRIVE_kV, k.DRIVE_kA
+)
+self.leftPID = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
+self.rightPID = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
+self.leftPID.setTolerance(k.DRIVE_TOLERANCE_MPS)
+self.rightPID.setTolerance(k.DRIVE_TOLERANCE_MPS)
+```
 
+Why one feedforward object and two PID objects? We’re using the same motor
+model on both sides, and that model only needs the target we hand it. PID
+keeps track of errors, including previous ones if we turn on I or D. The
+left wheel’s errors belong to the left wheel. Imagine getting your friend’s
+quiz corrections instead of your own.
+
+### 2. Let the loop write to the motors
+
+The starter already reads both encoders in `periodic()`. Just after those
+reads, add the calculation below. WPILib calls `periodic()` about every
+20 milliseconds, so each wheel gets fresh instructions many times a second.
+
+```python
+if wpilib.DriverStation.isEnabled():
     leftOutput = (
         self.feedforward.calculate(self.leftSetpoint)
         + self.leftPID.calculate(leftMeasured, self.leftSetpoint)
@@ -234,472 +164,232 @@ def periodic(self) -> None:
         self.feedforward.calculate(self.rightSetpoint)
         + self.rightPID.calculate(rightMeasured, self.rightSetpoint)
     )
-
-    # Volts -> duty cycle for the XRP.
-    self.leftMotor.set(_clip(leftOutput / MAX_VOLTAGE, -1.0, 1.0))
-    self.rightMotor.set(_clip(rightOutput / MAX_VOLTAGE, -1.0, 1.0))
+    self.leftMotor.set(_clip(leftOutput / k.MAX_VOLTAGE, -1.0, 1.0))
+    self.rightMotor.set(_clip(rightOutput / k.MAX_VOLTAGE, -1.0, 1.0))
+else:
+    leftOutput = 0.0
+    rightOutput = 0.0
+    self.leftMotor.set(0.0)
+    self.rightMotor.set(0.0)
 ```
 
-Notice:
+Keep the dashboard updates and the code that tracks where the robot is from
+its sensors (called **odometry**). See the reference for the
+`drive/left-voltage` and `drive/right-voltage` dashboard lines. They show
+what the controllers ask for *before* clamping, which will be handy in a
+minute.
 
-- There are **two** PID controllers. Each wheel corrects its own error.
-- The PID input is `getRate()` (m/s), not encoder position.
-- Sum feedforward and PID in **volts**, then convert once at the motor:
-  `duty = clamp(volts / MAX_VOLTAGE, -1.0, 1.0)`.
-- The loop runs every scheduler cycle, so the output is refreshed continuously.
-- The complete code writes zero effort while disabled. When enabled, a zero
-  target gives zero feedforward; PID can still correct a wheel that’s moving.
+Remove the two `motor.set()` lines from `setWheelSpeeds()` so it only
+stores targets. We want one place making motor decisions. In `stop()`,
+reset both PID controllers after setting the speed targets to zero, and
+leave the immediate zero-effort motor writes in place. The loop also
+commands zero effort while the robot is disabled. When enabled, a target
+of zero gives zero feedforward, but PID can still tell a moving wheel to
+slow down.
 
-### Deliver the voltage on the XRP and in FRC
+### 3. Teach `drive()` how to turn
 
-As in Lesson 06, we use `set()` on the XRP. Where the generic WPILib
-`MotorController.setVoltage(v)` is available, its default implementation
-uses the battery voltage reported by the controller:
+Try turning a shopping cart to the left. The outside wheel on the right
+has to roll farther in the same time, so it needs to move faster. On the
+XRP, WPILib can work out how much faster. It needs the track width and
+two things about how we want the whole robot to move:
+
+- Forward speed in **meters per second**. Positive means forward.
+- Turning speed in **radians per second**. A radian is a unit of angle;
+  one full turn is about `6.28` radians. Positive means counterclockwise
+  in WPILib (a left turn when looking down at the robot).
+
+Add `DifferentialDriveKinematics` to the existing imports from
+`wpimath.kinematics`, then add
+`self.kinematics = DifferentialDriveKinematics(k.TRACK_WIDTH_M)` in
+`__init__()`. *Kinematics* here just means the math that turns a request
+for the whole robot (the **chassis**) into a request for each wheel.
+Replace the starter’s wheel-speed calculations inside `drive()` with:
 
 ```python
-set(v / RobotController.getBatteryVoltage())
+wheelSpeeds = self.kinematics.toWheelSpeeds(
+    ChassisSpeeds(forwardMetersPerSecond, 0.0, turnRadiansPerSecond)
+)
+wheelSpeeds.desaturate(k.MAX_SPEED_MPS)
+self.setWheelSpeeds(wheelSpeeds.left, wheelSpeeds.right)
 ```
 
-On a roboRIO that is useful: it compensates for battery sag within the voltage
-the system can supply. The XRP HAL cannot read the pack voltage, so
-`RobotController.getBatteryVoltage()` returns the **12 V fallback**, even
-though the four-AA pack is **nominally 6 V**. That means:
+The middle `0.0` is sideways speed. This robot doesn’t slide sideways on
+purpose. `desaturate()` handles the case where a tight turn at full stick
+asks too much of one wheel. It scales **both** targets down by the same
+ratio. For instance, if you ask for `0.20` and `0.40 m/s` and the limit is
+`0.30 m/s`, the two targets become `0.15` and `0.30`. The robot slows down
+without losing that two-to-one turning ratio.
 
-```python
-motor.setVoltage(6.0)   # -> set(6.0 / 12.0) -> set(0.5)
+`arcadeDrive()` already scales the joystick values into these units.
+It flips the sign on rotation because pushing the stick right asks for
+a right turn, while WPILib’s positive turn is left. The other drive
+option, `tankDrive()`, lets you ask for one speed per side.
+
+## Try the finished version, then tune yours
+
+Compare your work with the [Stage 1 reference](stage1/). To run it from
+`Lesson08C/`:
+
+```bash
+cd stage1
+python -m robotpy sim --xrp
 ```
 
-You ask for 6 V and get a 50% duty cycle, about 3 V. The robot feels weak, and
-the velocity loop saturates trying to reach a speed it cannot.
+### Check the ruler before changing the gains
 
-So this lesson keeps the math in volts (feedforward and PID are easier to
-reason about in volts) and converts to duty at the very last step:
+1. **Check the distance.** Roll the robot forward exactly one meter by
+   hand. Each encoder should report about one meter. If you’re off by
+   a lot, check `DISTANCE_PER_PULSE_M` before changing PID. No amount of
+   clever wheel control can fix a ruler with the wrong units.
+2. **Check the direction.** Both encoder rates should be positive while
+   you roll forward. The XRP code expects this already. If a reading is
+   negative, check the encoder direction before you run the loop; otherwise
+   speeding up can make the controller think the wheel is falling behind.
+3. **Find a speed both wheels can reach.** Measure both rates at full
+   effort with the starter. The slower wheel sets the upper bound.
+   `MAX_SPEED_MPS = 0.30` in the reference is a limit on what we’ll ask
+   for, not a promise about what the robot can do. Try `0.15 m/s` first.
 
-```python
-duty = _clip(volts / MAX_VOLTAGE, -1.0, 1.0)
-motor.set(duty)
-```
+### Make a good guess, then let PID help
 
-The nominal divisor gives an estimate of motor voltage; it does not
-compensate for the XRP pack sagging. On the full-size robot, a compatible
-motor controller can take the same sum of feedforward volts and PID
-correction volts via `motor.setVoltage(volts)`. Calibrate the new gains and
-limits for that drivetrain.
+**First, get the feedforward close.** Measure what gets the wheels
+rolling, like you did in Lesson 06. If it takes `0.40` effort, that’s about
+`0.40 × 6 V = 2.4 V` for `kS`. For `kV`, try two different steady speeds
+in the same direction and record the effort (converted to volts) at each.
+Divide the change in volts by the change in speed. That tells you how
+many more volts it took for each extra meter per second.
 
-### Teleop
+**Leave room for a correction.** With the example gains, asking for
+`0.15 m/s` gets a feedforward guess of `2.4 + 15 × 0.15 = 4.65 V`. That
+leaves about `1.35 V` on a nominal 6 V pack for PID to add if it needs to.
+At `0.30 m/s` the guess is already `6.9 V`. If the motor is already at
+full effort, it can’t try any harder. That’s called **saturation**.
+If you see it in the dashboard, check your gains and try a lower speed
+limit instead of just cranking up `kP`.
 
-```python
-def arcadeDrive(self, forward: float, rotation: float, square: bool = False) -> None:
-    forward = wpimath.applyDeadband(forward, DEADBAND)
-    rotation = wpimath.applyDeadband(rotation, DEADBAND)
-
-    if square:
-        forward = forward * abs(forward)
-        rotation = rotation * abs(rotation)
-
-    self.drive(
-        forward * MAX_SPEED_MPS,
-        -rotation * MAX_ANGULAR_SPEED_RADPS,
-    )
-```
-
-The old code called `DifferentialDrive.arcadeDrive(fwd, -rot)`. That function
-writes motor power directly. Do **not** call it anymore; it would bypass the
-velocity loop. Everything goes through `drive()` or `setWheelSpeeds()`.
-
-### Autonomous
-
-For a straight drive, ask for equal wheel speeds:
-
-```python
-self.drivetrain.setWheelSpeeds(0.15, 0.15)
-```
-
-For a turn in place:
-
-```python
-self.drivetrain.setWheelSpeeds(-0.2, 0.2)
-```
-
-For a chassis velocity:
-
-```python
-self.drivetrain.drive(0.15, 0.0)  # 0.15 m/s forward, no turn
-```
-
-A distance command should not run its PID directly on the motors. Cascade it:
-
-```text
-distance PID -> forward speed setpoint -> wheel velocity PID -> voltage
-```
-
-That keeps one velocity controller in charge of the motors and lets the
-distance controller think in meters. The same idea works for heading:
-
-```text
-heading PID -> turn rate setpoint -> wheel velocity PID -> voltage
-```
-
-For a full autonomous path, a path follower such as `LTVUnicycleController`
-produces chassis speeds. A follower can feed chassis or wheel requests into
-`drive()` or `setWheelSpeeds()`.
-
----
-
-## Tuning it
-
-Do these in order. Do not tune PID before the mechanical constants are right.
-
-### 1. Check the encoder distance
-
-Push the robot forward by hand exactly 1 meter. `getLeftDistanceMeters()` and
-`getRightDistanceMeters()` should both read about `1.0`.
-
-If they do not, check the wheel diameter and the 585 counts/rev. A wrong
-`distancePerPulse` makes every speed and odometry number wrong.
-
-### 2. Check the encoder direction
-
-Push the robot forward by hand. Both `getRate()` values should be **positive**.
-The XRP docs say the encoders count up when moving forward, so this should
-already be true. If one is negative, call `setReverseDirection(True)` on that
-encoder.
-
-### 3. Measure the real maximum speed
-
-Record each wheel’s steady-state `getRate()` at full effort. The slower
-wheel’s measured maximum is an upper bound for `MAX_SPEED_MPS`. Leave room
-below it for the controller to correct disturbances; see the next step.
-
-A rough starting point from the motor rating is:
-
-```text
-90 RPM at 4.5 V -> about 0.28 m/s
-```
-
-A simple extrapolation gives about `0.38 m/s` at 6 V before load. The
-reference caps requests at `0.30 m/s`; this is not a promise that both wheels
-can track that speed. Start the exercise with a lower target.
-
-### 4. Set the feedforward gains
-
-Start with:
-
-```python
-DRIVE_kS = 2.4   # volts to just start moving (measure this!)
-DRIVE_kV = 15.0  # volts per m/s
-DRIVE_kA = 0.0
-```
-
-As in Lesson 06 Stage 2, `kS` is in **volts**. Stage 1’s `apply_ks()` used
-`0.5` to mean 50% effort. Here `0.5` means half a volt, or about 8% effort,
-which may be too little to overcome static friction.
-
-If `kS` is too low, the robot has a **low-speed dead zone**. The symptom is
-easy to recognize: drive forward and turn a little, and the inner wheel stops
-instead of turning slowly. The outer wheel gets a large setpoint and moves;
-the inner wheel gets a small setpoint, the feedforward asks for less than the
-breakaway voltage, and the motor stalls if the PID correction is too small
-to make up the difference.
-
-To measure `kS`, run the robot with a temporary open-loop test:
-
-```python
-for duty in [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45]:
-    self.leftMotor.set(duty)
-    self.rightMotor.set(duty)
-    # hold each value for a second and watch for the first movement
-```
-
-The first duty where the robot starts to move is the breakaway fraction.
-Convert it to volts:
-
-```text
-kS = breakaway_duty * MAX_VOLTAGE
-```
-
-For example, on the reference robot the wheels first turned at `0.40` duty, so
-`kS = 0.40 * 6.0 = 2.4 V`. Set `DRIVE_kS` to your own measured value. Any
-nonzero setpoint now gets at least the breakaway voltage, so the inner wheel
-can keep turning during a gentle turn.
-
-`kV` is the slope of voltage versus steady speed. Measure two steady speeds
-in the same direction at different known efforts. Convert the efforts to
-estimated motor volts and divide the voltage difference by the speed
-difference:
-
-```text
-kV ≈ (volts_2 − volts_1) / (speed_2 − speed_1)
-```
-
-Using a difference accounts for the static voltage offset. Keep `kA = 0`.
-
-**Leave headroom for feedback.** With the reference gains, the model already
-asks for `2.4 + 15 × 0.15 = 4.65 V` at `0.15 m/s`, leaving about `1.35 V`
-before the nominal limit. At `0.30 m/s`, it asks for `6.9 V` before PID adds
-anything. The output saturates at full effort, and PID can’t ask for more.
-Use a moderate target such as `0.15 m/s` to compare the controllers. For your
-drivetrain, use your measured gains and reduce `MAX_SPEED_MPS` if the target
-you want leaves too little room for correction.
-
-### 5. Tune the velocity PID
-
-Start with:
-
-```python
-DRIVE_kP = 3.0
-DRIVE_kI = 0.0
-DRIVE_kD = 0.0
-```
-
-Command `0.15 m/s` on both wheels and watch:
-
-```text
-drive/left-setpoint
-drive/left-measured
-drive/right-setpoint
-drive/right-measured
-drive/left-voltage
-drive/right-voltage
-```
-
-The voltage channels show the requests before clamping. Increase `kP` until
-the measured speeds track the target closely without oscillating. If a small
-steady-state error remains, add a very small `kI`
-(such as `0.1` to `0.5`) and keep an eye on windup. Most XRP setups do not
-need `kD`.
-
-### 6. Prove that the wheels match
-
-Command equal setpoints:
+**Then watch PID fix what’s left.** Try equal targets of `0.15 m/s`:
 
 ```python
 self.drivetrain.setWheelSpeeds(0.15, 0.15)
 ```
 
-To check the math in simulation, give one simulated encoder a lower rate
-while keeping the targets equal. That wheel should get the larger voltage
-request. Try producing the same targets from the joystick and from an
-autonomous command: both go through the same loop. On an XRP, compare the
-steady speeds from both encoders. If one wheel consistently lags, check for
-voltage saturation and mechanical drag before adding more gain.
+Watch `drive/left-setpoint` next to `drive/left-measured` and do the same
+for the right side. Which wheel gets more voltage when it falls behind?
+In simulation, give one encoder a lower rate and check
+`drive/left-voltage` and `drive/right-voltage`. On the XRP, look for two
+measured speeds that settle close to the targets. If they keep jumping
+above and below, try less `kP`; if they’re slow to catch up and there’s
+voltage to spare, try a little more. Change one thing at a time so you know
+which change mattered.
 
----
+Start with I and D off. If a small speed error sticks around after you’ve
+checked your feedforward, you can try a tiny `kI` and watch for the windup
+from Lesson 07. You don’t need to use all three letters just because PID
+came with them.
 
-## What about gyro heading correction?
+Try getting the same wheel targets from the joystick and from autonomous.
+You can also use `self.drivetrain.drive(0.15, 0.0)` to ask for the same
+straight drive. For a turn in place, try `setWheelSpeeds(-0.15, 0.15)`
+instead. What happens when the two paddles pull in opposite directions?
 
-Equal wheel speeds remove the main cause of curving, but they cannot fix
-everything:
+## What goes on the full-size robot?
 
-- the wheels may have slightly different effective diameters,
-- one wheel may slip,
-- the robot may be pushed.
+Almost the same chain: decide how fast each wheel should go, predict
+the voltage, measure the actual speed, and add a correction. You’ll
+measure new dimensions and tune new gains, but you can bring those same
+steps, and the same WPILib tools, with you.
 
-If the robot still drifts, add a **heading loop** on top of the velocity
-loop:
+The hardware difference is the last line. The XRP’s software layer
+reports `12 V` because it can’t read the nominal `6 V` pack. In
+[Lesson 06](../Lesson06C/) we worked around that by dividing by `6` and
+clamping the resulting effort before calling `motor.set()`. Do that
+**after adding** the feedforward volts and PID correction. A compatible
+motor controller on a full-size robot can take the total directly with
+`motor.setVoltage(volts)`.
 
-```text
-desired heading -> heading PID -> small turn rate -> wheel speeds
-```
+Even perfect wheel-speed matching can’t tell you if one wheel slipped or
+the robot got nudged. A future lesson could use the **gyro** (a sensor
+that measures which way the robot has turned) to ask for a small turn
+back toward the desired heading. That turn request could go through the
+same wheel speed loop, just like the joystick does.
 
-Use the gyro only while the driver is not commanding a turn. Do not fight the
-driver: when the turn stick is nonzero, the driver's turn command wins.
+## Stage 2 (optional): Give the wall a vote
 
-A path follower does this automatically. For simple teleop, a small heading
-PID is enough.
+Remember how the [Lesson 07 bumper](../Lesson07C/) could back away from
+cardboard even with your thumb off the stick? We’re making a different
+choice here. In this version the wall can say **“slow down”** or
+**“no more forward”**; only the driver or an autonomous command can
+actually ask to reverse. Try both lessons and watch for that difference.
 
-Do not "fix" drift by adding a constant to one motor. That only works at one
-speed, one battery voltage, and one floor.
+### Where should the wall get a say?
 
----
-
-## Common mistakes
-
-| Mistake | What happens | Fix |
-|---|---|---|
-| Sending the joystick straight to `motor.set()` | still open-loop; speed varies with battery and friction | run FF + PID, then use `set()` only for the final duty |
-| Using generic `setVoltage()` on the XRP | the 12 V fallback makes the duty about half what a nominal 6 V pack needs | divide by 6 V, clamp the duty, and call `set()` |
-| `kS` too small | the inner wheel stalls during a gentle turn | measure the breakaway voltage and set `kS` in volts |
-| Forgetting `setDistancePerPulse()` | `getRate()` is counts/s, not m/s; every gain is wrong | set it from wheel diameter and 585 counts/rev |
-| Using one PID for both wheels | the wheels share controller state instead of correcting their own errors | one PID per wheel |
-| Running a distance PID directly on voltage | two controllers fight each other | cascade: distance -> speed -> voltage |
-| Calling `DifferentialDrive.arcadeDrive()` | bypasses the velocity loop | call `drive()` or `setWheelSpeeds()` |
-| Too much `kI` | slow oscillation and windup | start at `kI = 0`, add very little |
-| Not clamping the output | a bad gain can command a huge duty | clamp to `[-1, 1]` |
-| Mixing inches and meters | odometry and kinematics disagree | use meters everywhere |
-| Not stopping on disable | motors keep the last duty | write zero duty in `stop()` / `on_disable()` |
-
----
-
-## Summary
-
-The XRP and full-size FRC robot use the same velocity-control architecture:
-
-1. Convert every request (joystick, command, path) into left and right wheel
-   speeds in meters per second.
-2. Compute feedforward voltage for each wheel's target speed.
-3. Add a PID correction from that wheel's encoder rate.
-4. Deliver the voltage: convert and clamp to XRP duty cycle; use
-   `setVoltage(volts)` on a compatible full-size controller.
-5. Update odometry from encoder distance and gyro heading.
-
-Teleop and autonomous then differ only in **how they produce the wheel speed
-request**. For straight driving, the same controllers keep the wheels close
-to the same speed whether a human or a command is driving.
-
----
-
-## Stage 2 (optional): bring back the virtual bumper
-
-In Lesson 07 you added a virtual bumper so the robot would stop short of a
-wall. That code lived in `arcadeDrive()` and worked in **duty-cycle** units.
-Now that the drivetrain controls **wheel speed**, the bumper has to move to the
-new layer. The behavior you want is the same:
-
-- leave the request unchanged at `0.4 m` and farther away,
-- progressively lower the forward speed cap as the robot approaches the
-  tolerance band,
-- cap forward speed at zero inside the tolerance band (`0.2 ± 0.04 m`) and
-  closer.
-
-### Put it at the forward-speed choke point
-
-The right place is the start of `drive()`, before the kinematics:
+In `drive()`, we still have one number that means “how fast the whole
+robot is going forward.” That’s what the bumper should limit. After
+turning the request into two wheel speeds, slowing a single wheel would
+also change the turn. And if we put the bumper in the joystick command,
+autonomous would never see it.
 
 ```text
-arcadeDrive() ──┐
-                ├──> drive(vx, omega) ──> kinematics ──> setWheelSpeeds()
-DriveDistance()─┘          ^
-                           |
-                    virtual bumper limits vx
+arcadeDrive() and DriveDistance → drive() → left and right wheel targets
+                                     ↑
+                          rangefinder limits forward speed
 ```
 
-Why here:
+In the [Stage 2 reference](stage2/), `tankDrive()` also goes through
+`drive()`. A direct `setWheelSpeeds()` call still requests raw wheel
+targets and skips the bumper. Use `drive()` when you want the bumper
+included.
 
-- `drive()` is the last point where a **forward speed** still exists. After
-  the kinematics you only have left and right wheel speeds.
-- If you put it in `arcadeDrive()`, autonomous bypasses it.
-- If you put it in `setWheelSpeeds()`, you end up limiting the *inside* wheel
-  during a turn even when the robot is not driving at the wall, because a
-  wheel speed is not a forward speed.
+### Turn a fraction into a speed limit
 
-Leave `setWheelSpeeds()` as the raw entry point. A command that really needs
-to ignore the bumper can call it directly. `tankDrive()` converts its two
-wheel requests into a forward speed and turn rate before calling `drive()`, so
-it gets the bumper too.
+Reuse the Lesson 07 range settings: start at `0.40 m`, aim for `0.20 m`,
+and use `0.04 m` of tolerance. Give the bumper its **own** `PIDController`
+with `kP = 1 / (0.40 − 0.20) = 5`, and leave I and D off. The two wheel
+controllers are working with encoder speeds; this one is listening to a
+distance sensor.
 
-### The units changed
+Ask yourself: halfway from `0.40 m` to `0.20 m`, what should the bumper
+allow? At `0.30 m`, the PID returns `−0.50`, just like Lesson 07.
+Flip the sign and you get **half**. Here, half means half of
+`MAX_SPEED_MPS`, so with the reference limit of `0.30 m/s`, the bumper
+allows `0.15 m/s`. Multiply by the speed limit once to turn the fraction
+into meters per second.
 
-In Lesson 07 the bumper produced a cap in `[0, 1]` for forward motor effort.
-Here the request is in **meters per second**, so scale the output:
+In `subsystems/drivetrain.py`, call `_limitForwardSpeed()` at the beginning
+of `drive()`, before computing the wheel targets. Here’s what that helper
+does:
 
-```text
-limit_mps = -virtualBumper.calculate(distance) * MAX_SPEED_MPS
-```
+1. Leave zero and reverse requests alone. Ignore readings that don’t pass
+   `0.0 <= distance < VIRTUAL_BUMPER_MAX`; unusable `NaN` readings fail
+   that check too.
+2. Calculate `limit = -self.virtualBumper.calculate(distance) * k.MAX_SPEED_MPS`.
+   Then call `atSetpoint()`. Inside the tolerance band, set `limit = 0.0`
+   so the robot doesn’t creep.
+3. Clamp the limit between zero and `MAX_SPEED_MPS`, then take the smaller
+   of the limit and the forward request. Unlike Lesson 07, a negative
+   limit becomes zero instead of asking the robot to back up.
 
-Do not skip the `* MAX_SPEED_MPS`. With `kP = 1 / (MAX - MIN) = 5`, the raw
-PID output is `-1.0` at `VIRTUAL_BUMPER_MAX`. If you treat the negated
-`1.0` as `1 m/s`, the limit stays clipped at `MAX_SPEED_MPS` until the robot
-is much closer than `0.4 m`, and the ramp starts late.
+In `commands/drivedistance.py`, change the autonomous request to
+`self.drivetrain.drive(speed, 0.0)` so it goes through the same bumper.
+What if autonomous is supposed to go a meter, but there’s a wall halfway
+there? It might never finish. The reference gives it a timeout of about
+twice the expected travel time plus one second, so it stops trying.
 
-### Keep the sign flip
+### Make a prediction, then try it
 
-`PIDController` computes `error = setpoint - measurement`, and the setpoint is
-`VIRTUAL_BUMPER_MIN`. Farther away means a negative error, so negate the
-result. Without the negation the ramp would be negative and clamped to zero
-throughout the warning zone.
+Run your version or go into [`stage2/`](stage2/) and run
+`python -m robotpy sim --xrp`. Watch `drive/forward-limit` and both wheel
+targets in the dashboard while driving straight:
 
-### The tolerance hold matters more now
+| Distance or action | What you should see |
+|---|---|
+| Full forward at `0.40 m` | The bumper allows `0.30 m/s`, the reference’s full speed request. |
+| Full forward at `0.30 m` | The bumper allows `0.15 m/s`. |
+| Full forward at `0.23 m` | The target is zero because the robot is in the tolerance band. |
+| Full forward at `0.15 m` | The target stays zero. The bumper doesn’t switch into reverse. |
+| Back up or turn in place | Those requests still work. The bumper only limits forward motion. |
 
-Inside the tolerance band, force the limit to zero, exactly like Lesson 07's
-`atSetpoint()` branch.
-
-In Lesson 07 a small effort could be too low to break static friction. Here
-even a small positive speed target such as `0.05 m/s` gets the model’s `kS`
-voltage, so the robot may creep if you omit the tolerance check.
-
-Two details:
-
-- Call `calculate()` **before** `atSetpoint()`. `atSetpoint()` reports the
-  result of the last calculation.
-- Give the bumper its **own** `PIDController`. Do not reuse either wheel's
-  PID.
-
-### Only slow down, never speed up
-
-The bumper uses distance feedback to calculate a limit. Take the smaller
-of the requested forward speed and the bumper’s limit. It should never add
-speed when the driver is barely touching the stick.
-
-For reverse, leave the request alone: the front rangefinder should not stop
-the robot from backing away from the wall.
-
-A simple rule:
-
-- if the forward request is positive, return the smaller of the request and
-  the limit;
-- otherwise return the request unchanged.
-
-### Do not let it reverse the robot
-
-As in Lesson 07, clamp the limit at zero if the robot coasts past
-`VIRTUAL_BUMPER_MIN`. The bumper can remove a forward request; backing out
-requires a request from the driver or a command.
-
-### Constants
-
-Reuse the Lesson 07 names:
-
-- `VIRTUAL_BUMPER_MAX = 0.4`
-- `VIRTUAL_BUMPER_MIN = 0.2`
-- `VIRTUAL_BUMPER_TOL = 0.04`
-- `VIRTUAL_BUMPER_I = 0.0`
-- `VIRTUAL_BUMPER_D = 0.0`
-
-Do not add `VIRTUAL_BUMPER_P`; the code computes `1 / (MAX - MIN)` so the ramp
-hits full speed at `MAX` and zero at `MIN`. And do not reuse `DRIVE_kS` for the
-bumper. `DRIVE_kS` is in volts; the bumper gain maps meters to a fraction
-before you scale that fraction to m/s.
-
-### Guard the sensor
-
-`getDistanceToObstacle()` returns `nan` beyond `0.5 m`, and
-`VIRTUAL_BUMPER_MAX` is `0.4 m`. Only use readings that pass
-`0.0 <= distance < VIRTUAL_BUMPER_MAX`. `NaN` fails that check and never
-reaches the PID.
-
-### Autonomous
-
-Change `DriveDistance` to request a chassis speed instead of wheel speeds:
-call `drive(speed, 0.0)` rather than `setWheelSpeeds(speed, speed)`. With zero
-turn the wheel speeds are the same, but now the bumper sees the request and
-can slow it.
-
-One consequence: if a wall is in the way, the command may never reach its
-distance and `isFinished()` will not fire. Add a timeout or a "no progress"
-check so autonomous cannot hang forever. The reference uses a timeout of about
-twice the expected travel time plus one second. That interaction is the point
-of the exercise: the safety layer is allowed to override the command.
-
-### Test it
-
-1. Put a wall at about `0.4 m` and drive forward at full stick. The robot
-   should slow smoothly, not stop abruptly.
-2. At about `0.2 m` it should stop. Watch `drive/left-setpoint`,
-   `drive/right-setpoint`, and `drive/forward-limit` go to zero inside the
-   band.
-3. Set it at `0.21 m` and push the stick forward. It should not drive forward.
-4. Back away with the stick. Reverse should be unrestricted.
-5. Turn in place near the wall. Rotation should still work; only forward
-   motion is limited.
-6. Drive at an angle toward the wall. It should slow but keep turning.
-
-If it chatters at the band edge, widen `VIRTUAL_BUMPER_TOL` slightly or add a
-little hysteresis. If it stops too early, check that you scaled by
-`MAX_SPEED_MPS` exactly once.
-
-### The answer
-
-The finished stage-2 drivetrain, with the bumper ported into `drive()`, is in
-[`stage2/`](stage2/). Compare your `subsystems/drivetrain.py` and
-`constants.py` against it when you are done.
+Once you’ve checked the numbers, try approaching at an angle or compare a
+joystick run with an autonomous run. The wall changes what speed the robot
+asks for. The two wheel controllers still decide how to get there.

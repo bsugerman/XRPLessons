@@ -1,35 +1,63 @@
-# Lesson 06: Feedforward — model the motor
+# This drive sucks!!
 
-## What carries over to a full-size FRC robot?
+Push the joystick a tiny bit. Hear that high-pitched whine? Now push a little
+more. Still nothing. A little more and—there it goes! You asked for a tiny
+turn and the robot tried to leave the room. Can we make that first bit of
+joystick travel actually do something?
 
-The XRP is a simplified robot for learning the same control ideas you’ll use in
-FRC. Its small motors, gearing, friction, and nominal 6 V battery pack are
-specific to the XRP. A full-size robot needs its own measured gains and may
-deliver voltage through a different motor controller interface. The feedforward
-model carries over: given a requested motion, calculate the voltage you expect
-it to take.
+### A quick word about the XRP
 
-## Stage 1: Get past static friction
+The XRP is our practice robot. Its tiny motors, gears, weight, and four-AA
+battery pack are different from what you’ll find on a full-size FRC robot.
+The numbers you measure on this robot won’t go straight into the big robot’s
+code. The idea will: figure out what it takes to move something, then use
+that knowledge the next time you ask it to move.
 
-Push the stick a little and the XRP’s motors may whine without moving. You’re
-hearing the motor respond to the pulses from pulse-width modulation (PWM), but
-the effort is too small to overcome static friction. Try the starting project
-in `Lesson06C/`, which uses [Lesson 02’s command-based layout](../Lesson02/):
+## Why does it whine?
+
+The motor controller switches the power on and off very quickly. Leave it on
+for more of each cycle and the motor gets a bigger push. That’s called
+**pulse-width modulation**, or PWM, and those pulses can make the motor and
+its housing vibrate. At low effort you can hear the motor trying, even though
+it hasn’t managed to turn.
+
+Think of pushing a shopping cart that’s been sitting still. That first shove
+has to get the wheels moving. Once they’re rolling, you can ease off and
+keep walking. The XRP motor has its own tiny version of that first shove:
+it has to get past **static friction**, the resistance that keeps the gears
+and wheels sitting still.
+
+Here’s the idea behind **feedforward**: give the motor the push we expect it
+to need as soon as we ask it to move. We don’t have to wait for a sensor to
+tell us, “Hey, the wheel still isn’t turning.” For our first guess, we’ll
+find the smallest push that gets the XRP rolling and build that into the
+joystick controls.
+
+## Stage 1: Give it a little oomph
+
+From `Lesson06C/`, run the starter with an XRP connected:
 
 ```bash
 python -m robotpy sim --xrp
 ```
 
-Use a connected XRP to observe the whine and find the smallest effort that
-starts the wheels. The starter already has a joystick deadband, arm button,
-and simple obstacle stop. `RobotContainer` supplies the joystick axes;
-`ArcadeDrive.execute()` in [`commands/arcadedrive.py`](commands/arcadedrive.py)
-applies the deadband and calls the drivetrain.
+Try a slow turn. How far do you have to move the stick before the robot
+starts to turn? Compare that with pushing straight ahead. If you’re working
+without a robot, `python -m robotpy sim` starts the simulator; you can check
+the numbers there, but you’ll need the XRP to hear the whine and feel the
+change.
 
-Add `import math`, `kS = 0.5` as a starting value, and this helper to
-`commands/arcadedrive.py`. In Stage 1, `kS` is an **effort fraction**: `0.5`
-means 50% duty cycle. The helper keeps zero at zero and maps any other input
-to at least `kS`, preserving its sign.
+### Where does the joystick number go?
+
+Open [`commands/arcadedrive.py`](commands/arcadedrive.py). Whenever the
+driver’s command runs, `execute()` reads the forward and turn axes. It
+applies a **deadband**, ignoring tiny stick movements near center so the robot
+doesn’t drift when you let go. Then it hands both numbers to the drivetrain.
+That’s a good spot to try our first fix.
+
+Add `import math` at the top and put `kS = 0.5` next to `DEADBAND`. Here
+`0.5` means **half the available motor effort**, not `0.5` volts. It’s a
+starting guess; you can change it after trying your robot.
 
 ```python
 def apply_ks(speed: float, ks: float = kS) -> float:
@@ -38,13 +66,24 @@ def apply_ks(speed: float, ks: float = kS) -> float:
     return math.copysign(ks + (1.0 - ks) * abs(speed), speed)
 ```
 
-Try calling `apply_ks(fwd)` and `apply_ks(rot)` on the two axes after deadband.
-What happens when the stick points almost straight forward? For example, a
-small nonzero turn of `0.1` after deadband jumps to `0.55` with `kS = 0.5`.
-The driver's slight turn becomes a much sharper one.
+Read it from the top: if the request is zero, leave it alone. Otherwise,
+start the output at `kS` and use the rest of the range to respond to the
+stick. At full stick you still get full effort. `math.copysign()` puts the
+original plus or minus sign back so reverse stays reverse.
 
-Instead, use the two axes as a vector. Apply deadband and `kS` to its length,
-then multiply both axes by the same factor to preserve the ratio between them:
+Try changing the last line of `execute()` to
+`self.drive.arcadeDrive(apply_ks(fwd), apply_ks(rot))`. Now push almost
+straight ahead. With `kS = 0.5`, a little turn request of `0.10` *after
+deadband* becomes `0.55`. That’s a lot of turning for a thumb that’s barely
+off-center.
+
+### Keep the stick pointing the same way
+
+Imagine an arrow from the center of the stick to where your thumb is holding
+it. We want to make the arrow **longer** without swiveling it. The two axis
+values are the arrow’s forward and sideways parts. `math.hypot()` gives us
+its length. Apply the deadband and the boost to that length, then multiply
+both parts by the same number.
 
 ```python
 def feedforward(
@@ -54,12 +93,14 @@ def feedforward(
     if magnitude <= deadband:
         return 0.0, 0.0
 
+    # Rescale the usable part of the stick travel to run from 0 to 1.
     norm_mag = min((magnitude - deadband) / (1.0 - deadband), 1.0)
     scale_factor = apply_ks(norm_mag, ks) / magnitude
     return fwd * scale_factor, turn * scale_factor
 ```
 
-Replace the two per-axis deadband calls in `ArcadeDrive.execute()` with:
+Replace `execute()` with the version below. Pass in the raw axes this time:
+the helper already handles the deadband.
 
 ```python
     def execute(self) -> None:
@@ -67,58 +108,59 @@ Replace the two per-axis deadband calls in `ArcadeDrive.execute()` with:
         self.drive.arcadeDrive(fwd, rot)
 ```
 
-The finished [Stage 1 project](stage1/) uses this helper. Try a small stick
-movement, then push almost straight forward again. This stage shapes joystick
-input; it doesn’t model how fast a wheel will spin.
+Try that almost-straight turn again. Does the robot still try to make a
+U-turn? To compare with the finished [Stage 1 project](stage1/), go into
+`stage1/` and run `python -m robotpy sim --xrp` again.
 
-## Stage 2: Using WPILib’s Feedforward Controller
+## Stage 2: How much voltage will the wheel need?
 
-By the end of this exercise, you should be able to:
+Getting the wheels moving is one thing. What if you want them to roll at a
+particular speed? Back to the shopping cart:
 
-1. Use WPILib’s `SimpleMotorFeedforwardMeters` to calculate feedforward voltage.
-2. Explain what static friction (`kS`), velocity (`kV`), and acceleration (`kA`)
-   contribute to the motor model.
-3. Distinguish a voltage request from a normalized motor effort.
-4. Convert the model’s voltage to an effort between `-1.0` and `+1.0` for the XRP.
+| When you’re pushing the cart… | What the motor model calls it |
+|---|---|
+| Give it a little shove to get it moving. | `kS`: voltage to get past static friction. |
+| Keep pushing to cruise. A faster cruise takes more push. | `kV`: extra voltage for each meter per second of wheel speed. |
+| Push harder for a moment to speed up. | `kA`: extra voltage for a requested acceleration, or change in speed. |
 
-### Part 1: Replace our homemade feedforward
+A **model** here is our best guess about how the motor will behave. We’ll
+work on starting and cruising. Leave `kA` at `0.0` through Lessons 6–8;
+it’ll make more sense later when we plan how quickly the robot should speed
+up and slow down.
 
-In Stage 1, `kS` gave a nonzero request enough effort to start the motor. Now
-give WPILib a wheel velocity target and let it calculate the voltage. Try this
-in a Python session first; no connected robot is needed:
+### 1. Ask WPILib for a voltage
+
+WPILib already has a tool that does the motor-model math:
+`SimpleMotorFeedforwardMeters`. The `Meters` part tells you to give it a
+wheel speed in meters per second. What comes back is **volts**.
+
+Try this in Python before connecting it to a motor. Start with `kS = 1.0`
+volt so the numbers are easy to predict.
 
 ```python
 from wpimath.controller import SimpleMotorFeedforwardMeters
 
-kS = 1.0  # Example volts; replace with your measured breakaway voltage.
+kS = 1.0
 kV = 0.0
 kA = 0.0
 feedforward = SimpleMotorFeedforwardMeters(kS, kV, kA)
 
-target_velocity = 0.10  # m/s
-voltage = feedforward.calculate(target_velocity)
-print(voltage)  # V
+for target_velocity in [-0.20, -0.10, 0.0, 0.10, 0.20]:
+    print(target_velocity, feedforward.calculate(target_velocity))
 ```
 
-**Experiment:** Try `-0.20`, `-0.10`, `0.0`, `0.10`, and `0.20` m/s. Predict
-the voltage before running the calculation. A zero target gives zero volts.
-A nonzero target gives `+kS` or `-kS`, whatever its magnitude, because `kV` and
-`kA` are zero. This is the same breakaway idea as Stage 1, but Stage 1 also
-ramped up effort with stick magnitude. There is no speed-proportional term
-in this model yet.
+Before you run it: does `0.20 m/s` get more voltage than `0.10 m/s`? Both get
+`+1 V`. Reverse gives `−1 V`, and zero gives `0 V`. With `kV` off, the model
+only knows about that first shove. Stage 1 also increased effort as you moved
+the stick farther; we’ll get that kind of change back when we add `kV`.
 
-### Part 2: Convert voltage to XRP motor effort
+### 2. WPILib says “3 volts.” What do we type?
 
-Starting from your Stage 1 project, restore the starter’s joystick deadband
-in `ArcadeDrive.execute()`. You’re moving friction compensation to
-`Drivetrain`, where it can operate on a wheel-speed target.
+The XRP’s `motor.set()` takes a **fraction** of the available effort:
+`1.0` is full forward, `-1.0` is full reverse, and `0.0` is off. If our pack
+is about `6 V`, then asking for `3 V` means sending `3 / 6 = 0.5`.
 
-`calculate()` returns **volts**. `XRPMotor.set()` takes a normalized effort
-(a duty cycle), where `-1.0` and `+1.0` mean full reverse and full forward.
-On the XRP we divide the voltage request by the pack’s **nominal 6 V** and
-clamp the result:
-
-| Feedforward voltage | XRP motor effort |
+| If the model asks for… | Send this effort to the XRP |
 |---|---:|
 | +6 V | +1.0 |
 | +3 V | +0.5 |
@@ -128,88 +170,80 @@ clamp the result:
 | −3 V | −0.5 |
 | −6 V | −1.0 |
 
+What if the model asks for `8 V`? The battery doesn’t grow two more volts
+just because we asked nicely. **Clamp** the effort: keep it between `-1.0`
+and `+1.0` even when the math asks for more.
+
 ```python
 MAX_VOLTAGE = 6.0
 voltage = feedforward.calculate(target_velocity)
-effort = max(-1.0, min(1.0, voltage / MAX_VOLTAGE))
+effort = voltage / MAX_VOLTAGE
+effort = max(-1.0, min(1.0, effort))
+# For straight driving, give both wheels the same request.
 left_motor.set(effort)
 right_motor.set(effort)
 ```
 
-This example applies the same target to both sides for straight driving. The
-right motor is already inverted in the drivetrain because it is mounted
-opposite the left motor.
+**So why does WPILib say the battery is 12 V?** The XRP’s hardware software
+layer (the HAL) can’t read the actual pack voltage. When we ask
+`RobotController.getBatteryVoltage()`, we get a default of **12 V**, even
+though the pack is **nominally 6 V**. In versions that expose the generic
+`setVoltage()` method on the XRP, it would divide a `6 V` request by `12`,
+sending `0.5` effort. On our pack that’s roughly `3 V`. That’s why we divide
+by `6` ourselves and call `set(effort)`. It’s an estimate; as the batteries
+run down, half effort may give you less than `3 V`.
 
-To keep arcade steering, use `DifferentialDrive.arcadeDriveIK(fwd, -rot,
-False)` in `Drivetrain.arcadeDrive()` in place of the call that writes effort
-directly. Multiply its `left` and `right` fractions by `MAX_SPEED_MPS` to get
-two wheel targets in m/s. Calculate and convert the voltage separately for
-each target. Keep the obstacle check before mixing so it can still block
-forward motion.
+On the full-size robot, a compatible motor controller can take
+`motor.setVoltage(voltage)` in place of `motor.set(effort)`. The model still
+answers the same question: **How many volts do we think it’ll take?**
 
-**Why 6 V if WPILib reports 12 V?** The XRP HAL cannot read the actual pack
-voltage. `RobotController.getBatteryVoltage()` reports a **12 V fallback**.
-Where the RobotPy XRP API exposes the generic `setVoltage()`, that method
-would divide by 12: a 6 V request would become 50% effort, roughly 3 V
-from a fresh 6 V pack. Use `set(effort)` with the explicit nominal 6 V divisor.
-This is an estimate; it does not compensate for the XRP pack sagging.
+### 3. Try it on the robot, then give `kV` a turn
 
-On a **full-size FRC robot**, with a controller that supports voltage commands,
-you can replace `motor.set(effort)` with:
+In [the Stage 2 drivetrain](stage2/subsystems/drivetrain.py), the call to
+`DifferentialDrive.arcadeDriveIK()` works out how much to ask of each wheel
+for your forward and turn inputs. Multiply each wheel’s fraction by
+`MAX_SPEED_MPS` to get its target in meters per second. (If your turning
+wheel targets were both the same, how would the robot ever turn?) Then
+`_wheelEffort()` calculates and converts the voltage for that wheel. If
+you’re building this from your Stage 1 project, restore the starter’s
+joystick deadband in `ArcadeDrive.execute()`: the drivetrain now handles
+the model instead of boosting the joystick inputs.
 
-```python
-motor.setVoltage(voltage)
-```
-
-The feedforward calculation stays the same. Only the hardware interface changes.
-
-**Experiment:** Run the XRP with several positive and negative targets with
-`kV = 0`. They should produce the same effort for each direction. If the
-wheels don’t start at the example `kS`, find the breakaway effort on your robot.
-For example, `0.40` effort on a nominal 6 V pack gives `kS = 2.4 V`. Compare
-the stick response with Stage 1, and check that a target of zero commands zero
-effort and a request beyond ±6 V is clamped.
-
-### Part 3: Extend the feedforward model
-
-Keep `kA = 0.0` and try a nonzero `kV`:
-
-```python
-kV = 2.0  # Example volts per (m/s); experiment with this value.
-feedforward = SimpleMotorFeedforwardMeters(kS, kV, kA)
-```
-
-```text
-voltage = kS × sign(target velocity) + kV × target velocity
-```
-
-`kS` is the voltage to get past static friction. `kV` is the additional
-voltage per m/s needed to maintain speed. `kA` would add voltage for a
-requested acceleration. We leave it at zero through Lessons 6–8 and return
-to it once we can plan velocity setpoints with acceleration profiles.
-
-**Experiment:** Increase `kV`, then decrease it. How does that affect the
-voltage for the same target? How does driving compare with `kV = 0` and with
-Stage 1? Try a few steady targets, compare `drive/left-setpoint` and
-`drive/right-setpoint` with `drive/left-measured` and `drive/right-measured`,
-and see how close you can get by adjusting `kS` and `kV`. The values from the
-calculation exercise are starting examples, not calibrated gains.
-
-### Run and compare the finished project
+Run the finished project from `Lesson06C/`:
 
 ```bash
 cd stage2
 python -m robotpy sim --xrp
 ```
 
-The [Stage 2 drivetrain](stage2/subsystems/drivetrain.py) keeps the joystick
-deadband in `ArcadeDrive`, mixes forward and turn into left and right wheel
-targets in m/s, and applies the WPILib feedforward and voltage conversion to
-each wheel. The encoders let you observe the resulting speeds; their readings
-don’t change the output yet. Without an XRP connected, run
-`python -m robotpy sim` to check the calculation, clamping, and sign.
-Use a connected XRP to measure real breakaway effort and speed.
+1. **Try just the shove.** In `subsystems/drivetrain.py`, set `DRIVE_kV = 0.0`.
+   Try several nonzero targets in each direction. They get the same voltage
+   magnitude, so more stick doesn’t ask for more voltage yet. If the wheels
+   won’t move, raise `DRIVE_kS` a little at a time. Write down the lowest
+   voltage that gets them turning. If you measured the starting effort
+   instead, multiply it by `6 V`: `0.40` effort gives `2.4 V`.
+2. **Add a cruising term.** Try `DRIVE_kV = 2.0`, then try a larger value.
+   Does a bigger speed request now give a bigger voltage? What does changing
+   `kV` do for the *same* speed request? These are experiment values; the
+   finished project includes an example set you can compare against.
+3. **See how close your guess was.** In the dashboard, compare
+   `drive/left-setpoint` with `drive/left-measured`, then try the right side.
+   A *setpoint* is the speed we asked for. The measured value is what the
+   wheel really did. Can you get close at two different speeds with the
+   same pair of gains?
 
-Even when the model is close, equal wheel targets can give different measured
-speeds. [Lesson 07](../Lesson07C/) introduces feedback with `PIDController`;
-[Lesson 08](../Lesson08C/) uses that feedback to correct each wheel’s speed.
+Here’s the math WPILib is doing with acceleration turned off:
+
+```text
+voltage = kS × sign(target velocity) + kV × target velocity
+```
+
+`sign()` gives `+1` for forward, `−1` for reverse, and `0` for a zero
+target. With `kS = 2.4` and `kV = 2.0`, can you work out why `0.10 m/s`
+gets `2.6 V` but `0.20 m/s` gets `2.8 V`?
+
+Ever ask for straight ahead and still end up a little sideways? Two wheels can
+get the same voltage and turn at different speeds. One gearbox might drag
+more than the other. Our model makes a guess and leaves it there, even when
+the dashboard shows the guess was off. In [Lesson 07](../Lesson07C/) we’ll
+give the robot a way to notice a mistake and do something about it.
