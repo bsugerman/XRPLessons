@@ -9,16 +9,13 @@ WheelDiameterInch = 2.3622 # physical constant
 # driver input
 DEADBAND = 0.1
 
-# feedforward static friction
-DRIVE_kS = 0.5 
-
 #------------------------------------------------------------------
 # constants for the virtual bumper
 # ------------------------------------------------------------------
 
-# P is computed in the code
-VIRTUAL_BUMPER_I = 0.0 # probably don't use this. 
-VIRTUAL_BUMPER_D = 0.0 # tune this!
+# This exercise uses only P, computed from the two distances below.
+VIRTUAL_BUMPER_I = 0.0
+VIRTUAL_BUMPER_D = 0.0
 
 # start slowing down under this distance (meters)
 VIRTUAL_BUMPER_MAX = 0.4
@@ -26,6 +23,5 @@ VIRTUAL_BUMPER_MAX = 0.4
 # stop/goal distance (meters)
 VIRTUAL_BUMPER_MIN = 0.2
 
-# Tolerance band around the goal (meters). Inside this band the bumper holds
-# the robot still instead of creeping.
-VIRTUAL_BUMPER_TOL = 0.04  
+# Tolerance around the goal (meters). In the band the forward limit is zero.
+VIRTUAL_BUMPER_TOL = 0.04

@@ -1,140 +1,35 @@
-# This drive sucks!!
+# Lesson 06: Feedforward — model the motor
 
-If you only push a little on the joystick, the motors make a high-pitch
-whine and they don't do anything. You have to push a decent amount on the
-controller before they do anything, and then they leap into action. It's
-especially bad for turning. What can be done?
+## What carries over to a full-size FRC robot?
 
-The whining is because the motors are using pulse-width modulation
-(PWM) and you are literally hearing the pulses resonate through the
-motors.  In a very general sense, you should be able to change this
-frequency to be outside the range of human hearing. Unfortunately, the
-actual PWM signal sent to the onboard H-bridge motor
-drivers (DRV8411A on V1 boards) is generated
-directly by the XRP's onboard microcontroller firmware and not by the
-WPILib software or another user-controlled system. So, either you
-download, modify, and flash the `xrp-wpilib-firmware` in C++ onto the
-Raspberry Pi, or you deal with the noise.
+The XRP is a simplified robot for learning the same control ideas you’ll use in
+FRC. Its small motors, gearing, friction, and nominal 6 V battery pack are
+specific to the XRP. A full-size robot needs its own measured gains and may
+deliver voltage through a different motor controller interface. The feedforward
+model carries over: given a requested motion, calculate the voltage you expect
+it to take.
 
-But let's go back to **why** this noise is happening. The motor isn't
-able to overcome all its internal sources of friction (static friction)
-and so you are hearing the pulses shudder through the motor, plastic housing,
-robot, etc. Why not just adjust everything so that the smallest
-speed the motor is allowed to turn is just above this level of static
-friction?
+## Stage 1: Get past static friction
 
-Guess what? That is what Feedforward motor controls do. If you've
-ever heard someone talk about "PID Tuning" and they mention setting
-the "S, V, and A" constants, they are doing feed-forward motor
-control. The "S" term (sometimes written `kS` in WPILib code) is the
-amount of oomph (power, voltage, current, whatever) that is needed to
-overcome static friction. I'll explain PID in Lesson 07.
-
-## More about FeedForward 
-
-Feed Forward also includes a `kV` term for velocity and `kA` term for
-acceleration, in addition to the `kS` term for static friction. In our
-example above, if we needed 11% power just to make the motor start to turn,
-we would set `kS=0.11`. Once we reach the setpoint, we cut all power to
-0% so kS stops pushing.
-
-`kV` and `kA` are only used when there is a moving target, meaning
-we aren't saying "get to 0.2-m distance eventually," but we are
-following a smooth speed schedule that dictates how fast you
-should be moving at every millisecond. These are called "Motion Profiles"
-and a common one is the Trapezoidal Profile, which has a ramp up
-to a constant speed, a duration at that speed, then a ramp down to
-stopping. 
-
-* `kV` is velocity feedforward: the power to keep cruising at steady
- speed.  Imagine you want the robot to drive at a steady 1 meter per
- second. Because of air resistance, gear drag, and motor back-EMF
- (electricity the spinning motor generates against your battery), it
- might take a constant 40% power just to maintain 1 m/s. If you only
- used kP, the robot would have to fall behind its schedule to create
- enough error to generate that 40% power. kV supplies that 40% upfront
- so kP stays near zero.
-
-* `kA` is acceleration feedforward: the extra burst of power needed to
- change speed. Pushing a heavy robot from 0 m/s up to 1 m/s takes way
- more muscle than keeping it rolling once it's already moving (just
- like pushing a heavy shopping cart). When your motion profile says
- "accelerate right now," kA gives an instant kick of extra power so the
- heavy robot doesn't lag behind at the start-and gives a reverse kick
- when it's time to brake.
-
-## When do I need what?
-
-* Simple point-to-point movement: `kS` overcomes static friction, and `kP`
-gets you from Point A to B. You might need `kD` for braking.
-
-* Smoothly-controlled speed or autonomous path: `kS`, `kV`, `kA` are
-going to do 90% of the work, and `kP` will clean up little bumps or
-wiggles, like literal bumps in the road or a battery lag.
-
-# Using feedforward with our XRP robot
-
-WPILib includes built-in support for PID and feedforward controlling.
-Unfortunately, they give output in Volts and our XRP robot needs drive
-values in percentages from -1 to 1. So using WPILib's
-`SimpleMotorFeedforward` class would require a little swindle by dividing
-all its output by 12 (assuming it thinks it is sending 12 V to a motor). We'll
-try that out in a later stage of this lesson, but first, let's try some
-cheap-and-dirty methods.
-
-## The starting code
-
-This folder is the command-based version of the robot from Lesson 02. The
-starting project is complete and runnable:
-
-```text
-Lesson06C/
-├── robot.py
-├── robotcontainer.py
-├── commands/
-│   ├── arcadedrive.py
-│   └── movearm.py
-└── subsystems/
-    ├── arm.py
-    └── drivetrain.py
-```
-
-It already has the joystick deadband, the simple obstacle stop, and the arm
-button. Run it once so you can feel the problem:
+Push the stick a little and the XRP’s motors may whine without moving. You’re
+hearing the motor respond to the pulses from pulse-width modulation (PWM), but
+the effort is too small to overcome static friction. Try the starting project
+in `Lesson06C/`, which uses [Lesson 02’s command-based layout](../Lesson02/):
 
 ```bash
 python -m robotpy sim --xrp
 ```
 
-Push the stick a little. The motors whine and the robot does not move until
-the stick is well past the deadband.
+Use a connected XRP to observe the whine and find the smallest effort that
+starts the wheels. The starter already has a joystick deadband, arm button,
+and simple obstacle stop. `RobotContainer` supplies the joystick axes;
+`ArcadeDrive.execute()` in [`commands/arcadedrive.py`](commands/arcadedrive.py)
+applies the deadband and calls the drivetrain.
 
-## Adding feedforward `kS` manually
-
-In the command-based version of the robot, `robot.py` does not read the
-joystick. The drivetrain's default command does that in
-`commands/arcadedrive.py`:
-
-```python
-    def execute(self) -> None:
-        fwd = wpimath.applyDeadband(self.forward(), DEADBAND)
-        rot = wpimath.applyDeadband(self.rotation(), DEADBAND)
-        self.drive.arcadeDrive(fwd, rot)
-```
-
-`self.forward()` and `self.rotation()` are the lambdas that
-`robotcontainer.py` passes in. They read the joystick only when the
-scheduler calls `execute()`, once per loop. That makes `execute()` the place
-where the controller values enter the drivetrain, so it is also the place to
-add feedforward.
-
-If we want to implement a feedforward static friction term, we just need to
-make sure that the two speeds `fwd` and `rot` are never less than some `kS`
-value that we have to determine by experimentation. Right now the speed value
-runs from 0.0 to 1.0. We need to remap that to run from `kS` to 1.0, except if
-speed==0.0, in which case we leave it alone. We also need to make sure that
-if speed is negative, it stays that way. There are lots of ways to compute
-this. Here is just one:
+Add `import math`, `kS = 0.5` as a starting value, and this helper to
+`commands/arcadedrive.py`. In Stage 1, `kS` is an **effort fraction**: `0.5`
+means 50% duty cycle. The helper keeps zero at zero and maps any other input
+to at least `kS`, preserving its sign.
 
 ```python
 def apply_ks(speed: float, ks: float = kS) -> float:
@@ -143,62 +38,28 @@ def apply_ks(speed: float, ks: float = kS) -> float:
     return math.copysign(ks + (1.0 - ks) * abs(speed), speed)
 ```
 
-Put this function at the top of `commands/arcadedrive.py`, next to the
-`DEADBAND` constant, and add `import math`. The reference uses `kS = 0.5`
-for the XRP; tune that on your own robot.
+Try calling `apply_ks(fwd)` and `apply_ks(rot)` on the two axes after deadband.
+What happens when the stick points almost straight forward? For example, a
+small nonzero turn of `0.1` after deadband jumps to `0.55` with `kS = 0.5`.
+The driver's slight turn becomes a much sharper one.
 
-What does this do? It starts with value `kS` as the minimum, then adds
-your speed request, which was from `0 - 1`, scaled to `kS - 1`. The
-`math.copysign` is a convenient way of saying "if my speed was negative,
-make sure what you return is negative too."
-
-Now when we read a speed from the controller, after applying deadband,
-we can also apply feedforward correction. Or we can be really clever and
-do both deadband and feedforward in the same function. **However, this
-causes something disastrous.** Let say we want to go straight forward, but
-the controller is just a tiny bit to the left. So the `fwd_speed=0.90`
-and the `turn_speed=0.1`. Because kS was applied to each drive speed
-separately, the motors receive `fwd_speed=0.90` and `turn_speed=kS`. Now
-we are turning wildly even though we wanted to go straight.
-
-What this raises is that **tiny changes in the drive code can have huge
-impacts on how the robot behaves**, which explains why so much time and
-care has to be spent at the beginning of any programming season with
-"tuning" the drives, i.e. making sure they act the way they should for
-autonomous driving, and the way that works for humans during
-teleoperated driving.
-
-One solution is to treat the `fwd` and `turn` speeds as the y and x
-components of a vector, and apply deadband/kS to the length of that vector.
-Here is a version of that code, which also belongs in
-`commands/arcadedrive.py`:
+Instead, use the two axes as a vector. Apply deadband and `kS` to its length,
+then multiply both axes by the same factor to preserve the ratio between them:
 
 ```python
-def feedforward(fwd: float,
-                turn: float,
-                ks: float = kS,
-                deadband: float = DEADBAND) -> tuple[float, float]:
-    """Apply deadband and kS feedforward to the magnitude of the request."""
-    # First measure the length of the speed request
+def feedforward(
+    fwd: float, turn: float, ks: float = kS, deadband: float = DEADBAND
+) -> tuple[float, float]:
     magnitude = math.hypot(fwd, turn)
-
-    # now apply simple deadband
     if magnitude <= deadband:
         return 0.0, 0.0
 
-    # Rescale magnitude smoothly from [deadband, 1.0] -> [0.0, 1.0]
     norm_mag = min((magnitude - deadband) / (1.0 - deadband), 1.0)
-
-    # Apply kS to the overall magnitude, not individual axes
-    scaled_mag = ks + (1.0 - ks) * norm_mag
-
-    # Project back onto fwd and turn using the original angle
-    scale_factor = scaled_mag / magnitude
+    scale_factor = apply_ks(norm_mag, ks) / magnitude
     return fwd * scale_factor, turn * scale_factor
 ```
 
-Then use it in `ArcadeDrive.execute()` instead of the two separate deadband
-calls:
+Replace the two per-axis deadband calls in `ArcadeDrive.execute()` with:
 
 ```python
     def execute(self) -> None:
@@ -206,56 +67,149 @@ calls:
         self.drive.arcadeDrive(fwd, rot)
 ```
 
-`feedforward()` already applies the deadband, so do not call
-`wpimath.applyDeadband()` a second time.
+The finished [Stage 1 project](stage1/) uses this helper. Try a small stick
+movement, then push almost straight forward again. This stage shapes joystick
+input; it doesn’t model how fast a wheel will spin.
 
-## Where each piece lives
+## Stage 2: Using WPILib’s Feedforward Controller
 
-| Piece | File | Why it lives there |
-|---|---|---|
-| Joystick lambdas | `robotcontainer.py` | Wiring: which controller axis feeds which command input |
-| `DEADBAND`, `kS` | `commands/arcadedrive.py` | Values used only by the driving command |
-| `apply_ks()`, `feedforward()` | `commands/arcadedrive.py` | Input shaping for the driver's speed request |
-| `arcadeDrive()` | `subsystems/drivetrain.py` | Only the subsystem touches the motors |
+By the end of this exercise, you should be able to:
 
-The drivetrain subsystem does not know about `kS`. It receives a drive
-request in `[-1, 1]` and sends it to the motors. Feedforward is about
-turning a human's joystick request into a useful motor request, so it stays
-in the command.
+1. Use WPILib’s `SimpleMotorFeedforwardMeters` to calculate feedforward voltage.
+2. Explain what static friction (`kS`), velocity (`kV`), and acceleration (`kA`)
+   contribute to the motor model.
+3. Distinguish a voltage request from a normalized motor effort.
+4. Convert the model’s voltage to an effort between `-1.0` and `+1.0` for the XRP.
 
-When you implement all of this, you might notice that your robot is
-turning even when you ask it to go straight forward. That is because
-the wheels are operating totally separately from each other, and while
-each one is being given the same amount of power, that does not mean
-they are each turning at the same rate. One might have more internal
-friction than the other, for example. So the next thing we need to do
-is try to make our drive wheels follow each other somehow.  But before
-we do that, let's actually learn what PID is and how to use it.
-You're ready for Lesson 07.
+### Part 1: Replace our homemade feedforward
 
-# Try it
+In Stage 1, `kS` gave a nonzero request enough effort to start the motor. Now
+give WPILib a wheel velocity target and let it calculate the voltage. Try this
+in a Python session first; no connected robot is needed:
 
-1. Run the starting code in this directory:
-   `python -m robotpy sim --xrp`
-2. Push the stick a little. The robot should still hesitate before it moves.
-3. Add `kS` and `feedforward()` to `commands/arcadedrive.py`, then run again.
-   The wheels should start moving as soon as the stick leaves the deadband.
-4. Push almost straight forward. The robot should go almost straight, not
-   veer hard to one side.
+```python
+from wpimath.controller import SimpleMotorFeedforwardMeters
 
-# The answer
+kS = 1.0  # Example volts; replace with your measured breakaway voltage.
+kV = 0.0
+kA = 0.0
+feedforward = SimpleMotorFeedforwardMeters(kS, kV, kA)
 
-The finished stage-1 code, already converted to the command-based framework,
-is in [`stage1/`](stage1/). Compare your `commands/arcadedrive.py` against
-[`stage1/commands/arcadedrive.py`](stage1/commands/arcadedrive.py). Run it
-with:
+target_velocity = 0.10  # m/s
+voltage = feedforward.calculate(target_velocity)
+print(voltage)  # V
+```
+
+**Experiment:** Try `-0.20`, `-0.10`, `0.0`, `0.10`, and `0.20` m/s. Predict
+the voltage before running the calculation. A zero target gives zero volts.
+A nonzero target gives `+kS` or `-kS`, whatever its magnitude, because `kV` and
+`kA` are zero. This is the same breakaway idea as Stage 1, but Stage 1 also
+ramped up effort with stick magnitude. There is no speed-proportional term
+in this model yet.
+
+### Part 2: Convert voltage to XRP motor effort
+
+Starting from your Stage 1 project, restore the starter’s joystick deadband
+in `ArcadeDrive.execute()`. You’re moving friction compensation to
+`Drivetrain`, where it can operate on a wheel-speed target.
+
+`calculate()` returns **volts**. `XRPMotor.set()` takes a normalized effort
+(a duty cycle), where `-1.0` and `+1.0` mean full reverse and full forward.
+On the XRP we divide the voltage request by the pack’s **nominal 6 V** and
+clamp the result:
+
+| Feedforward voltage | XRP motor effort |
+|---|---:|
+| +6 V | +1.0 |
+| +3 V | +0.5 |
+| +1 V | +0.167 |
+| 0 V | 0 |
+| −1 V | −0.167 |
+| −3 V | −0.5 |
+| −6 V | −1.0 |
+
+```python
+MAX_VOLTAGE = 6.0
+voltage = feedforward.calculate(target_velocity)
+effort = max(-1.0, min(1.0, voltage / MAX_VOLTAGE))
+left_motor.set(effort)
+right_motor.set(effort)
+```
+
+This example applies the same target to both sides for straight driving. The
+right motor is already inverted in the drivetrain because it is mounted
+opposite the left motor.
+
+To keep arcade steering, use `DifferentialDrive.arcadeDriveIK(fwd, -rot,
+False)` in `Drivetrain.arcadeDrive()` in place of the call that writes effort
+directly. Multiply its `left` and `right` fractions by `MAX_SPEED_MPS` to get
+two wheel targets in m/s. Calculate and convert the voltage separately for
+each target. Keep the obstacle check before mixing so it can still block
+forward motion.
+
+**Why 6 V if WPILib reports 12 V?** The XRP HAL cannot read the actual pack
+voltage. `RobotController.getBatteryVoltage()` reports a **12 V fallback**.
+Where the RobotPy XRP API exposes the generic `setVoltage()`, that method
+would divide by 12: a 6 V request would become 50% effort, roughly 3 V
+from a fresh 6 V pack. Use `set(effort)` with the explicit nominal 6 V divisor.
+This is an estimate; it does not compensate for the XRP pack sagging.
+
+On a **full-size FRC robot**, with a controller that supports voltage commands,
+you can replace `motor.set(effort)` with:
+
+```python
+motor.setVoltage(voltage)
+```
+
+The feedforward calculation stays the same. Only the hardware interface changes.
+
+**Experiment:** Run the XRP with several positive and negative targets with
+`kV = 0`. They should produce the same effort for each direction. If the
+wheels don’t start at the example `kS`, find the breakaway effort on your robot.
+For example, `0.40` effort on a nominal 6 V pack gives `kS = 2.4 V`. Compare
+the stick response with Stage 1, and check that a target of zero commands zero
+effort and a request beyond ±6 V is clamped.
+
+### Part 3: Extend the feedforward model
+
+Keep `kA = 0.0` and try a nonzero `kV`:
+
+```python
+kV = 2.0  # Example volts per (m/s); experiment with this value.
+feedforward = SimpleMotorFeedforwardMeters(kS, kV, kA)
+```
+
+```text
+voltage = kS × sign(target velocity) + kV × target velocity
+```
+
+`kS` is the voltage to get past static friction. `kV` is the additional
+voltage per m/s needed to maintain speed. `kA` would add voltage for a
+requested acceleration. We leave it at zero through Lessons 6–8 and return
+to it once we can plan velocity setpoints with acceleration profiles.
+
+**Experiment:** Increase `kV`, then decrease it. How does that affect the
+voltage for the same target? How does driving compare with `kV = 0` and with
+Stage 1? Try a few steady targets, compare `drive/left-setpoint` and
+`drive/right-setpoint` with `drive/left-measured` and `drive/right-measured`,
+and see how close you can get by adjusting `kS` and `kV`. The values from the
+calculation exercise are starting examples, not calibrated gains.
+
+### Run and compare the finished project
 
 ```bash
-cd stage1
+cd stage2
 python -m robotpy sim --xrp
 ```
 
-A second stage of this lesson is planned for `stage2/`. It will replace the
-hand-rolled `feedforward()` helper with WPILib's voltage-based
-`SimpleMotorFeedforward`, which is the natural bridge to the closed-loop
-drivetrain in Lesson 08.
+The [Stage 2 drivetrain](stage2/subsystems/drivetrain.py) keeps the joystick
+deadband in `ArcadeDrive`, mixes forward and turn into left and right wheel
+targets in m/s, and applies the WPILib feedforward and voltage conversion to
+each wheel. The encoders let you observe the resulting speeds; their readings
+don’t change the output yet. Without an XRP connected, run
+`python -m robotpy sim` to check the calculation, clamping, and sign.
+Use a connected XRP to measure real breakaway effort and speed.
+
+Even when the model is close, equal wheel targets can give different measured
+speeds. [Lesson 07](../Lesson07C/) introduces feedback with `PIDController`;
+[Lesson 08](../Lesson08C/) uses that feedback to correct each wheel’s speed.

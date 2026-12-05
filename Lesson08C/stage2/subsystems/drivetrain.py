@@ -208,9 +208,8 @@ class Drivetrain(commands2.Subsystem):
     def _limitForwardSpeed(self, forwardMetersPerSecond: float) -> float:
         """Slow a forward request as the robot approaches an obstacle.
 
-        This is a limiter, not a feedback controller: it only ever reduces the
-        forward speed the caller asked for. Reverse is untouched so the robot
-        can always back away from the wall.
+        Distance feedback sets a cap that only reduces the requested forward
+        speed. Reverse is untouched so the robot can back away from the wall.
         """
 
         # Assume no limit until the sensor says otherwise.
@@ -222,8 +221,8 @@ class Drivetrain(commands2.Subsystem):
 
         distance = self.getDistanceToObstacle()
 
-        # Above 0.5 m the rangefinder is unreliable and returns nan.
-        if math.isnan(distance) or distance >= k.VIRTUAL_BUMPER_MAX:
+        # Above 0.5 m the rangefinder returns NaN, which fails the range check.
+        if not 0.0 <= distance < k.VIRTUAL_BUMPER_MAX:
             return forwardMetersPerSecond
 
         # PID error is setpoint - distance, so "too far" is negative. Negate

@@ -22,7 +22,7 @@ Two motors with the same duty cycle do not spin at the same speed, so the
 robot curves even when you ask for "straight."
 
 Your job is to replace that last step with a **feedforward + PID controller on
-each wheel's encoder rate**. The finished version is in ``answers/``.
+each wheel's encoder rate**. The finished version is in ``stage1/``.
 
 The public API stays the same. Only the internals change:
 
@@ -105,7 +105,7 @@ class Drivetrain(commands2.Subsystem):
         #   3. One SimpleMotorFeedforwardMeters shared by both wheels.
         #   4. One DifferentialDriveKinematics for the chassis.
         #
-        # See answers/subsystems/drivetrain.py for the shape of it.
+        # See stage1/subsystems/drivetrain.py for the shape of it.
 
         # Odometry uses encoder distance (meters) and gyro heading (degrees).
         self.resetEncoders()

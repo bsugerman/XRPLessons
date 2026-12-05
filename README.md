@@ -31,14 +31,12 @@ the code public.
    - A lot about on proportional controls and making sequences
  
 ### What is Feedforward and PID: An intuitive exploration:
-* Lesson 06
-   - Learning Feedforward
-   - Adding the static coefficient to make driving a little easier.
-* Lesson 07
-   - Learning PID 
-   - You add a virtual bumper so the robot doesn't hit things
-* Lesson 08
-   - Combine feedforward and PID to create a closed-loop drivetrain so the wheels turn at the same physical speed in m/s
+* [Lesson 06](Lesson06C/)
+   - Start with static friction, then use WPILib feedforward to predict the voltage needed for a wheel speed.
+* [Lesson 07](Lesson07C/)
+   - Use WPILib PID feedback to build a virtual bumper that limits forward effort.
+* [Lesson 08](Lesson08C/)
+   - Combine feedforward and PID in a shared teleop and autonomous wheel-speed loop, using the same architecture as a full-size FRC robot.
 
 ## coming soon...
 

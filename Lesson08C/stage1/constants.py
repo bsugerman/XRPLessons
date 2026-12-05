@@ -38,8 +38,8 @@ MAX_SPEED_MPS = 0.30
 # other goes backward at MAX_SPEED.
 MAX_ANGULAR_SPEED_RADPS = 2.0 * MAX_SPEED_MPS / TRACK_WIDTH_M
 
-# 4 AA batteries. setVoltage() compensates for the actual battery voltage,
-# but we still clamp the request to a sane maximum.
+# Nominal 6 V XRP pack. The XRP HAL reports a 12 V fallback, so divide by
+# this constant and clamp before calling motor.set().
 MAX_VOLTAGE = 6.0
 
 # ---------------------------------------------------------------------------
@@ -52,17 +52,16 @@ DEADBAND = 0.1
 # Feedforward: volts = kS * sign(v) + kV * v + kA * a
 # ---------------------------------------------------------------------------
 
-# kS is the duty that just barely starts the robot moving.
+# kS is the voltage that just barely starts the robot moving.
 # I tested self.leftMotor.set(x) and self.rightMotor.set(x) and found
 # x=0.4 just makes wheels turn, so multiply this by 6V to find kS:
 DRIVE_kS = 2.4
 
-# kV is volts per (meter/second). A rough starting point is
-# MAX_VOLTAGE / MAX_SPEED_MPS.
+# kV is volts per (meter/second). Estimate it from the slope of measured
+# voltage versus steady speed, then check that the motor has voltage headroom.
 DRIVE_kV = 15.0
 
-# kA is volts per (meter/second^2). Start at zero; add it only if you use
-# acceleration-limited profiles.
+# Leave kA at zero here. Acceleration feedforward is for a later lesson.
 DRIVE_kA = 0.0
 
 # ---------------------------------------------------------------------------

@@ -14,7 +14,7 @@ The XRP documentation gives:
   - drive battery: 4 AA cells, about 6 V nominal
 
 The feedforward and PID gains you add in this lesson belong at the bottom of
-this file. Compare with ``answers/constants.py`` when you are done.
+this file. Compare with ``stage1/constants.py`` when you are done.
 """
 
 # ---------------------------------------------------------------------------
@@ -43,8 +43,8 @@ MAX_SPEED_MPS = 0.30
 # other goes backward at MAX_SPEED.
 MAX_ANGULAR_SPEED_RADPS = 2.0 * MAX_SPEED_MPS / TRACK_WIDTH_M
 
-# 4 AA batteries, about 6 V. You will convert a voltage request to a duty
-# cycle with duty = volts / MAX_VOLTAGE.
+# Nominal 6 V XRP pack. The XRP HAL reports 12 V instead of measuring the
+# pack, so divide by this constant and clamp before calling motor.set().
 MAX_VOLTAGE = 6.0
 
 # ---------------------------------------------------------------------------
@@ -57,7 +57,7 @@ DEADBAND = 0.1
 # TODO: add the controller gains here.
 #
 #   Feedforward: volts = kS * sign(v) + kV * v + kA * a
-#       DRIVE_kS, DRIVE_kV, DRIVE_kA
+#       DRIVE_kS, DRIVE_kV, DRIVE_kA (keep kA at 0 in this lesson)
 #
 #   Velocity PID: corrects whatever the feedforward model got wrong
 #       DRIVE_kP, DRIVE_kI, DRIVE_kD
@@ -65,5 +65,5 @@ DEADBAND = 0.1
 #   How close is "close enough", in meters per second:
 #       DRIVE_TOLERANCE_MPS
 #
-# Look at answers/constants.py for the values the reference robot uses.
+# Look at stage1/constants.py for the values the reference robot uses.
 # ---------------------------------------------------------------------------
