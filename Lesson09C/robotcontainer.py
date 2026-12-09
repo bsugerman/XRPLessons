@@ -18,6 +18,7 @@ class RobotContainer:
         self.status = xrp.XRPOnBoardIO()
         self.drivetrain = Drivetrain()
         self.arm = Arm()
+        self.arm.setAngle(90)
 
         # Assumes a gamepad plugged into channel 0.
         self.joystick = wpilib.XboxController(0)

@@ -1,3 +1,9 @@
+#
+# Copyright (c) FIRST and other WPILib contributors.
+# Open Source Software; you can modify and/or share it under the terms of
+# the WPILib BSD license file in the root directory of this project.
+#
+
 import math
 
 import commands2
@@ -7,9 +13,8 @@ import xrp
 class Arm(commands2.Subsystem):
     def __init__(self) -> None:
         super().__init__()
-        self.servo = xrp.XRPServo(4)  # XRP connector Servo 1
-        self.setTailAngle(0)
+        # Device number 4 maps to the physical Servo 1 port on the XRP
+        self.armServo = xrp.XRPServo(4)
 
-    def setTailAngle(self, degrees: float) -> None:
-        """Zero is straight ahead; positive increases the servo angle."""
-        self.servo.setAngle(math.radians(90 + degrees))
+    def setAngle(self, degrees: float) -> None:
+        self.armServo.setAngle(math.radians(degrees))

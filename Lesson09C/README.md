@@ -15,10 +15,11 @@ same command from `Lesson09C/answers/`.
 
 ## 1. Teach the arm one trick
 
-The arm plugs into **Servo 1**. In `subsystems/arm.py`, `setTailAngle()` takes
-degrees relative to the center: zero is the servo’s 90° position, −20° is
-70°, and +20° is 110°. Positive means increasing servo angle. RobotPy's
-`XRPServo.setAngle()` takes radians, so the arm converts at that boundary.
+The arm plugs into **Servo 1**. We’re reusing `Arm` from Lesson 07C:
+`arm.setAngle(degrees)` asks for a servo position in degrees. The Lesson 09
+copy converts to radians for RobotPy’s `XRPServo.setAngle()`. The arm
+doesn't need to know it's playing a dog. The **command** decides what a
+wag looks like: center is 90°, so 20° to either side means 70° and 110°.
 
 In `commands/tailwag.py`, write a function `wagTail(arm)` that returns a
 command. Start with one trip from −20° to +20°:
@@ -28,11 +29,11 @@ from commands2 import cmd
 
 def wagTail(arm):
     return cmd.sequence(
-        cmd.runOnce(lambda: arm.setTailAngle(-20), arm),
+        cmd.runOnce(lambda: arm.setAngle(90 - 20), arm),
         cmd.waitSeconds(0.2),
-        cmd.runOnce(lambda: arm.setTailAngle(20), arm),
+        cmd.runOnce(lambda: arm.setAngle(90 + 20), arm),
         cmd.waitSeconds(0.2),
-        cmd.runOnce(lambda: arm.setTailAngle(0), arm),
+        cmd.runOnce(lambda: arm.setAngle(90), arm),
     )
 ```
 

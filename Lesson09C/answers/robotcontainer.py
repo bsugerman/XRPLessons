@@ -10,7 +10,7 @@ from commands2.button import Trigger
 
 from commands.arcadedrive import ArcadeDrive
 from commands.drivedistance import DriveDistance
-from commands.tailwag import wagTail, watchBumper
+from commands.tailwag import WAG_CENTER_DEGREES, wagTail, watchBumper
 from subsystems.arm import Arm
 from subsystems.drivetrain import Drivetrain
 
@@ -20,6 +20,7 @@ class RobotContainer:
         self.status = xrp.XRPOnBoardIO()
         self.drivetrain = Drivetrain()
         self.arm = Arm()
+        self.arm.setAngle(WAG_CENTER_DEGREES)
 
         # Assumes a gamepad plugged into channel 0.
         self.joystick = wpilib.XboxController(0)
