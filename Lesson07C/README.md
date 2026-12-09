@@ -80,6 +80,10 @@ so you can look at a distance reading and predict what P will do on its own.
 
 ## Build the virtual bumper
 
+**Want to see the XRP back away right now?** Run the [finished answer](answers/)
+with the commands in [Try the cardboard test](#try-the-cardboard-test).
+The starter below only cuts forward effort; it won’t back up on its own yet.
+
 Run the starter from `Lesson07C/` with your XRP connected:
 
 ```bash

@@ -37,6 +37,8 @@ the code public.
    - Use WPILib PID feedback to slow down near an obstacle and back away if it gets too close.
 * Lesson 08 ([Commands](Lesson08C/) · [MagicBot](Lesson08M/))
    - Combine feedforward and PID in a shared teleop and autonomous wheel-speed loop, using the same architecture as a full-size FRC robot.
+* Lesson 09 ([Commands](Lesson09C/))
+   - Use the virtual bumper to trigger a one-shot servo tail wag after the robot backs away and settles.
 
 ---
 
