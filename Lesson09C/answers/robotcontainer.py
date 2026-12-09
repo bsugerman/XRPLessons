@@ -10,7 +10,7 @@ from commands2.button import Trigger
 
 from commands.arcadedrive import ArcadeDrive
 from commands.drivedistance import DriveDistance
-from commands.tailwag import WAG_CENTER_DEGREES, wagTail, watchBumper
+from commands.tailwag import WAG_CENTER_DEGREES, threeWags, watchBumper
 from subsystems.arm import Arm
 from subsystems.drivetrain import Drivetrain
 
@@ -32,7 +32,7 @@ class RobotContainer:
             square=True,
         )
         self.drivetrain.setDefaultCommand(drive)
-        wag = wagTail(self.arm)
+        wag = threeWags(self.arm)
         teleop = Trigger(wpilib.DriverStation.isTeleopEnabled)
         teleop.whileTrue(watchBumper(self.drivetrain, wag))
         (teleop & Trigger(self.joystick.getAButton)).onTrue(wag)
