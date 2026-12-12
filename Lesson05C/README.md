@@ -13,4 +13,8 @@ a scenic detour, the stopwatch is going to notice.
 This is straight out of Gene Panov's lessons. Please watch the
 video at https://www.youtube.com/watch?v=ckXZJz5kH6A and complete
 the coding in this directory. If you get stuck, the completed
-code is in the `answers/` directory. 
+code is in the `answers/` directory.
+
+In the video, Dr. Panov calls the controller `j0`, short for “joystick
+zero.” I call it `self.controller` here so you can tell what it is at a
+glance. It still uses Driver Station port 0.

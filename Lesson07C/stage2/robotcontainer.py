@@ -30,7 +30,7 @@ class RobotContainer:
         self.arm = Arm()
 
         # Assumes a gamepad plugged into channel 0
-        self.joystick = wpilib.Joystick(0)
+        self.controller = wpilib.Joystick(0)
 
         self.configureButtonBindings()
 
@@ -44,8 +44,8 @@ class RobotContainer:
         # and drive using that input as control speed signal
         drive = ArcadeDrive(
             self.drivetrain,
-            lambda: -self.joystick.getRawAxis(1),
-            lambda: self.joystick.getRawAxis(0),
+            lambda: -self.controller.getRawAxis(1),
+            lambda: self.controller.getRawAxis(0),
         )
 
         # This command will be running *by default* on drivetrain ("by
@@ -54,7 +54,7 @@ class RobotContainer:
         # that other command is done)
         self.drivetrain.setDefaultCommand(drive)
 
-        arm_button = JoystickButton(self.joystick, 1)   # button 1 = "A"
+        arm_button = JoystickButton(self.controller, 1)   # button 1 = "A"
         arm_button.onTrue(MoveArm(self.arm, 90))        # pressed  -> up
         arm_button.onFalse(MoveArm(self.arm, 0))        # released -> down
 

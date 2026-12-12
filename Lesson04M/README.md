@@ -1,4 +1,4 @@
-# Lesson 04M: One button, a whole robot move
+# Lesson 04M: Adding new functions and MagicBot-based instruction to the XRP robot
 
 Try driving the XRP eight inches forward, then turning exactly 90°.
 Now do it three more times. Did you end up where you started, or did your
@@ -13,12 +13,15 @@ step of the way.
 This is the MagicBot version of Gene Panov's lessons. Please watch the video
 at https://www.youtube.com/watch?v=IMcCfoPA8P4
 
-You don't need to download his code from github, it is already in this
-directory's folder. However, this is a magicbot framework version while
-he uses `commandsv2` so after you watch his full video, come back here
+In the video, Dr. Panov calls the controller `j0`, short for “joystick
+zero.” I call it `self.controller` here so you can tell what it is at a
+glance. It still uses Driver Station port 0.
+
+You can't download his code since it is written for `ComandsV2`. I went ahead
+and converted it to MagicBot so you can try to achieve the same code
+changes that he does.  So after you watch his full video, come back here
 and the text below should help. The finished drive code for you to check
-if you get stuck is in the 
-`answers/` directory. `
+if you get stuck is in the `answers/` directory. `
 
 ## Try the starter
 
@@ -49,8 +52,8 @@ Press Y once and let go. The XRP should finish the move without you
 holding the button. If a close obstacle stops the XRP, the straight move
 gives up after 3 seconds. It won’t just sit there trying all afternoon.
 
-**In the Commands version**, `RobotContainer` made the subsystems and
-the subsystems created their hardware. **Here**, `createObjects()` in
+In the **Commands** version, `RobotContainer` made the subsystems and
+the subsystems created their hardware. For **MagicBot**, `createObjects()` in
 `robot.py` creates the hardware. The type hints tell MagicBot which
 components to create, and each component asks for the hardware it needs
 by name. That’s the same setup you saw in Lesson 03. This time there’s
@@ -59,9 +62,9 @@ instead of talking to the motors itself.
 
 ## 1. A button press is a question we ask each loop
 
-**In the Commands version**, `RobotContainer` had bindings like
-`self.j0.y().onTrue(forward10inches)`. The scheduler saw the press and
-started the command. **Here**, `teleopPeriodic()` in [`robot.py`](robot.py)
+In the **Commands** version, `RobotContainer` had bindings like
+`self.controller.y().onTrue(forward10inches)`. The scheduler saw the press and
+started the command. Here, `teleopPeriodic()` in [`robot.py`](robot.py)
 checks the controller itself:
 
 ```python
@@ -78,8 +81,8 @@ The D-pad uses `getPOV()`: up is `0`, right is `90`, down is `180`, and
 no direction is `-1`. We save the previous reading so a held direction
 starts its action just once.
 
-**In the Commands version**, `InstantCommand` handled X press and release.
-**Here**, we give the arm component an angle directly:
+In the **Commands** version, `InstantCommand` handled X press and release.
+Here, we give the arm component an angle directly:
 
 ```python
 if self.controller.getXButtonPressed():
@@ -96,9 +99,9 @@ adding or leaving out a release check.
 
 ## 2. A drive action is a state that runs a little bit at a time
 
-**In the Commands version**, `DriveDistance` and `RotateAngle` split the
+In the **Commands** version, `DriveDistance` and `RotateAngle` split the
 work into `initialize()`, `execute()`, `isFinished()`, and `end()`.
-**Here**, the [`DriveActions`](components/drive_actions.py) component
+Here, the [`DriveActions`](components/drive_actions.py) component
 uses MagicBot’s `StateMachine`. A **state** is a named step of the job,
 like “drive this leg” or “turn this corner.” MagicBot calls that step on
 each loop, giving it a chance to read the sensors and decide what to do next.
@@ -135,9 +138,9 @@ of motor effort, not a speed of `0.7 m/s`.
 
 ### Who gets the steering wheel?
 
-**In the Commands version**, `addRequirements(drivetrain)` let the
+In the **Commands** version, `addRequirements(drivetrain)` let the
 scheduler interrupt the default arcade-drive command while a move ran.
-**Here**, `teleopPeriodic()` only sends stick requests if
+Here, `teleopPeriodic()` only sends stick requests if
 `self.driveActions.is_executing` is false and it didn’t just start an
 action. The type hint for `driveActions` comes before `drivetrain` in
 `MyRobot`: that lets the action write its request before the drivetrain
@@ -158,8 +161,8 @@ ask for a left turn. The code converts the target from degrees to radians
 to compare it with the RobotPy XRP gyro. The `z-heading` dashboard value
 is still in degrees.
 
-**In the Commands version**, `.withTimeout(5)` wrapped the turn command.
-**Here**, MagicBot gives the state `state_tm`, the seconds since that step
+In the **Commands** version, `.withTimeout(5)` wrapped the turn command.
+Here, MagicBot gives the state `state_tm`, the seconds since that step
 started. `turn_corner()` calls `done()` when that time reaches the
 requested timeout. Try a very short timeout once. Does the robot stop
 before it makes the whole turn?
@@ -172,8 +175,8 @@ square, that’s something to observe, not a math problem you did wrong.
 
 ## 3. A square is a drive–turn recipe on repeat
 
-**In the Commands version**, `.andThen()` or a `SequentialCommandGroup`
-listed all the moves up front. **Here**, the state machine runs one leg,
+In the **Commands** version, `.andThen()` or a `SequentialCommandGroup`
+listed all the moves up front. Here, the state machine runs one leg,
 then uses `next_state("turn_corner")` to switch jobs on the next loop.
 After the turn it checks how many turns are still left. If more are
 needed, it subtracts one and calls `next_state("drive_leg")`; otherwise,
@@ -200,8 +203,8 @@ the number of repetitions changes. Each side is eight inches
 
 ### Try the same route in autonomous
 
-**In the Commands version**, autonomous starts a command returned by
-`getAutonomousCommand()`. **Here**, MagicBot lists
+In the **Commands** version, autonomous starts a command returned by
+`getAutonomousCommand()`. Here, MagicBot lists
 [`autonomous/square.py`](autonomous/square.py) in its chooser under
 `MODE_NAME`. Select **Half Square** in the starter (or **Full Square** in
 the answer). The default **Drive Forward** mode from Lesson 03 is still

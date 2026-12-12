@@ -73,7 +73,7 @@ class MyRobot(magicbot.MagicRobot):
         self.armServo = xrp.XRPServo(4)
 
         # Assumes a gamepad plugged into channel 0.
-        self.joystick = wpilib.Joystick(0)
+        self.controller = wpilib.Joystick(0)
 
     def robotPeriodic(self) -> None:
         """Light the status LED when teleop is enabled."""
@@ -84,12 +84,12 @@ class MyRobot(magicbot.MagicRobot):
         """Read the controller and store requests for the components."""
 
         # Keep joystick deadband here. The drivetrain handles feedforward.
-        forward = wpimath.applyDeadband(-self.joystick.getRawAxis(1), DEADBAND)
-        rotation = wpimath.applyDeadband(self.joystick.getRawAxis(0), DEADBAND)
+        forward = wpimath.applyDeadband(-self.controller.getRawAxis(1), DEADBAND)
+        rotation = wpimath.applyDeadband(self.controller.getRawAxis(0), DEADBAND)
 
         self.drivetrain.arcadeDrive(forward, rotation)
 
-        self.arm.setAngle(90 if self.joystick.getRawButton(1) else 0)
+        self.arm.setAngle(90 if self.controller.getRawButton(1) else 0)
 
     def teleopInit(self) -> None:
         self.drivetrain.stop()

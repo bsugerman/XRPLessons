@@ -69,7 +69,7 @@ Start with the button. The starter already uses an `XboxController`.
 In `teleopPeriodic()`, put this after `arcadeDrive()`:
 
 ```python
-if self.joystick.getAButtonPressed():
+if self.controller.getAButtonPressed():
     self.tailWag.startWag()
 ```
 
@@ -106,7 +106,7 @@ there's no sticky note to erase. No free victory laps.
 Replace the button-only code with this:
 
 ```python
-buttonPressed = self.joystick.getAButtonPressed()
+buttonPressed = self.controller.getAButtonPressed()
 retreatFinished = self.checkBumper()
 if buttonPressed or retreatFinished:
     self.tailWag.startWag()

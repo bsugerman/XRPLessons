@@ -134,7 +134,7 @@ cycle = cmd.sequence(
 )
 teleop = Trigger(wpilib.DriverStation.isTeleopEnabled)
 teleop.whileTrue(cycle.repeatedly())
-(teleop & Trigger(self.joystick.getAButton)).onTrue(wag)
+(teleop & Trigger(self.controller.getAButton)).onTrue(wag)
 ```
 
 Read the automatic sequence as **first ask to back up, then get close

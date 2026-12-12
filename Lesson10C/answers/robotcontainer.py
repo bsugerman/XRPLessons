@@ -23,19 +23,19 @@ class RobotContainer:
         self.arm.setAngle(WAG_CENTER_DEGREES)
 
         # Assumes a gamepad plugged into channel 0.
-        self.joystick = wpilib.XboxController(0)
+        self.controller = wpilib.XboxController(0)
 
         drive = ArcadeDrive(
             self.drivetrain,
-            lambda: -self.joystick.getRawAxis(1),
-            lambda: self.joystick.getRawAxis(0),
+            lambda: -self.controller.getRawAxis(1),
+            lambda: self.controller.getRawAxis(0),
             square=True,
         )
         self.drivetrain.setDefaultCommand(drive)
         wag = threeWags(self.arm)
         teleop = Trigger(wpilib.DriverStation.isTeleopEnabled)
         teleop.whileTrue(watchBumper(self.drivetrain, wag))
-        (teleop & Trigger(self.joystick.getAButton)).onTrue(wag)
+        (teleop & Trigger(self.controller.getAButton)).onTrue(wag)
 
     def updateStatusLed(self) -> None:
         self.status.setLed(wpilib.DriverStation.isTeleopEnabled())

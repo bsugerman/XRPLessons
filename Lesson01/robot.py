@@ -4,6 +4,7 @@
 # Open Source Software; you can modify and/or share it under the terms of
 # the WPILib BSD license file in the root directory of this project.
 #
+# Based on https://github.com/epanov1602/XRPSuperSimple
 
 # Run the program
 # ---------------
@@ -38,7 +39,8 @@ class MyRobot(wpilib.TimedRobot):
         initialization code.
         """
         # Assumes a gamepad plugged into channnel 0
-        self.joystick = wpilib.Joystick(0)
+        # Dr. Panov calls the controller on port 0 j0.
+        self.controller = wpilib.Joystick(0)
         # set up the status light
         self.status = xrp.XRPOnBoardIO()
         # create a drivetrain (contains two motors, two encoders and a gyro)
@@ -54,8 +56,8 @@ class MyRobot(wpilib.TimedRobot):
         self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
 
         # 1. driving: take the speeds from joystick
-        fwd_speed = -self.joystick.getRawAxis(1)
-        turn_speed = self.joystick.getRawAxis(0)
+        fwd_speed = -self.controller.getRawAxis(1)
+        turn_speed = self.controller.getRawAxis(0)
         self.drivetrain.arcadeDrive(fwd_speed, turn_speed)
         self.drivetrain.periodic()  # updates odometry
 

@@ -81,7 +81,8 @@ student explaining the camera is at https://www.youtube.com/watch?v=YXhtoQTlq6U&
 
 **5.** Tank Drive with Odometry: https://www.youtube.com/watch?v=DhYMjLz0ync
 
-**6.** Swerve Drive with Odometry: https://www.youtube.com/watch?v=44iMiQXQH5U
+**6.** Swerve Drive with Odometry: https://www.youtube.com/watch?v=44iMiQXQH5U. His associated software repo is at https://github.com/epanov1602/CommandRevSwerve. He also recommends looking at https://github.com/EWall25/swervepy
+
 
 **6A.** Simple Localization with Limelight: https://www.youtube.com/watch?v=XaRrQIs9nD4
 

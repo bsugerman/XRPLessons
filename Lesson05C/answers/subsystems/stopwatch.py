@@ -1,3 +1,5 @@
+# Based on https://github.com/epanov1602/xrp2cmd
+
 import commands2
 from wpilib import SmartDashboard, Timer
 

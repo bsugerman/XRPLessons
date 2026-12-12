@@ -23,7 +23,7 @@ class Arm:
         """Ask the arm to move to an angle.
 
         The angle is stored here and written to the servo in ``execute()``.
-        """
+xo        """
 
         self.angle = degrees
 

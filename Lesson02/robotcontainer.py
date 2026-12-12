@@ -3,6 +3,7 @@
 # Open Source Software; you can modify and/or share it under the terms of
 # the WPILib BSD license file in the root directory of this project.
 #
+# Based on https://github.com/epanov1602/xrp2cmd
 
 import wpilib
 import xrp
@@ -27,7 +28,7 @@ class RobotContainer:
         self.arm = Arm()
 
         # Assumes a gamepad plugged into channel 0
-        self.joystick = wpilib.Joystick(0)
+        self.controller = wpilib.Joystick(0)
 
         self.configureButtonBindings()
 
@@ -41,8 +42,8 @@ class RobotContainer:
         # and drive using that input as control speed signal
         drive = ArcadeDrive(
             self.drivetrain,
-            lambda: -self.joystick.getRawAxis(1),
-            lambda: self.joystick.getRawAxis(0),
+            lambda: -self.controller.getRawAxis(1),
+            lambda: self.controller.getRawAxis(0),
         )
 
         # This command will be running *by default* on drivetrain

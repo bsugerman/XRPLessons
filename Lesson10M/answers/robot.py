@@ -67,7 +67,7 @@ class MyRobot(magicbot.MagicRobot):
         self.distanceSensor = xrp.XRPRangefinder()
 
         # Assumes a gamepad plugged into channel 0.
-        self.joystick = wpilib.XboxController(0)
+        self.controller = wpilib.XboxController(0)
         self.armServo = xrp.XRPServo(4)  # Physical connector Servo 1.
 
     def robotPeriodic(self) -> None:
@@ -78,9 +78,9 @@ class MyRobot(magicbot.MagicRobot):
     def teleopPeriodic(self) -> None:
         """Give the drivetrain fresh joystick inputs for this loop."""
         self.drivetrain.arcadeDrive(
-            -self.joystick.getRawAxis(1), self.joystick.getRawAxis(0), square=True
+            -self.controller.getRawAxis(1), self.controller.getRawAxis(0), square=True
         )
-        buttonPressed = self.joystick.getAButtonPressed()
+        buttonPressed = self.controller.getAButtonPressed()
         retreatFinished = self.checkBumper()
         if buttonPressed or retreatFinished:
             self.tailWag.startWag()

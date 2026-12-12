@@ -20,6 +20,8 @@ They just draw the boundaries differently.
 | Wiring | `RobotContainer` | `createObjects()` + type hints |
 | Loop driver | `CommandScheduler` | `MagicRobot` |
 
+We'll look at more differences in the 2nd half of Lesson06.
+
 ---
 
 ## 1. The big idea
@@ -33,12 +35,19 @@ MagicBot has three rules:
 3. **Every component has an `execute()` method.** MagicBot calls it once
    per control loop. That is where the component does its work.
 
+**Note:** the "type hints" in #2 above are also called "class
+attribute annotations" or "dependency injections." They are mandatory,
+and also totally different from the optional type hinting that you can
+skip when you write class and function definitions (more formally
+called "method paremeters" and "return values."
+
 If you remember those three rules, you can read the whole folder.
 
+## What is this "injection"?
 
-What is this "injection"?  It means giving access to components
-(motors, sensors, etc) without having to manually define/pass them
-with a class `__init__`. Yeah, what? Here is the drivetrain from this lesson, written both ways.
+It means giving access to components (motors, sensors, etc) without
+having to manually define/pass them with a class `__init__`. Yeah,
+what? Here is the drivetrain from this lesson, written both ways.
 
 <table>
 <tr>
@@ -91,11 +100,11 @@ class ArcadeDrive(commands2.Command):
 class RobotContainer:
     def __init__(self) -> None:
         self.drivetrain = Drivetrain()
-        self.joystick = wpilib.Joystick(0)
+        self.controller = wpilib.Joystick(0)
         drive = ArcadeDrive(
             self.drivetrain,
-            lambda: -self.joystick.getRawAxis(1),
-            lambda: self.joystick.getRawAxis(0),
+            lambda: -self.controller.getRawAxis(1),
+            lambda: self.controller.getRawAxis(0),
         )
         self.drivetrain.setDefaultCommand(drive)
 ```
@@ -143,12 +152,12 @@ class MyRobot(magicbot.MagicRobot):
     def createObjects(self) -> None:
         self.leftMotor = xrp.XRPMotor(0)
         self.rightMotor = xrp.XRPMotor(1)
-        self.joystick = wpilib.Joystick(0)
+        self.controller = wpilib.Joystick(0)
 
     def teleopPeriodic(self) -> None:
         self.drivetrain.arcadeDrive(
-            -self.joystick.getRawAxis(1),
-            self.joystick.getRawAxis(0),
+            -self.controller.getRawAxis(1),
+            self.controller.getRawAxis(0),
         )
 ```
 
@@ -215,7 +224,7 @@ class MyRobot(magicbot.MagicRobot):
         self.rightEncoder = wpilib.Encoder(6, 7)
         self.gyro = xrp.XRPGyro()
         # ...
-        self.joystick = wpilib.Joystick(0)
+        self.controller = wpilib.Joystick(0)
 ```
 
 ### What the two type hints do
@@ -249,8 +258,8 @@ That makes wiring changes easy to find.
 
 ```python
 def teleopPeriodic(self) -> None:
-    forward = -self.joystick.getRawAxis(1)
-    rotation = self.joystick.getRawAxis(0)
+    forward = -self.controller.getRawAxis(1)
+    rotation = self.controller.getRawAxis(0)
     self.drivetrain.arcadeDrive(forward, rotation)
 ```
 
@@ -265,7 +274,9 @@ and the autonomous state machine ever call `arcadeDrive()`.
 
 ---
 
-## 4. `components/drivetrain.py`: injection and `execute()`
+## 4. Let's look at the `components/drivetrain.py` file in detail.
+
+### injection
 
 The top of the class is the injection request:
 
@@ -284,6 +295,30 @@ MagicBot matches these **names and types** against the attributes on
 for `leftMotor: xrp.XRPMotor`, the component gets it. If the name is
 misspelled or the type does not match, MagicBot stops at startup with a
 clear error. That is much nicer than a `None` blowing up mid-match.
+
+If you open up `robot.py`, you'll see that it *does* define all of these
+type hints in `drivetrain.py` file in the `createObjects` function of
+`robot.py`.
+
+```
+class MyRobot(magicbot.MagicRobot):
+    ...
+    def createdObjects(self) -> None:
+        ....
+        # The XRP has the left and right motors set to
+        # PWM channels 0 and 1 respectively.
+        self.leftMotor = xrp.XRPMotor(0)
+        self.rightMotor = xrp.XRPMotor(1)
+
+        # The XRP has onboard encoders that are hardcoded
+        # to use DIO pins 4/5 and 6/7 for the left and right.
+        self.leftEncoder = wpilib.Encoder(4, 5)
+        self.rightEncoder = wpilib.Encoder(6, 7)
+
+        # Onboard sensors.
+        self.gyro = xrp.XRPGyro()
+        ....
+````
 
 ### `setup()`
 
@@ -408,7 +443,7 @@ The component does not decide *when* to move. That is the job of
 `teleopPeriodic()` in `robot.py`:
 
 ```python
-if self.joystick.getRawButton(1):      # "A" held
+if self.controller.getRawButton(1):      # "A" held
     self.arm.setAngle(90)
 else:                                   # "A" released
     self.arm.setAngle(0)
@@ -587,14 +622,14 @@ then change `teleopPeriodic()` to:
 ```python
 def teleopPeriodic(self) -> None:
     # 1. Input shaping: ignore joystick values near zero.
-    forward = wpimath.applyDeadband(-self.joystick.getRawAxis(1), DEADBAND)
-    rotation = wpimath.applyDeadband(self.joystick.getRawAxis(0), DEADBAND)
+    forward = wpimath.applyDeadband(-self.controller.getRawAxis(1), DEADBAND)
+    rotation = wpimath.applyDeadband(self.controller.getRawAxis(0), DEADBAND)
 
     # 2. Request a drive speed. Drivetrain.execute() applies the bumper.
     self.drivetrain.arcadeDrive(forward, rotation)
 
     # 3. Arm behavior. No command class is needed in MagicBot.
-    if self.joystick.getRawButton(1):      # "A" held
+    if self.controller.getRawButton(1):      # "A" held
         self.arm.setAngle(90)
     else:                                   # "A" released
         self.arm.setAngle(0)
@@ -638,7 +673,7 @@ In MagicBot, the arm component already exposes `setAngle()`. Just call
 it when you read the button:
 
 ```python
-if self.joystick.getRawButton(1):
+if self.controller.getRawButton(1):
     self.arm.setAngle(90)
 else:
     self.arm.setAngle(0)
@@ -697,3 +732,49 @@ The finished version is in the `answers/` directory.
 Both keep hardware code out of `robot.py`. MagicBot does it with
 injection and `execute()`; command-based does it with subsystems, commands,
 and a scheduler.
+
+# Advanced Material
+
+## The `Arm` class does not have everything the `Drivtrain` does.
+
+Look closely at the `Arm` class and you may notice that it does not
+contain the `will_reset_to()` function that is definined in preamble to the
+`Drivetrain` class. There are no `stop()` or 'on_disable()`
+functions. Yet above, I told you that the `on_disable` and
+`will_reset_to` are required.
+
+`Drivetrain` has `forward` and `rotation` values that are one-loop requests.
+Remember that MagicBot does one single loop of the class at at every periodic
+call. For driving, if someone doesn't ask to be driving anymore, then they
+need these two values to reset to 0. to mean "time to stop driving now." That is
+why the `will_reset_to(0.)` is needed. But for the `Arm` class, `angle` is
+a lasting target. If you press a button once to raise the arm, you ususally
+want it to stay up after you let the button go. Resetting the angle to 0
+at the end of each loop would send the arm back to 0-degrees on the next
+loop unless you kept pushing the button.
+
+`Drivetrain` has the `stop()` function because in driving, you might
+need to stop the robot right away, without waiting for the entire execution
+loop to finish. The serveo in `Arm` is given a position, not a speed, so
+there is no need for a `stop()` function.
+
+The `Arm` doesn't need to define a special arm treatment for when the
+robot is disabled, because the servo only moves when it is called. However
+`Drivetrain` needs to be sure to set velocities to zero, since a disabled
+robot could have a joystick being pushed while being disabled. On the
+other hand, suppose we started to move an elevator and disabled in the
+middle of its path. We would want an `Elevator.on_disable()` function
+so that the elevator didn't resume that old request to raise itself when
+it is re-enabled.
+
+## Hooks
+
+The term "hook" is a method you can write that a frame calls for you at a
+specific moment. `on_disable()` is a MagicBot hook. When the robot enters
+disabled mode, MagicBot looks for `on_disable()` in each defined component.
+If the component defines it, MagicBot calls it. Note that `stop()` is not
+a hook, because you choose when to call it. So some people would describe
+the elevator example above as "the `on_disable` hook stores a known stow target.
+
+
+

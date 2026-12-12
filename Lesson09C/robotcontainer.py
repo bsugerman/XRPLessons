@@ -18,12 +18,12 @@ class RobotContainer:
         self.drivetrain = Drivetrain()
 
         # Assumes a gamepad plugged into channel 0.
-        self.joystick = wpilib.Joystick(0)
+        self.controller = wpilib.Joystick(0)
 
         drive = ArcadeDrive(
             self.drivetrain,
-            lambda: -self.joystick.getRawAxis(1),
-            lambda: self.joystick.getRawAxis(0),
+            lambda: -self.controller.getRawAxis(1),
+            lambda: self.controller.getRawAxis(0),
             square=True,
         )
         self.drivetrain.setDefaultCommand(drive)

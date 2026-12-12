@@ -1,14 +1,13 @@
 # Lesson 02: Everything can't be in robot.py.
 
-You'll notice in Lesson 1 that everything was put into the
-`robot.py` file. That's fine for one joystick, two motors, and a few
-commands, but it
-becomes unmaintainable once you add multiple mechanisms, autonomous
-routines, and multiple drivers. A **command-based structure** gives each
-piece of hardware and each behavior a clear home, and lets WPILib
-coordinate them for you. There is another structure called magicbot,
-which we'll get to later. (If you want to compare now, the same robot
-written with MagicBot is in `Lesson03/`.)
+You'll notice in Lesson 1 that everything was put into the `robot.py`
+file. That's fine for one joystick, two motors, and a few commands,
+but it becomes unmaintainable once you add multiple mechanisms,
+autonomous routines, and multiple drivers. A **command-based
+structure** gives each piece of hardware and each behavior a clear
+home, and lets WPILib coordinate them for you. There is another
+structure called magicbot, which we'll get to later. (If you want to
+compare now, the same robot written with MagicBot is in `Lesson03/`.)
 
 Note that moving forward, any lesson that ends in "C" will use the
 `Commands` framework presented here.
@@ -23,8 +22,8 @@ In `Lesson01`, `MyRobot.robotPeriodic()` does all of this
 every 20 ms:
 
 ```
-fwd_speed = wpimath.applyDeadband(-self.joystick.getRawAxis(1), 0.1)
-turn_speed = wpimath.applyDeadband(self.joystick.getRawAxis(0), 0.1)
+fwd_speed = wpimath.applyDeadband(-self.controller.getRawAxis(1), 0.1)
+turn_speed = wpimath.applyDeadband(self.controller.getRawAxis(0), 0.1)
 if self.drivetrain.getDistanceToObstacle() < MIN_DIST and fwd_speed > 0:
     fwd_speed = 0.
 self.drivetrain.arcadeDrive(fwd_speed, turn_speed)
@@ -80,7 +79,7 @@ using the `TimedCommandRobot` class in `robot.py` for `MyRobot()`.
 - It handles button bindings and interruptions.
 
 For this, we have to introduce a new class, called `RobotContainer`.
-We could put this in `robot.py` but for readability, let's put it in
+We could put everything in `robot.py` but for readability, let's put it in
 its own `robotcontainer.py` file. `RobotContainer()` is the wiring
 diagram: it creates subsystems, binds buttons to commands, and chooses
 the autonomous command.
@@ -309,7 +308,7 @@ from commands.movearm import MoveArm
 ```
 and then to "bind buttons to actions," inside the `configureButtonBindings()` function, add
 ```
-arm_button = JoystickButton(self.joystick, 1)   # button 1 = "A"
+arm_button = JoystickButton(self.controller, 1)   # button 1 = "A"
 arm_button.onTrue(MoveArm(self.arm, 90))        # pressed  -> up
 arm_button.onFalse(MoveArm(self.arm, 0))        # released -> down
 ```
@@ -327,3 +326,41 @@ the `commands` or `magicbot` methods, respectively.
 
 - `TimedCommandRobot` runs the command scheduler automatically in `robotPeriodic()`, so `Drivetrain.periodic()` is called by the scheduler.
 - Lesson01’s joystick driving logic moved from `robot.py:robotPeriodic()` to `commands/arcadedrive.py:execute()` as the drivetrain’s default command.
+
+# Advanced Material:
+
+## Naming convensions
+
+You'll typically see in these codes that I've tried to use the normal
+Python naming conventions (PEP 8). I'm not a computer scientist nor
+was I ever trained in this, so I'm doing my best and will often violate
+the "internal helpers" rule below, because it feels a little foreign:
+
+| What you're naming | Convention | Examples |
+|---|---|---|
+| Files and modules | Lowercase, with underscores where they improve readability | `drive_distance.py`, `tail_wag.py` |
+| Classes | `PascalCase`: capitalize the first letter of each word | `DriveDistance`, `RobotContainer` |
+| Your own functions, methods, and variables | `snake_case`: lowercase words separated by underscores | `three_wags()`, `set_angle()`, `target_distance_m` |
+| Constants | `UPPER_SNAKE_CASE` | `MAX_SPEED_MPS`, `WAG_CENTER_DEGREES` |
+| Internal helpers | Start the name with an underscore | `_limit_forward_speed()` |
+| WPILib methods you call or override | Keep WPILib's exact spelling | `robotInit()`, `isFinished()`, `addRequirements()` |
+
+## Type Hinting
+
+In these codes I have tried very hard to give a type hint to everything in
+class and function defitions. But, python does not require any of these, and
+honestly I think they can become very cumbersome when you have to go
+into someone else's library and figure out the correct primitive, or when
+you are allowing one variable to be many different kinds of input type.
+
+## Math functions and `_clip`
+
+In Lesson04, you'll find the custom function `def _clip(x, minimum, maximum)`
+and if you're familiar with numpy, you'll ask yourself "why aren't you
+using `np.clip`"??? Similarly, in this lessons's `drivetrain.py` you find
+`math.pi` and `math.nan`. Why not use numpy?? Honestly, it's only because
+I wanted to keep the number of required python libraries to a minimum at
+these early stages. You are more than free to install numpy in your
+python distribution and use it instead. If you are using pycharm, then
+you should add that to the requirements files in the appropriate
+directories. 
