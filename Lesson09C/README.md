@@ -188,6 +188,7 @@ Keep the stick centered. Watch `distance` on the dashboard:
 | Press A during an automatic wag | The wag already in progress finishes as usual. The XRP does not grow a second tail. |
 | Disable halfway through a wag | The command ends and asks the servo to return to center. |
 
-In desktop simulation (`python -m robotpy sim`), set analog input 2
-to `0.1875 V` for 15 cm, then `0.25 V` for 20 cm. Simulation won’t
-move the cardboard for you, so change the reading yourself.
+Pro note: if you are using desktop simulation only and don't have the
+actual robot in hand, then you can set analog input 2
+to `0.1875 V` for 15 cm, then `0.25 V` for 20 cm. Simulations can't move
+an obstacle, but you can change the readings yourself.
