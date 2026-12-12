@@ -5,7 +5,22 @@ repositories of Dr. Gene Panov, who is a mentor on FRC Team 714. Huge
 thanks to him for discovering the XRP, posting the videos, and making
 the code public.
 
-## Step 0: Build the robot:
+## First Step: Learn Python
+
+If you've never coded in python before, or just need a refresher, I
+strongly recommend https://cscircles.cemc.uwaterloo.ca/. You can do
+the text-based lessons really quickly and make a free account to keep
+your progress. They also have a video-based lesson plan if you prefer
+that. There are dozens of other places to learn, like code academy,
+code warriors, py4e, but I really like this website because it is run
+by a university, straightforward, fast, and not infantalizing.  If you
+create an account on cscircles, go to your profile, scroll down a ways
+and find "Guru's Username." If you want, I can give you my username
+on cscircles and you can send me questions directly through
+that system. 
+
+
+## Next Step: Build the robot
 
 * Follow this video to build it: https://www.youtube.com/watch?v=D6m1FcjIfis. **Note** There are 3 tiny screws in the kit--two of them are to attach the wheels to the motors, and you will need these even though the guy in the video says you won't. 
 * Follow this video to test it using WPI's XRP website: https://www.youtube.com/watch?v=idhONRByaBM. **Note** We are going to use WPILib moving forward, so you are only going to use this website to perform all the initial tests. 
