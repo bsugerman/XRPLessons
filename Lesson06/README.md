@@ -252,13 +252,6 @@ Holding A through completion can start another cycle on a later call to `engage(
 | Sequential composition | Compact list of commands | Named states can take more code |
 | Branching or returning to an earlier step | Use conditional composition or implement the behavior in a command | Call `next_state()` when the transition condition is met |
 
-## 5. What this means for your XRP and FRC projects
-
-For Team 1719's move from Java to Python, it helps to identify what the students already get from `commands2.cmd`. If they regularly assemble autonomous routines from existing actions or depend on subsystem requirements to coordinate controls, Python Commands2 preserves that workflow. If much of their teleop code consists of simple recurring requests, MagicBot can make the code more direct. Its state machines are also a good fit for behaviors whose transitions depend on sensors or operator input.
-
-The XRP is a good place to compare them. A manual drive method can work as a per-cycle component request in MagicBot. Driving for a fixed time, waiting, and turning shows how succinct Commands2 sequences can be. The shooter example shows where named states begin to pay off. If you choose MagicBot, lean on component methods and state machines before building a command-factory layer of your own.
-
-The snippets illustrate the framework patterns and require project-specific component definitions and wiring. The Commands2 snippets use the camelCase factory names from the original examples. Some RobotPy versions document snake_case names such as `run_end` and `wait_seconds`. Check the API for the version installed in your project.
 
 ## References
 

@@ -1,0 +1,6 @@
+[tool.robotpy]
+robotpy_version = "2026.2.2"
+robotpy_extras = ["sim", "xrp"]
+
+# MagicBot is provided by RobotPy WPILib Utilities.
+requires = ["robotpy-wpilib-utilities"]

@@ -44,7 +44,10 @@ that system.
 * Lesson 05 ([Commands](Lesson05C/) · [MagicBot](Lesson05M/))
    - Gene Panov's 3rd video
    - A lot about on proportional controls and making sequences
- 
+* Lesson 06
+   - Why is any of this useful for an actual FRC robot?
+   - The differences between `Commands` and `MagicBot` framework
+
 ### What is Feedforward and PID: An intuitive exploration:
 * Lesson 07 ([Commands](Lesson07C/) · [MagicBot](Lesson07M/))
    - Start with static friction, then use WPILib feedforward to predict the voltage needed for a wheel speed.
@@ -52,7 +55,7 @@ that system.
    - Use WPILib PID feedback to slow down near an obstacle and back away if it gets too close.
 * Lesson 09 ([Commands](Lesson09C/) · [MagicBot](Lesson09M/))
    - Combine feedforward and PID in a shared teleop and autonomous wheel-speed loop, using the same architecture as a full-size FRC robot.
-* Lesson 10 ([Commands](Lesson10C/))
+* Lesson 10 ([Commands](Lesson10C/) · [MagicBot](Lesson10M/))
    - Use the virtual bumper to trigger a one-shot servo tail wag after the robot backs away and settles.
 
 ---
