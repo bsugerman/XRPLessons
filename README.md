@@ -31,13 +31,13 @@ the code public.
    - A lot about on proportional controls and making sequences
  
 ### What is Feedforward and PID: An intuitive exploration:
-* Lesson 06 ([Commands](Lesson06C/) · [MagicBot](Lesson06M/))
-   - Start with static friction, then use WPILib feedforward to predict the voltage needed for a wheel speed.
 * Lesson 07 ([Commands](Lesson07C/) · [MagicBot](Lesson07M/))
-   - Use WPILib PID feedback to slow down near an obstacle and back away if it gets too close.
+   - Start with static friction, then use WPILib feedforward to predict the voltage needed for a wheel speed.
 * Lesson 08 ([Commands](Lesson08C/) · [MagicBot](Lesson08M/))
+   - Use WPILib PID feedback to slow down near an obstacle and back away if it gets too close.
+* Lesson 09 ([Commands](Lesson09C/) · [MagicBot](Lesson09M/))
    - Combine feedforward and PID in a shared teleop and autonomous wheel-speed loop, using the same architecture as a full-size FRC robot.
-* Lesson 09 ([Commands](Lesson09C/))
+* Lesson 10 ([Commands](Lesson10C/))
    - Use the virtual bumper to trigger a one-shot servo tail wag after the robot backs away and settles.
 
 ---

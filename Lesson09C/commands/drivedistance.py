@@ -4,10 +4,7 @@
 # the WPILib BSD license file in the root directory of this project.
 #
 
-import typing
-
 import commands2
-import wpilib
 from wpimath.controller import PIDController
 
 from subsystems.drivetrain import Drivetrain
@@ -22,22 +19,12 @@ class DriveDistance(commands2.Command):
 
     The distance PID never touches a motor. It only produces a speed request,
     and the drivetrain's velocity controller does the rest.
-
-    The request goes through ``drive()`` rather than ``setWheelSpeeds()`` so
-    the virtual bumper can slow, stop, or back the robot away. If a wall
-    blocks the path, the command times out instead of running forever.
     """
 
     kP = 2.0
     kTolerance = 0.02  # meters
 
-    def __init__(
-        self,
-        drivetrain: Drivetrain,
-        meters: float,
-        maxSpeed: float = 0.3,
-        timeout: typing.Optional[float] = None,
-    ) -> None:
+    def __init__(self, drivetrain: Drivetrain, meters: float, maxSpeed: float = 0.3) -> None:
         super().__init__()
 
         self.drivetrain = drivetrain
@@ -47,13 +34,6 @@ class DriveDistance(commands2.Command):
         self.controller = PIDController(self.kP, 0.0, 0.0)
         self.controller.setTolerance(self.kTolerance)
 
-        # If a wall stops the robot, isFinished() would never fire. Give the
-        # command a generous deadline based on the expected travel time.
-        if timeout is None:
-            timeout = abs(meters) / max(maxSpeed, 0.05) * 2.0 + 1.0
-        self.timeout = timeout
-        self.timer = wpilib.Timer()
-
         self.startDistance = 0.0
 
         self.addRequirements(drivetrain)
@@ -61,7 +41,6 @@ class DriveDistance(commands2.Command):
     def initialize(self) -> None:
         self.startDistance = self.drivetrain.getAverageDistanceMeters()
         self.controller.reset()
-        self.timer.restart()
 
     def execute(self) -> None:
         traveled = self.drivetrain.getAverageDistanceMeters() - self.startDistance
@@ -71,12 +50,10 @@ class DriveDistance(commands2.Command):
         # large. Clamp it to something the robot can actually track.
         speed = max(-self.maxSpeed, min(self.maxSpeed, speed))
 
-        # Go through drive() so the virtual bumper can change the speed
-        # request. With zero turn, both wheels get the same speed.
-        self.drivetrain.drive(speed, 0.0)
+        self.drivetrain.setWheelSpeeds(speed, speed)
 
     def isFinished(self) -> bool:
-        return self.controller.atSetpoint() or self.timer.hasElapsed(self.timeout)
+        return self.controller.atSetpoint()
 
     def end(self, interrupted: bool) -> None:
         self.drivetrain.stop()

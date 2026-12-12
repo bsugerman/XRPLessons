@@ -7,7 +7,10 @@
 import wpilib
 import xrp
 
+from commands2.button import JoystickButton
 from commands.arcadedrive import ArcadeDrive
+from commands.movearm import MoveArm
+
 from subsystems.arm import Arm
 from subsystems.drivetrain import Drivetrain
 
@@ -45,10 +48,15 @@ class RobotContainer:
             lambda: self.joystick.getRawAxis(0),
         )
 
-        # This command will be running *by default* on drivetrain
-        # ("by default" means it will stop running when some other command is asked
-        # to use drivetrain, and will restart running after that other command is done)
+        # This command will be running *by default* on drivetrain ("by
+        # default" means it will stop running when some other command
+        # is asked to use drivetrain, and will restart running after
+        # that other command is done)
         self.drivetrain.setDefaultCommand(drive)
+        
+        arm_button = JoystickButton(self.joystick, 1)   # button 1 = "A"
+        arm_button.onTrue(MoveArm(self.arm, 90))        # pressed  -> up
+        arm_button.onFalse(MoveArm(self.arm, 0))        # released -> down
 
     def getAutonomousCommand(self):
         """Return the autonomous command selected by the user."""

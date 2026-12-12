@@ -17,26 +17,21 @@ class ArcadeDrive(commands2.Command):
         drive: Drivetrain,
         forward: typing.Callable[[], float],
         rotation: typing.Callable[[], float],
-        square: bool = False,
     ) -> None:
-        """Drive the robot from two joystick-axis suppliers.
+        """Creates a new ArcadeDrive. This command will drive your robot according to the speed supplier
+        lambdas. This command does not terminate.
 
-        The suppliers are called later, once per loop, so the command always
-        sees the current joystick position.
-
-        :param drive:    the drivetrain subsystem
-        :param forward:  supplier of forward/backward input in [-1, 1]
-        :param rotation: supplier of rotation input in [-1, 1]
-        :param square:   square the inputs for finer control near zero
+        :param drivetrain:  The drivetrain subsystem on which this command will run
+        :param forward:     Callable supplier of forward/backward speed
+        :param rotation:    Callable supplier of rotational speed
         """
         super().__init__()
 
         self.drive = drive
         self.forward = forward
         self.rotation = rotation
-        self.square = square
 
         self.addRequirements(self.drive)
 
     def execute(self) -> None:
-        self.drive.arcadeDrive(self.forward(), self.rotation(), self.square)
+        self.drive.arcadeDrive(self.forward(), self.rotation())

@@ -24,9 +24,13 @@ import os
 
 import magicbot
 import wpilib
+import wpimath
 import xrp
 
+from components.arm import Arm
 from components.drivetrain import Drivetrain
+
+DEADBAND = 0.1
 
 # If your XRP isn't at the default address, set that here
 os.environ["HALSIMXRP_HOST"] = "192.168.42.1"
@@ -37,11 +41,13 @@ class MyRobot(magicbot.MagicRobot):
     """MagicBot creates these components and gives them their hardware."""
 
     drivetrain: Drivetrain
+    arm: Arm
 
     def createObjects(self) -> None:
         """Create every piece of hardware in one place.
 
-        MagicBot calls this before it creates the drivetrain component.
+        MagicBot calls this before it creates the components. Do not use
+        ``self.drivetrain`` or ``self.arm`` here; they do not exist yet.
         """
 
         # Status light.
@@ -60,7 +66,11 @@ class MyRobot(magicbot.MagicRobot):
         # Onboard sensors.
         self.gyro = xrp.XRPGyro()
         self.accelerometer = wpilib.BuiltInAccelerometer()
+        self.reflectanceSensor = xrp.XRPReflectanceSensor()
         self.distanceSensor = xrp.XRPRangefinder()
+
+        # Device number 4 maps to the physical Servo 1 port on the XRP.
+        self.armServo = xrp.XRPServo(4)
 
         # Assumes a gamepad plugged into channel 0.
         self.joystick = wpilib.Joystick(0)
@@ -71,11 +81,15 @@ class MyRobot(magicbot.MagicRobot):
         self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
 
     def teleopPeriodic(self) -> None:
-        """Give the drivetrain fresh joystick inputs for this loop."""
-        self.drivetrain.arcadeDrive(
-            -self.joystick.getRawAxis(1), self.joystick.getRawAxis(0), square=True
-        )
+        """Read the controller and store requests for the components."""
+
+        # The deadband belongs to the joystick. The drivetrain checks the wall.
+        forward = wpimath.applyDeadband(-self.joystick.getRawAxis(1), DEADBAND)
+        rotation = wpimath.applyDeadband(self.joystick.getRawAxis(0), DEADBAND)
+
+        self.drivetrain.arcadeDrive(forward, rotation)
+
+        self.arm.setAngle(90 if self.joystick.getRawButton(1) else 0)
 
     def teleopInit(self) -> None:
         self.drivetrain.stop()
-        self.drivetrain.resetOdometry()

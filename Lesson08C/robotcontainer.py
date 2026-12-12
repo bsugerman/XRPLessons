@@ -8,34 +8,48 @@ import wpilib
 import xrp
 
 from commands.arcadedrive import ArcadeDrive
-from commands.drivedistance import DriveDistance
+from subsystems.arm import Arm
 from subsystems.drivetrain import Drivetrain
 
 
 class RobotContainer:
-    def __init__(self) -> None:
-        self.status = xrp.XRPOnBoardIO()
-        self.drivetrain = Drivetrain()
+    """
+    This class is where the bulk of the robot should be declared. Since Command-based is a
+    "declarative" paradigm, very little robot logic should actually be handled in the :class:`.Robot`
+    periodic methods (other than the scheduler calls). Instead, the structure of the robot (including
+    subsystems, commands, and button mappings) should be declared here.
+    """
 
-        # Assumes a gamepad plugged into channel 0.
+    def __init__(self):
+        self.status = xrp.XRPOnBoardIO()
+        # The robot's subsystems are defined here
+        self.drivetrain = Drivetrain()
+        self.arm = Arm()
+
+        # Assumes a gamepad plugged into channel 0
         self.joystick = wpilib.Joystick(0)
 
-        drive = ArcadeDrive(
-            self.drivetrain,
-            lambda: -self.joystick.getRawAxis(1),
-            lambda: self.joystick.getRawAxis(0),
-            square=True,
-        )
-        self.drivetrain.setDefaultCommand(drive)
+        self.configureButtonBindings()
 
     def updateStatusLed(self) -> None:
         self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
 
-    def teleopInit(self) -> None:
-        # Start each teleop run with a fresh heading and encoder position.
-        self.drivetrain.resetOdometry()
+    def configureButtonBindings(self):
+        """Use this method to define your button->command mappings"""
+
+        # A command to take input from joystick *later* ("lambda" = later)
+        # and drive using that input as control speed signal
+        drive = ArcadeDrive(
+            self.drivetrain,
+            lambda: -self.joystick.getRawAxis(1),
+            lambda: self.joystick.getRawAxis(0),
+        )
+
+        # This command will be running *by default* on drivetrain
+        # ("by default" means it will stop running when some other command is asked
+        # to use drivetrain, and will restart running after that other command is done)
+        self.drivetrain.setDefaultCommand(drive)
 
     def getAutonomousCommand(self):
-        # A simple example: drive straight forward one meter.
-        # Replace this with a path follower or a command group later.
-        return DriveDistance(self.drivetrain, 1.0, maxSpeed=0.3)
+        """Return the autonomous command selected by the user."""
+        return None

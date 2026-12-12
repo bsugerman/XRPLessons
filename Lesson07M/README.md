@@ -1,274 +1,318 @@
-# Lesson 07M: Who put that wall there?
+# Lesson 07M: This drive kind of sucks, doesn’t it?
 
-In Lesson 01 we told the XRP to stop pushing when it got within 15 cm of
-an obstacle. If you drove straight at a wall, you might still have heard
-*smack*. Turning off the motors doesn’t erase the robot’s momentum. Think
-of letting go of a shopping cart halfway down the aisle: it keeps rolling.
+Push the joystick a tiny bit. Hear that high-pitched whine? Now push a little
+more. Still nothing. A little more and—there it goes! You asked for a tiny
+turn and the robot tried to leave the room. Can we make that first bit of
+joystick travel actually do something?
 
-What if the XRP started easing off *before* it got that close? And what
-if the wall came toward the robot instead? For this exercise, a piece of
-cardboard can play the part of the wall. The fun part: if it gets too close,
-the robot can scoot back all by itself.
+This is the MagicBot twin of [Lesson 07C](../Lesson07C/). We’re back to the
+simple [Lesson 03](../Lesson03/) setup: drive with the stick and hold **A**
+to raise the arm. Here the only thing we’re trying to change is how the wheels
+respond to the stick.
 
-This is the MagicBot twin of [Lesson 07C](../Lesson07C/). We’ll keep the
-joystick and arm from [Lesson 06M](../Lesson06M/) and put the new bumper
-in the drivetrain component.
+### A quick word about the XRP
 
-## Feedback: look, compare, do it again
+The XRP is our practice robot. Its tiny motors, gears, weight, and four-AA
+battery pack are different from what you’ll find on a full-size FRC robot.
+The numbers you measure on this robot won’t go straight into the big robot’s
+code. The idea will: figure out what it takes to move something, then use
+that knowledge the next time you ask it to move.
 
-Try walking toward a line on the floor and stopping with your toes on it.
-You’re probably taking shorter steps near the line. If you step past it,
-you can see that and step back. You didn’t have to plan every step before
-you started: you kept looking and adjusting. That’s **feedback**.
+## Why does it whine?
 
-Our XRP can do something similar with its front distance sensor:
+The motor controller switches the power on and off very quickly. Leave it on
+for more of each cycle and the motor gets a bigger push. That’s called
+**pulse-width modulation**, or PWM, and those pulses can make the motor and
+its housing vibrate. At low effort you can hear the motor trying, even though
+it hasn’t managed to turn.
 
-1. Pick a distance to aim for. That’s the **setpoint**.
-2. Read the sensor. That’s the **measurement**.
-3. Subtract the measurement from the setpoint. That’s the **error**: how
-   far off we are, with a sign that tells us which side we’re on.
-4. Use the error to decide how much motor effort to ask for, then do it
-   again with the next reading.
+Think of pushing a shopping cart that’s been sitting still. That first shove
+has to get the wheels moving. Once they’re rolling, you can ease off and
+keep walking. The XRP motor has its own tiny version of that first shove:
+it has to get past **static friction**, the resistance that keeps the gears
+and wheels sitting still.
 
-In [Lesson 06M](../Lesson06M/) we gave the motor a push based on what
-we *expected* it to need. That was feedforward. Here we’re asking the
-sensor what *actually happened*. WPILib’s `PIDController` gives us
-three ways to respond to the error. The letters stand for
-**Proportional, Integral, Derivative**. The names sound worse than the
-ideas. We’ll start by describing what the robot does. If you want to see
-all three terms with numbers, there’s an [extra walkthrough](#pid-with-numbers)
-at the end.
+Here’s the idea behind **feedforward**: give the motor the push we expect it
+to need as soon as we ask it to move. We don’t have to wait for a sensor to
+tell us, “Hey, the wheel still isn’t turning.” For our first guess, we’ll
+find the smallest push that gets the XRP rolling and build that into the
+joystick controls.
 
-### P: How far off am I right now?
+## Stage 1: Give it a little oomph
 
-Try standing two steps from the line. You’d take a bigger step than if you
-were two centimeters away. P works like that: multiply the current error
-by a number called `kP`. A bigger `kP` makes the same error ask for a bigger
-change. This number is called a **gain**.
-
-Bigger isn’t always better. Imagine the robot driving too hard toward the
-line, overshooting, and then backing up too hard. Now it’s on the wrong
-side again. That back-and-forth is called **oscillation**:
-
-![The distance swings back and forth across the target line](images/Ex01.png)
-
-### D: How fast is the error changing?
-
-Imagine two robots 10 cm from the line. One is barely rolling; the other
-is zipping toward it. Same error, very different chances of overshooting.
-D looks at how fast the error is changing. If it’s shrinking quickly,
-D can pull back on what P is asking for. That can help the robot settle
-instead of playing ping-pong with the target.
-
-We can also decide that “close enough” counts. That’s a **tolerance**.
-The gray stripe in the next picture is the range we’d accept. The robot
-slows more smoothly here but stalls just outside that stripe. Remember
-the motor whine from Lesson 06? A tiny command might not get the wheels
-moving at all.
-
-![The distance levels off just above the gray band around the target](images/Ex02.png)
-
-### I: How long have I been off?
-
-If the robot is stuck just short of the target, P keeps giving it the same
-tiny push. I adds up the error over time. As long as the error keeps pointing
-the same way, the extra push can build until the robot moves.
-
-![The distance levels off, then drops into the gray band](images/Ex03.png)
-
-There’s a catch: a robot that’s been stuck for a while can build up more
-push than it needs. When it finally moves, it may go too far. That’s called
-**integral windup**. We’ll keep both `kI` and `kD` at zero in this exercise,
-so you can look at a distance reading and predict what P will do on its own.
-
-## Build the virtual bumper
-
-Run the starter from `Lesson07M/` with your XRP connected:
+From `Lesson07M/`, install the packages if you haven’t already and run the
+starter with an XRP connected:
 
 ```bash
 python -m pip install -r requirements.txt
 python -m robotpy sim --xrp
 ```
 
-**In the Commands version**, the default `ArcadeDrive` command reads the
-stick and calls `arcadeDrive()`, where the drivetrain checks the sensor and
-writes to the motors. **Here**, `teleopPeriodic()` in [`robot.py`](robot.py)
-reads the stick and handles the deadband. The drivetrain’s `arcadeDrive()`
-only remembers the request. `execute()` reads that request and the sensor
-before it writes to the motors.
+If MagicBot prints “no autonomous modes were loaded,” that’s expected.
+This lesson is just for driving with the joystick.
 
-Find `execute()` in [`components/drivetrain.py`](components/drivetrain.py).
-That’s where the starter blocks forward effort at `0.15 m`. When we replace
-that check, we’ll let it look at the distance even when the stick is centered.
-After all, the **cardboard** might be moving.
+Look at the values reported in the simulation for the controller as you push it:
 
-### 1. Pick three distances
+![Controller axis values in the simulation window](images/joystick.png)
 
-Put these in `constants.py` and add `import constants as k` to the
-drivetrain file, as the answer does:
+Try a slow turn. How far do you have to move the stick before the robot
+starts to turn? Compare that with pushing straight ahead. If you’re working
+without a robot, run `python -m robotpy sim` and set **analog input 2** to
+`0.50 V`. That gives the simulated rangefinder a distance of `0.40 m`, so
+the simple bumper lets you drive forward. You can check the numbers
+there, but you’ll need the XRP to hear the whine and feel the change.
+
+### Where does the joystick number go?
+
+**In the Commands version**, the default `ArcadeDrive` command read and
+filtered the stick in its `execute()` method. **Here**, open
+[`robot.py`](robot.py): `teleopPeriodic()` reads the stick every loop, then
+asks `self.drivetrain.arcadeDrive()` to remember the forward and turn numbers.
+The drivetrain component’s `execute()` uses them a moment later to write
+to the motors. Think “hand in the request, then let the component do the
+work.”
+
+Look for the two `applyDeadband()` calls in `teleopPeriodic()`. They ignore
+tiny movements near the center of the stick so the robot doesn’t drift when
+you let go. This is a property of the **joystick**, so this is where we’ll try
+our first fix. The arm is simpler: **in Commands** a button binding started
+`MoveArm`; **here** `teleopPeriodic()` asks the arm component for `90°` while
+A is held and `0°` otherwise.
+
+Add `import math` at the top of `robot.py` and put `kS = 0.5` next to
+`DEADBAND`. Put the helper below before the `MyRobot` class. Here
+`0.5` means **half the available motor effort**, not `0.5` volts. It’s a
+starting guess; you can change it after trying your robot.
 
 ```python
-VIRTUAL_BUMPER_MAX = 0.40  # Start paying attention at 40 cm.
-VIRTUAL_BUMPER_MIN = 0.20  # Aim to leave 20 cm of space.
-VIRTUAL_BUMPER_TOL = 0.04  # Within about 4 cm either way is close enough.
-VIRTUAL_BUMPER_I = 0.0
-VIRTUAL_BUMPER_D = 0.0
+def apply_ks(speed: float, ks: float = kS) -> float:
+    if speed == 0.0:
+        return 0.0
+    return math.copysign(ks + (1.0 - ks) * abs(speed), speed)
 ```
 
-At the outer edge (`0.40 m`), we want the driver to have the whole range of
-effort available. At the goal (`0.20 m`), the bumper’s output should be zero.
-That’s a change of `1.0` in effort over `0.20 m`, so `kP = 1.0 / 0.20 = 5`.
-Put the import at the top of the drivetrain file:
+Read it from the top: if the request is zero, leave it alone. Otherwise,
+start the output at `kS` and use the rest of the range to respond to the
+stick. At full stick you still get full effort. `math.copysign()` puts the
+original plus or minus sign back so reverse stays reverse.
+
+First, try leaving the two deadband calls in `teleopPeriodic()` and changing
+just the drive request:
 
 ```python
-from wpimath.controller import PIDController
+self.drivetrain.arcadeDrive(apply_ks(forward), apply_ks(rotation))
 ```
 
-**In the Commands version**, the drivetrain creates the controller in
-`__init__()`. **Here**, create it once in the component’s `setup()`, where
-MagicBot runs its one-time configuration. `execute()` will reuse the
-same controller for each new reading:
+Now push almost straight ahead. With `kS = 0.5`, a little turn request of
+`0.10` *after deadband* becomes `0.55`. That’s a lot of turning for a thumb
+that’s barely off-center.
+
+### Keep the stick pointing the same way
+
+Imagine an arrow from the center of the stick to where your thumb is holding
+it. We want to make the arrow **longer** without swiveling it. The two axis
+values are the arrow’s forward and sideways parts. `math.hypot()` gives us
+its length. Apply the deadband and the boost to that length, then multiply
+both parts by the same number.
 
 ```python
-self.virtualBumper = PIDController(
-    1.0 / (k.VIRTUAL_BUMPER_MAX - k.VIRTUAL_BUMPER_MIN),
-    k.VIRTUAL_BUMPER_I,
-    k.VIRTUAL_BUMPER_D,
+def feedforward(
+    fwd: float, turn: float, ks: float = kS, deadband: float = DEADBAND
+) -> tuple[float, float]:
+    magnitude = math.hypot(fwd, turn)
+    if magnitude <= deadband:
+        return 0.0, 0.0
+
+    # Rescale the usable part of the stick travel to run from 0 to 1.
+    norm_mag = min((magnitude - deadband) / (1.0 - deadband), 1.0)
+    scale_factor = apply_ks(norm_mag, ks) / magnitude
+    return fwd * scale_factor, turn * scale_factor
+```
+
+In `teleopPeriodic()`, replace both deadband calls and the drive request
+with these lines. Leave the arm call underneath them. Pass in the raw axes
+this time: the helper already handles the deadband.
+
+```python
+forward, rotation = feedforward(
+    -self.joystick.getRawAxis(1), self.joystick.getRawAxis(0)
 )
-self.virtualBumper.setSetpoint(k.VIRTUAL_BUMPER_MIN)
-self.virtualBumper.setTolerance(k.VIRTUAL_BUMPER_TOL)
+self.drivetrain.arcadeDrive(forward, rotation)
 ```
 
-### 2. Follow the minus sign
+Try that almost-straight turn again. Does the robot still try to make a
+U-turn? To compare with the finished [Stage 1 project](stage1/), go into
+`stage1/` and run `python -m robotpy sim --xrp` again.
 
-Suppose the rangefinder reads `0.30 m`. WPILib subtracts the reading from
-the goal: `0.20 − 0.30 = −0.10 m`. Multiply by `5` and the controller returns
-`−0.50`. We still have room to go **forward**, so flip the sign: the driver
-can ask for up to `+0.50` before the bumper steps in.
+## Stage 2: How much voltage will the wheel need?
 
-Now suppose a piece of cardboard is held just `0.15 m` away. This time the
-error is `+0.05 m`. Flip the sign of the controller’s `+0.25` output and
-you get `−0.25`. That means **reverse**. Even with the stick centered, the
-smaller of `0.0` and `−0.25` is `−0.25`. You didn’t need to write a separate
-“run away!” command. The sign did the work.
+Getting the wheels moving is one thing. What if you want them to roll at a
+particular speed? Back to the shopping cart:
 
-### 3. Check the wall in `execute()`
+| When you’re pushing the cart… | What the motor model calls it |
+|---|---|
+| Give it a little shove to get it moving. | `kS`: voltage to get past static friction. |
+| Keep pushing to cruise. A faster cruise takes more push. | `kV`: extra voltage for each meter per second of wheel speed. |
+| Push harder for a moment to speed up. | `kA`: extra voltage for a requested acceleration, or change in speed. |
 
-In `execute()`, replace the starter’s obstacle check with the code below.
-Keep these lines before the motor call. Start with `self.forward`, the
-effort the driver asked for this loop:
+A **model** here is our best guess about how the motor will behave. We’ll
+work on starting and cruising. Leave `kA` at `0.0` through Lessons 6–8;
+it’ll make more sense later when we plan how quickly the robot should speed
+up and slow down.
+
+### 1. Ask WPILib for a voltage
+
+WPILib already has a tool that does the motor-model math:
+`SimpleMotorFeedforwardMeters`. The `Meters` part tells you to give it a
+wheel speed in meters per second. What comes back is **volts**.
+
+Try this in Python before connecting it to a motor. Start with `kS = 1.0`
+volt so the numbers are easy to predict.
 
 ```python
-fwd = self.forward
-distance = self.getDistanceToObstacle()
-if distance == 0.0:
-    fwd = min(fwd, 0.0)
-elif 0.0 < distance < k.VIRTUAL_BUMPER_MAX:
-    limit = -self.virtualBumper.calculate(distance)
+from wpimath.controller import SimpleMotorFeedforwardMeters
 
-    if self.virtualBumper.atSetpoint():
-        limit = 0.0
+kS = 1.0
+kV = 0.0
+kA = 0.0
+feedforward = SimpleMotorFeedforwardMeters(kS, kV, kA)
 
-    limit = max(-1.0, min(1.0, limit))
-    fwd = min(fwd, limit)
+for target_velocity in [-0.20, -0.10, 0.0, 0.10, 0.20]:
+    print(target_velocity, feedforward.calculate(target_velocity))
 ```
 
-- `NaN` means “not a number.” An unusable reading fails the range check.
-  Exactly zero can mean the rangefinder hasn’t started sending data, so
-  block forward effort but wait for a positive reading before reversing.
-- Call `calculate()` first; `atSetpoint()` checks the error from that
-  calculation. At `0.23 m`, for example, you’re close enough, so use zero
-  instead of creeping forward. At `0.18 m` you’re also close enough. Backing
-  up starts only when the robot gets past the **near edge** of the band,
-  about `0.16 m`.
-- The last `min()` compares the bumper with the driver. If the bumper
-  allows `0.50` and you only asked for `0.20`, you still get `0.20`. A
-  negative limit can win against a centered stick. Turning goes through
-  separately as before.
+Before you run it: does `0.20 m/s` get more voltage than `0.10 m/s`? Both get
+`+1 V`. Reverse gives `−1 V`, and zero gives `0 V`. With `kV` off, the model
+only knows about that first shove. Stage 1 also increased effort as you moved
+the stick farther; we’ll get that kind of change back when we add `kV`.
 
-Try it first with the starter’s motor call. If a small forward or reverse
-request just makes the motors whine, copy `apply_ks()` from
-[Lesson 06M Stage 1](../Lesson06M/stage1/robot.py) into the drivetrain file.
-Set its default to `k.DRIVE_kS` and put `DRIVE_kS = 0.5` in `constants.py`.
-That’s a fraction of motor effort, not volts. This time, use the helper
-**after** the bumper has worked out `fwd`: we’re boosting one forward or
-reverse request, not both joystick axes.
+### 2. WPILib says “3 volts.” What do we type?
+
+The XRP’s `motor.set()` takes a **fraction** of the available effort:
+`1.0` is full forward, `-1.0` is full reverse, and `0.0` is off. If our pack
+is about `6 V`, then asking for `3 V` means sending `3 / 6 = 0.5`.
+
+| If the model asks for… | Send this effort to the XRP |
+|---|---:|
+| +6 V | +1.0 |
+| +3 V | +0.5 |
+| +1 V | +0.167 |
+| 0 V | 0 |
+| −1 V | −0.167 |
+| −3 V | −0.5 |
+| −6 V | −1.0 |
+
+What if the model asks for `8 V`? The battery doesn’t grow two more volts
+just because we asked nicely. **Clamp** the effort: keep it between `-1.0`
+and `+1.0` even when the math asks for more.
 
 ```python
-self.drive.arcadeDrive(apply_ks(fwd), -self.rotation, False)
+MAX_VOLTAGE = 6.0
+voltage = feedforward.calculate(target_velocity)
+effort = voltage / MAX_VOLTAGE
+effort = max(-1.0, min(1.0, effort))
+# For straight driving, give both wheels the same request.
+left_motor.set(effort)
+right_motor.set(effort)
 ```
 
-At `0.15 m`, the bumper asks for `−0.25` with the stick centered.
-`apply_ks()` turns that into `−0.625` before the arcade mix. If your XRP
-scoots farther back than you expected, you just found the difference
-between the number the bumper calculated and the effort that reached the
-wheels. Once the reading is back inside the tolerance band, the bumper
-returns zero, and `apply_ks(0.0)` stays zero.
+**So why does WPILib say the battery is 12 V?** The XRP’s hardware software
+layer (the HAL) can’t read the actual pack voltage. When we ask
+`RobotController.getBatteryVoltage()`, we get a default of **12 V**, even
+though the pack is **nominally 6 V**. In versions that expose the generic
+`setVoltage()` method on the XRP, it would divide a `6 V` request by `12`,
+sending `0.5` effort. On our pack that’s roughly `3 V`. That’s why we divide
+by `6` ourselves and call `set(effort)`. It’s an estimate; as the batteries
+run down, half effort may give you less than `3 V`.
 
-MagicBot clears the joystick request at the end of every loop. `execute()`
-still runs on enabled loops, so an obstacle can make the robot back up
-without a new request from the joystick. When the robot is disabled,
-`execute()` stops running and `on_disable()` stops the motors directly.
+On the full-size robot, a compatible motor controller can take
+`motor.setVoltage(voltage)` in place of `motor.set(effort)`. The model still
+answers the same question: **How many volts do we think it’ll take?**
 
-## Try the cardboard test
+### 3. Try it on the robot, then give `kV` a turn
 
-Run your version or compare with the [finished answer](answers/). To run the
-answer from `Lesson07M/`:
+**In the Commands version**, the drivetrain used the model and wrote
+to the motors inside `arcadeDrive()`. **Here**, `arcadeDrive()` still only
+stores the request. Put the model in `setup()` and use it in `execute()`
+in [the Stage 2 drivetrain](stage2/components/drivetrain.py). `setup()`
+runs once after MagicBot has handed the component its hardware.
+
+If you’re building this from Stage 1, put the starter’s two joystick
+deadband calls back in `teleopPeriodic()`. We want one model predicting
+voltage at the wheels, not a boost at the stick *and* a boost at the wheels.
+
+Import `SimpleMotorFeedforwardMeters` in `components/drivetrain.py`, put the
+three gains near the top of that file, and add this in the component’s
+`setup()`:
+
+```python
+self.feedforward = SimpleMotorFeedforwardMeters(DRIVE_kS, DRIVE_kV, DRIVE_kA)
+```
+
+Use the reference’s `_wheelEffort()` method to take a wheel target, run
+`self.feedforward.calculate()`, and return the clamped XRP motor effort.
+
+In the component’s `execute()`, keep the obstacle check first. Then
+`DifferentialDrive.arcadeDriveIK()` works out how much to ask of each
+wheel for your forward and turn inputs. Multiply each wheel’s fraction
+by `MAX_SPEED_MPS` (`0.20 m/s` in the reference) to get its target:
+
+```python
+wheelFractions = DifferentialDrive.arcadeDriveIK(fwd, -self.rotation, False)
+leftTarget = wheelFractions.left * MAX_SPEED_MPS
+rightTarget = wheelFractions.right * MAX_SPEED_MPS
+self.leftMotor.set(self._wheelEffort(leftTarget))
+self.rightMotor.set(self._wheelEffort(rightTarget))
+self.drive.feedWatchdog()
+```
+
+If your turning wheel targets were both the same, how would the robot ever
+turn? The minus sign keeps the steering direction the same as in Stage 1.
+`_wheelEffort()` asks the model about **one wheel** and does the
+volts-to-effort conversion above. The last line tells the existing
+`DifferentialDrive` watchdog that we’ve updated both motors this loop.
+
+**In the Commands version**, the drive command could stop the motors when
+interrupted. **Here**, MagicBot clears the stored requests after each
+loop, so an enabled loop with no request sends zero. When the robot is
+disabled, `execute()` doesn’t run at all: the component’s `on_disable()`
+stops the motors directly.
+
+Run the finished project from `Lesson07M/`:
 
 ```bash
-cd answers
+cd stage2
 python -m robotpy sim --xrp
 ```
 
-Look at `distance` on the dashboard as you try these:
+1. **Try just the shove.** In `components/drivetrain.py`, set `DRIVE_kV = 0.0`.
+   Try several nonzero targets in each direction. They get the same voltage
+   magnitude, so more stick doesn’t ask for more voltage yet. If the wheels
+   won’t move, raise `DRIVE_kS` a little at a time. Write down the lowest
+   voltage that gets them turning. If you measured the starting effort
+   instead, multiply it by `6 V`: `0.40` effort gives `2.4 V`.
+2. **Add a cruising term.** Try `DRIVE_kV = 2.0`, then try a larger value.
+   Does a bigger speed request now give a bigger voltage? What does changing
+   `kV` do for the *same* speed request? These are experiment values; the
+   finished project includes an example set you can compare against.
+3. **See how close your guess was.** In the dashboard, compare
+   `drive/left-setpoint` with `drive/left-measured`, then try the right side.
+   A *setpoint* is the speed we asked for. The measured value is what the
+   wheel really did. Can you get close at two different speeds with the
+   same pair of gains?
 
-| Try this | What do you expect? |
-|---|---|
-| Drive straight toward the cardboard from beyond `0.40 m`. | The bumper starts cutting the forward request as you get closer. |
-| Ask for forward at `0.23 m`. | The reading is in the tolerance band. The forward request goes to zero. |
-| Leave the joystick centered and move the cardboard to about `0.15 m`. | The XRP can back away on its own. Hold the cardboard still and see where it settles. |
+Here’s the math WPILib is doing with acceleration turned off:
 
-No XRP handy? Run `python -m robotpy sim`. It’s expected that MagicBot
-doesn’t load an autonomous mode for this exercise. Use analog input 2 in
-the simulator to change the rangefinder reading: `0.375 V` represents
-`0.30 m`, and `0.1875 V` represents `0.15 m`. Check the motor outputs as
-the distance changes. The actual robot shows you how far it coasts and
-what static friction feels like.
+```text
+voltage = kS × sign(target velocity) + kV × target velocity
+```
 
-Here the sensor tells us how far away the wall is. In
-[Lesson 08](../Lesson08C/), the sensors will tell us how fast the **wheels**
-are turning. We’ll use Lesson 06’s prediction to get close, then use
-feedback to fix the part we guessed wrong.
+`sign()` gives `+1` for forward, `−1` for reverse, and `0` for a zero
+target. With `kS = 2.4` and `kV = 2.0`, can you work out why `0.10 m/s`
+gets `2.6 V` but `0.20 m/s` gets `2.8 V`?
 
----
-
-## PID with numbers
-
-Take another look at the graphs above. Imagine a robot trying to hold
-`0.20 m` from the wall with just P, using a made-up gain of `3`. Here’s
-what the numbers could look like before any tolerance or static-friction
-boost. This example isolates the PID math, so it skips the bumper’s
-warning zone and joystick check.
-
-| Rangefinder reading | Error (`goal − reading`) | P output (`3 × error`) | After we flip the sign |
-|---:|---:|---:|---|
-| `0.50 m` | `−0.30 m` | `−0.90` | `+0.90`: a big push forward |
-| `0.30 m` | `−0.10 m` | `−0.30` | `+0.30`: a smaller push forward |
-| `0.10 m` | `+0.10 m` | `+0.30` | `−0.30`: oops, back up |
-| `0.25 m` | `−0.05 m` | `−0.15` | `+0.15`: try going forward again |
-
-What would D see? Say the reading drops from `0.30 m` to `0.28 m` in
-`0.02 s`. The error goes from `−0.10 m` to `−0.08 m`, a change of `+0.02 m`
-at a rate of `+1 m/s`. With a made-up `kD = 0.05`, D adds `+0.05` to the
-raw output. P says `−0.24`, so P and D together say `−0.19`. After the sign
-flip, we ask for `+0.19` effort instead of `+0.24`. That’s how D can ease
-off when the wall is getting closer quickly.
-
-I is more like a frustration timer. Say the robot gets stuck at `0.23 m`
-for half a second with a tighter tolerance than we used in the lesson.
-The error holds at `−0.03 m`. In half a second the accumulated error
-changes by `−0.03 × 0.5 = −0.015 m·s`. With a made-up `kI = 2`, that would
-add `−0.03` to the raw output, or `+0.03` more effort after the flip.
-It can build until the motor moves, but it can also keep pushing after
-the robot has moved far enough. That’s why our example keeps I off and uses
-the small push from Lesson 06M when static friction gets in the way.
+Ever ask for straight ahead and still end up a little sideways? Two wheels can
+get the same voltage and turn at different speeds. One gearbox might drag
+more than the other. Our model makes a guess and leaves it there, even when
+the dashboard shows the guess was off. In [Lesson 08](../Lesson08C/) we’ll
+give the robot a way to notice a mistake and do something about it.

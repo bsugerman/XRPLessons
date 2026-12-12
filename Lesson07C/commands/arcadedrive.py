@@ -5,11 +5,12 @@
 #
 
 import typing
-
+import wpimath
 import commands2
 
 from subsystems.drivetrain import Drivetrain
 
+DEADBAND = 0.1
 
 class ArcadeDrive(commands2.Command):
     def __init__(
@@ -34,4 +35,9 @@ class ArcadeDrive(commands2.Command):
         self.addRequirements(self.drive)
 
     def execute(self) -> None:
-        self.drive.arcadeDrive(self.forward(), self.rotation())
+        # TODO: Lesson 07 -- replace these two deadband calls with the
+        # feedforward helper you add in this file. The finished version is in
+        # stage1/commands/arcadedrive.py.
+        fwd = wpimath.applyDeadband(self.forward(), DEADBAND)
+        rot = wpimath.applyDeadband(self.rotation(), DEADBAND)
+        self.drive.arcadeDrive(fwd, rot)

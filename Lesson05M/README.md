@@ -101,7 +101,7 @@ There are three details to watch on the robot:
   version’s trick of pulsing the motors for very small requests. Watch how
   neatly your own XRP moves near the goal; your robot may need different
   numbers. We’ll take a closer look at getting the wheels moving in
-  [Lesson 06](../Lesson06C/).
+  [Lesson 07](../Lesson07C/).
 - **Close enough:** Within `3°`, the state stops asking for a turn. It
   waits until the gyro also says the robot is turning slowly enough
   (`50°/s` or less) before calling `done()`. If the turn doesn’t settle in

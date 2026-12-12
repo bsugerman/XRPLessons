@@ -94,7 +94,7 @@ class Drivetrain:
 
         fwd = self.forward
 
-        # TODO: Replace this abrupt stop with the PID bumper from the lesson.
+        # The simple bumper blocks forward effort near an obstacle.
         if fwd > 0.0 and self.getDistanceToObstacle() < MIN_DIST:
             fwd = 0.0
 

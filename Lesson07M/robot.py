@@ -83,7 +83,7 @@ class MyRobot(magicbot.MagicRobot):
     def teleopPeriodic(self) -> None:
         """Read the controller and store requests for the components."""
 
-        # The deadband belongs to the joystick. The drivetrain checks the wall.
+        # Stage 1 replaces these two deadbands with a single joystick helper.
         forward = wpimath.applyDeadband(-self.joystick.getRawAxis(1), DEADBAND)
         rotation = wpimath.applyDeadband(self.joystick.getRawAxis(0), DEADBAND)
 

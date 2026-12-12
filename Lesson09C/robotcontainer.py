@@ -9,7 +9,6 @@ import xrp
 
 from commands.arcadedrive import ArcadeDrive
 from commands.drivedistance import DriveDistance
-from subsystems.arm import Arm
 from subsystems.drivetrain import Drivetrain
 
 
@@ -17,11 +16,9 @@ class RobotContainer:
     def __init__(self) -> None:
         self.status = xrp.XRPOnBoardIO()
         self.drivetrain = Drivetrain()
-        self.arm = Arm()
-        self.arm.setAngle(90)
 
         # Assumes a gamepad plugged into channel 0.
-        self.joystick = wpilib.XboxController(0)
+        self.joystick = wpilib.Joystick(0)
 
         drive = ArcadeDrive(
             self.drivetrain,
@@ -30,9 +27,6 @@ class RobotContainer:
             square=True,
         )
         self.drivetrain.setDefaultCommand(drive)
-        # TODO: During enabled teleop, wait for retreat, then wait for
-        # the bumper to settle, then schedule one wag. Bind Xbox A to
-        # the same wag command. See README.md.
 
     def updateStatusLed(self) -> None:
         self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
