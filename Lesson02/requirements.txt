@@ -4,3 +4,4 @@ robotpy-halsim-gui
 robotpy-xrp
 wpilib
 
+requests

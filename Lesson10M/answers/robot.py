@@ -30,9 +30,38 @@ from components.arm import Arm
 from components.drivetrain import Drivetrain
 from components.tail_wag import TailWag
 
-# If your XRP isn't at the default address, set that here
-os.environ["HALSIMXRP_HOST"] = "192.168.42.1"
+NO_ROBOT = os.getenv("XRP3_NO_ROBOT", "0") != "0"
+
+
+def find_xrp_ip_address(attempts=3):
+    if NO_ROBOT:
+        return ""
+
+    import requests
+
+    for attempt in range(attempts):
+        for ip in [
+            "192.168.42.1",
+            "192.168.42.22",
+            "192.168.42.23",
+            "192.168.42.24",
+            "192.168.42.25",
+            "192.168.42.25",
+        ]:
+            try:
+                r = requests.get(f'http://{ip}:5000', timeout=3)
+                r.raise_for_status()  # Raises a HTTPError if the status is 4xx, 5xxx
+                print(f'Robot connected at {ip}')
+                return ip
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+                print(f"Robot not available to connect at {ip}: {e}")
+
+    raise Exception("Cannot find an XRP robot at any IP addresses tried. Are we connected to the right WiFi network?")
+
+
+# If your XRP isn't at the default port, set that here
 os.environ["HALSIMXRP_PORT"] = "3540"
+os.environ["HALSIMXRP_HOST"] = find_xrp_ip_address()
 
 
 class MyRobot(magicbot.MagicRobot):

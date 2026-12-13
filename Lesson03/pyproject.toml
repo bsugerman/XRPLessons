@@ -29,5 +29,6 @@ robotpy_extras = [
 # Other pip packages to install
 # magicbot lives in robotpy-wpilib-utilities
 requires = [
+    "requests",
     "robotpy-wpilib-utilities",
 ]
