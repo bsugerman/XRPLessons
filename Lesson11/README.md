@@ -3,6 +3,8 @@
 I bought my breakout board from https://www.amazon.com/dp/B0H36Q6VQ7. It
 was built by NullLab, who link users to https://github.com/nulllaborg/esp32s3-cam
 
+These are different than the exact models discussed in Team 714's videos (https://www.youtube.com/watch?v=RItXN6ept6Q and https://www.youtube.com/watch?v=YXhtoQTlq6U&t). But the setup was relatively straightforward so I documented it all below. I also designed my own holder for this board, which requires a number of 3-mm screws and 3-mm heat-set threaded inserts. The print is included in this repo as xrp_camera_mount.stl, and the inserts are [this type](https://www.amazon.com/ruthex-M3-Threaded-Inserts-RX-M3x5-7/dp/B08BCRZZS3). 
+
 ## How I set it up.
 
 ### Step 1: Attach the board to your home wifi so you can verify it works
