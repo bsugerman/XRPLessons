@@ -58,6 +58,10 @@ that system.
 * Lesson 10 ([Commands](Lesson10C/) · [MagicBot](Lesson10M/))
    - Use the virtual bumper to trigger a one-shot servo tail wag after the robot backs away and settles.
 
+## Vision
+
+* Lesson 11
+   - Adding an ESP32S3 camera to the robot
 ---
 
 # The complete "FRC Python from Absolute Zero" playlist from Dr. Panov:

@@ -268,3 +268,24 @@ of the default value of 192.168.42.1 that we were using before. Just edit the
 list of IP addresses in the robot.py file you want to run and add the
 address of your XRP. Then run `python -m robotpy sim --xrp` and
 everything should work. 
+
+# Power
+
+You might notice that on my robot, the camera board is not connected to an
+external battery via USB like they are on Team 714's. My robot is also a lot
+smaller than the standard size. That's because I found a mini-chassis that
+holds 2S Li-Ion battery packs. I had to do some
+soldering, to attach pin-outs to the 5V and Ground pins on the ESP32 board,
+and also solder a barrel jack to a T- (or Deans) connector to attach
+to the battery. Then I just ran a black and white wire from the ESP32 board
+to the 5V and Ground pins on one of the unused servo ports on the Raspberry
+Pi board.  I did
+all that because I wanted one power source for everything.
+
+I've hacked the original-sized chassis to hold a wide variety of
+batteries, including these same cells. This new battery setup should
+also allow the use of a 7.4V LiPo battery pack, or a conventional
+holder of two 3.7-V Li-Ion cells.  I'm still working on a variety of
+battery adapters and holding clips for all these options on the
+full-sized chassis. Then I will post the chassis and adapters here and
+probably on printables.
