@@ -62,6 +62,12 @@ that system.
 
 * Lesson 11
    - Adding an ESP32S3 camera to the robot
+* Lesson 12
+   - Three instructional videos on using the camera
+   - Detect and drive toward objects
+   - Hit objects autonomously
+   - Create your own autonomous commands.
+   
 ---
 
 # The complete "FRC Python from Absolute Zero" playlist from Dr. Panov:
