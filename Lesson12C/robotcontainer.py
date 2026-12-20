@@ -5,29 +5,26 @@
 #
 
 import typing
+from pathlib import Path
 import cv2
 import pupil_apriltags as apriltags
 
 import wpilib
 from wpimath.geometry import Translation2d, Pose2d, Rotation2d
 
-import commands2
 from commands2.button import CommandXboxController
 from commands2 import InstantCommand, WaitCommand
 
 from commands.arcadedrive import ArcadeDrive
 from commands.drivedistance import DriveDistance
-from commands.rotateangle import RotateAngle
 
 from subsystems.drivetrain import Drivetrain
 from subsystems.cvcamera import CVCamera
-from subsystems.arm import Arm
 from subsystems.stopwatch import Stopwatch
 
 from commands.drivetrajectory import DriveTrajectory
 from commands.followobject import FollowObject, StopWhen
 from commands.findobject import FindObject
-from commands.aimtodirection import AimToDirection
 from commands.gotopoint import GoToPoint
 from commands.followline import FollowLine
 
@@ -44,11 +41,13 @@ class RobotContainer:
     def __init__(self, nocamera=False):
         # The robot's subsystems are defined here
         self.drivetrain = Drivetrain()
-        self.arm = Arm()
         self.stopwatch = Stopwatch("race-time")
 
         ## 1. detector for faces?
-        face_detector_model = cv2.CascadeClassifier('resources/haarcascade_frontalface_default.xml')
+        model_path = Path(__file__).with_name("resources") / "face_detection_yunet_2023mar.onnx"
+        face_detector_model = cv2.FaceDetectorYN.create(
+            str(model_path), "", (320, 320), score_threshold=0.8
+        )
         def face_detector(frame, tracker, previous_bbox):
            return detection.detect_biggest_face(face_detector_model, frame, previous_bbox, tracker)
 
@@ -70,7 +69,7 @@ class RobotContainer:
         #def gamepiece_detector(frame, tracker, previous_bbox, classes=["sports ball", "cell phone",]):
         #    return detection.detect_yolo_object(gamepiece_detector_model, frame, valid_classes=classes, tracker=tracker)
 
-        #### Personalizie this! ###
+        #### Personalizie this for your camera! ###
         #
         # self.camera = CVCamera(Width, Height, FPS)
         #  Width and Height are in degrees, FPS is frames per second. 
@@ -87,12 +86,16 @@ class RobotContainer:
         #  Horizontal FOV: 59.81 deg
         #  Vertical FOV:   46.66 deg
 
-        self.camera = CVCamera(59.81, 46.66, 10, detector=tennis_ball_detector)
+        self.camera = CVCamera(59.81, 46.66, 10, detector=face_detector)
         if nocamera:
             #self.camera.start(0)  # camera of your laptop
             print("not starting camera at all")
         else:
-            self.camera.start("http://192.168.42.21:81/stream")  # default XRP camera URL
+            self.camera.start(
+                "http://192.168.42.21:81/stream",
+                cv2.CAP_FFMPEG,
+                [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 3000, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 3000],
+            )
 
         # Assume that joystick "controller" is plugged into channel 0
         self.controller = CommandXboxController(0)
@@ -110,65 +113,12 @@ class RobotContainer:
         )
         self.controller.b().whileTrue(follow_object)
 
-        #### ----- all of this is the same as Lesson 04C ----- ####
-        # 1. Here is a command to drive forward 10 inches with speed 0.9
-        forward30inches = GoToPoint(x=30, y=0, drivetrain=self.drivetrain)
-        # let's bind this command to button "y" on the joystick
-        self.controller.y().onTrue(forward30inches)
-
-        # and here is a command to drive back 30 inches
-        back30inches = GoToPoint(x=-30, y=0, drivetrain=self.drivetrain)
-        self.controller.a().onTrue(back30inches)
-
-        # 3. Instant commands (commands that just do one thing
-        # instantly) normally, simple one-shot commands that don't
-        # need to be written as separate modules in commands/
-        # directory
-
-        # "lambda" really means "do this later when that command needs to run"
-        arm_up = commands2.InstantCommand(lambda: self.arm.setAngle(90))
-        self.controller.x().onTrue(arm_up)  # - bind it to button "x" pressed
-
-        # a command for "arm down" can bind to button x "unpressed" ???
-        arm_down = commands2.InstantCommand(lambda: self.arm.setAngle(0))
-        # yes! we can bind it to "button unpressed" event, if we use "onFalse()"
-        self.controller.x().onFalse(arm_down)
-
-
-
-        # 4. A command to turn right 45 degrees *but* we can add a 5
-        # second timeout to it
-        right45degrees = AimToDirection(degrees=-45, drivetrain=self.drivetrain)
-        self.controller.rightBumper().onTrue(right45degrees)
-
-        # exercise 4: can you make a command to turn the robot left by 45 degrees and with 3 second timeout?
-        left45degrees = AimToDirection(degrees= 45, drivetrain=self.drivetrain)
-        self.controller.leftBumper().onTrue(left45degrees)
-
-
-        # 5. Connecting commands together: making a half square
-        forward8inches1 = DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain)
-        right90degrees1 = RotateAngle(speed=0.5, degrees=90, drivetrain=self.drivetrain)
-        forward8inches2 = DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain)
-        right90degrees2 = RotateAngle(speed=0.5, degrees=90, drivetrain=self.drivetrain)
-        half_square = forward8inches1.andThen(right90degrees1).andThen(forward8inches2).andThen(right90degrees2)
-        self.controller.povDown().onTrue(half_square)
-
-
-        # 6. A little helper instant command to reset the robot coordinates in SmartDashboard
-        reset_coordinates = commands2.InstantCommand(lambda: self.drivetrain.resetOdometry())
-        self.controller.povUp().onTrue(reset_coordinates)
-
-        # 7. Finally, a command to take input from joystick *later* ("lambda" = later)
-        # and drive using that input as control speed signal
+        # Manual driving resumes when the vision command releases the drivetrain.
         drive = ArcadeDrive(
             self.drivetrain,
             lambda: -self.controller.getRawAxis(1),  # minus sign, because Xbox stick pushed forward is negative axis value
             lambda: -self.controller.getRawAxis(0),
         )
-        # This command will be running *by default* on drivetrain
-        # ("by default" means it will stop running when some other command is asked
-        # to use drivetrain, and will restart running after that other command is done)
         self.drivetrain.setDefaultCommand(drive)
 
     def getAutonomousCommand(self):

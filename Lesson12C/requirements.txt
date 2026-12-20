@@ -1,4 +1,4 @@
-opencv-python
+opencv-python>=5.0
 requests
 robotpy
 robotpy-commands-v2

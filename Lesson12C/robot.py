@@ -27,9 +27,11 @@ import wpilib
 import commands2
 
 from robotcontainer import RobotContainer
+from helpers.preview import CameraPreview
 
 NO_ROBOT = os.getenv("XRP3_NO_ROBOT", "0") != "0"
 NO_CAMERA = os.getenv("XRP3_NO_CAMERA", "0") != "0"
+NO_PREVIEW = os.getenv("XRP3_NO_PREVIEW", "0") != "0"
 
 def find_xrp_ip_address(attempts=3):
     if NO_ROBOT:
@@ -68,6 +70,7 @@ class MyRobot(commands2.TimedCommandRobot):
     """
 
     autonomousCommand: typing.Optional[commands2.Command] = None
+    preview: typing.Optional[CameraPreview] = None
 
     def robotInit(self) -> None:
         """
@@ -75,9 +78,26 @@ class MyRobot(commands2.TimedCommandRobot):
         initialization code.
         """
 
+        if self.isSimulation():
+            # A missing controller can generate warnings every scheduler loop.
+            wpilib.DriverStation.silenceJoystickConnectionWarning(True)
+
         # Instantiate our RobotContainer.  This will perform all our button bindings, and put our
         # autonomous chooser on the dashboard.
         self.container = RobotContainer(NO_CAMERA)
+        if not NO_CAMERA and not NO_PREVIEW:
+            try:
+                self.preview = CameraPreview()
+                self.container.camera.on_preview_frame = self.preview.submit
+            except OSError as error:
+                print(f"Could not launch the camera preview: {error}")
+
+    def startCompetition(self) -> None:
+        try:
+            super().startCompetition()
+        finally:
+            if self.preview is not None:
+                self.preview.close()
 
     def disabledInit(self) -> None:
         """This function is called once each time the robot enters Disabled mode."""

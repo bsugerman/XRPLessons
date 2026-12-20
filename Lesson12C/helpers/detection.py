@@ -182,20 +182,27 @@ def detect_or_track(frame, tracker: typing.Union[TrackerState, None], detector):
 
 def _detect_biggest_face(face_detector, frame, draw_boxes=False, previous_xywh=None):
     """
-    Use HAAR cascade detector to detect faces (picks the widest one, if many found)
-    :param frame: a video frame, color or grayscale
-    :param face_detector: cascade face detector
+    Use YuNet to find the widest face, or the face nearest the previous box.
+    :param frame: a BGR color video frame
+    :param face_detector: OpenCV FaceDetectorYN
     :return: (x, y, w, h) bounding box or (None, None, None, None)
     """
-    gray_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    faces = face_detector.detectMultiScale(gray_frame, scaleFactor=1.1, minNeighbors=9)
+    height, width = frame.shape[:2]
+    face_detector.setInputSize((width, height))
+    _, detections = face_detector.detect(frame)
+    if detections is None:
+        return None, None, None, None
+
+    # YuNet also returns facial landmarks and a score. The tracker needs
+    # only the first four values, rounded to whole pixels.
+    faces = np.rint(detections[:, :4]).astype(int).tolist()
     if previous_xywh is not None and previous_xywh[0] is None: previous_xywh = None
 
     biggest_w = 0  # this will be the width of the biggest face
     nearest_distance = None
     biggest_face = None
     nearest_face = None
-    for index, (x, y, w, h) in enumerate(faces):
+    for x, y, w, h in faces:
         if w > biggest_w:
             biggest_w = w
             biggest_face = x, y, w, h

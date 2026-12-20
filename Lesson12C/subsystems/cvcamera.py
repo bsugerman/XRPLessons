@@ -1,15 +1,14 @@
+from threading import Lock, Thread
+
 import cv2
 import commands2
 
 from helpers import detection
 
 from wpilib import Timer
-from threading import Lock, Thread
 
 
 class CVCamera(commands2.Subsystem):
-    instance_count = 0
-
     def __init__(
             self,
             horizontal_fov_degrees=70,
@@ -27,6 +26,7 @@ class CVCamera(commands2.Subsystem):
 
         self.tracker = detection.TrackerState(detection.create_vit_tracker(), display_confidence=True)
         self.detector = detector
+        self.on_preview_frame = None
 
         self.last_detected_time = 0
         self.last_detected_index = 0
@@ -44,20 +44,6 @@ class CVCamera(commands2.Subsystem):
         self.horizontal_fov_degrees = horizontal_fov_degrees
         self.vertical_fov_degrees = vertical_fov_degrees
 
-        CVCamera.instance_count += 1
-        self.window_name = f"robot camera {CVCamera.instance_count}"
-        cv2.namedWindow(self.window_name)
-
-        if self.detector is None:
-            def mouse_callback(event, x, y, flags, param):
-                if event == cv2.EVENT_LBUTTONDOWN or event == cv2.EVENT_RBUTTONDOWN:
-                    roi = self._get_roi()
-                    if roi is not None:
-                        self.tracker.init(self.last_detected_frame, roi)
-
-            self._mouse_callback = mouse_callback
-            cv2.setMouseCallback(self.window_name, self._mouse_callback)
-
         self._lock = Lock()
         self._camera = None
         self._background_worker = None
@@ -69,6 +55,7 @@ class CVCamera(commands2.Subsystem):
         self._camera = cv2.VideoCapture(*args, **kwargs)
         if not self._camera.isOpened():
             print(f"ERROR: failed to open a video capture with args={args}, kwargs={kwargs}")
+            self._camera.release()
             self._camera = None
             return
 
@@ -96,8 +83,8 @@ class CVCamera(commands2.Subsystem):
         self.last_detected_frame, self.last_detected_index, self.last_detected_time = frame, index, t
         self.set_last_detected_coordinates_degrees()
 
-        cv2.imshow(self.window_name, self.last_detected_frame)
-        cv2.waitKey(1)
+        if self.on_preview_frame is not None:
+            self.on_preview_frame(self.last_detected_frame)
 
     def detect(self, frame):
         if self.detector is not None:
@@ -136,34 +123,20 @@ class CVCamera(commands2.Subsystem):
                     self.last_detected_frame, (int(x), int(y)), (int(x + w), int(y + h)), (0, 255, 0), thickness=2
                 )
 
-    def _get_roi(self):
-        if self.last_detected_frame is None:
-            return None
-        inverted = cv2.cvtColor(self.last_detected_frame, cv2.COLOR_BGR2RGB)
-        cv2.putText(
-                inverted,
-                "select region, then press Enter",
-                (5, 25),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                1.0,
-                (0, 255, 0),
-                thickness=2,
-            )
-        roi = cv2.selectROI(self.window_name, inverted, showCrosshair=False)
-        cv2.setMouseCallback(self.window_name, self._mouse_callback)
-        return roi
-
-
     def _background_work(self):
-        while self._camera is not None:
-            self._next_frame()
+        while self._next_frame():
+            pass
+        print("Camera stream ended or stopped delivering frames.")
+        self._camera.release()
+        self._camera = None
 
     def _next_frame(self):
         # this might need to be done on another thread, but...
         # (catch up by discarding the old frames sitting in the queue)
         t = Timer.getFPGATimestamp()
         while True:
-            self._camera.grab()
+            if not self._camera.grab():
+                return False
             after = Timer.getFPGATimestamp()
             if after - t > 0.010:
                 break  # if this took us more than 10ms to get next frame, it was fresh
@@ -173,3 +146,4 @@ class CVCamera(commands2.Subsystem):
             with self._lock:
                 self.frame = frame
                 self.frame_index += 1
+        return success
