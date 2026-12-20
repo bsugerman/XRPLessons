@@ -75,8 +75,19 @@ class RobotContainer:
         # self.camera = CVCamera(Width, Height, FPS)
         #  Width and Height are in degrees, FPS is frames per second. 
         # Dr. Gene Panov is using a different camera than I did.
-        # The NullLab ESP32-S3 Cam Dev Kit with OV3660 camera 
-        self.camera = CVCamera(150, 120, 10, detector=tennis_ball_detector)
+        #
+        # The NullLab ESP32-S3 Cam Dev Kit with OV3660 camera that I bought
+        # has (from OpenCV and ChArUco calibration):
+        #  Camera matrix:
+        #   [[704.54797376   0.         390.96341743]
+        #   [  0.         704.44027258 292.26461797]
+        #   [  0.           0.           1.        ]]
+        #  Distortion [k1, k2, p1, p2, k3]:
+        #   [-0.14400603  0.5187061  -0.00155325  0.002074   -0.61130379]
+        #  Horizontal FOV: 59.81 deg
+        #  Vertical FOV:   46.66 deg
+
+        self.camera = CVCamera(59.81, 46.66, 10, detector=tennis_ball_detector)
         if nocamera:
             #self.camera.start(0)  # camera of your laptop
             print("not starting camera at all")

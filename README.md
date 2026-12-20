@@ -22,8 +22,27 @@ that system.
 
 ## Next Step: Build the robot
 
-* Follow this video to build it: https://www.youtube.com/watch?v=D6m1FcjIfis. **Note** There are 3 tiny screws in the kit--two of them are to attach the wheels to the motors, and you will need these even though the guy in the video says you won't. 
-* Follow this video to test it using WPI's XRP website: https://www.youtube.com/watch?v=idhONRByaBM. **Note** We are going to use WPILib moving forward, so you are only going to use this website to perform all the initial tests. 
+* Follow this video to build it:
+  https://www.youtube.com/watch?v=D6m1FcjIfis. **Note** There are 3
+  tiny screws in the kit--two of them are to attach the wheels to the
+  motors, and you will need these even though the guy in the video
+  says you won't.
+
+* Follow this video to test it using WPI's XRP website:
+  https://www.youtube.com/watch?v=idhONRByaBM. **Note** We are going
+  to use WPILib moving forward, so you are only going to use this
+  website to perform all the initial tests.
+
+* You are going to need a joystick. The best ones to use are an XBox,
+PS4, or PS5 controller. The FIRST software has libraries defined for
+each of those, called `XboxController`, `PS4Controller`, and
+`PS5Controller`.  I bought a Logitech F310, which can work with
+`XboxController` as long as you flip the little switch in the back to
+"D" and press the "mode" button on the front so the green LED light
+turns off. All the lessons below assume you have an Xbox
+Controller. If you are using the PS4 or PS5 controller, just find
+"XboxController" in the `robot.py` or `robotcontainer.py` file and
+change it.
 
 ## First Lessons: Software and Frameworks
 

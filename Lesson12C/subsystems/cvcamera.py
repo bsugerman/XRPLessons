@@ -10,7 +10,12 @@ from threading import Lock, Thread
 class CVCamera(commands2.Subsystem):
     instance_count = 0
 
-    def __init__(self, horizontal_fov_degrees=70, vertical_fov_degrees=50, max_fps=10, detector=None):
+    def __init__(
+            self,
+            horizontal_fov_degrees=70,
+            vertical_fov_degrees=50,
+            max_fps=10,
+            detector=None):
         """
 
         :param horizontal_fov_degrees: horizontal field of view for the camera (for example, 70 degrees)

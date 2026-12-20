@@ -442,7 +442,7 @@ def to_normalized_x_y_size(frame, x, y, w, h, draw_box=False):
     :param h: height of the detected object box (in pixels)
     :param draw_box: annotate the frame with the bounding box
     :return: (X, Y, Size), with X and Y remapped to [-50; +50] space (X, Y = center of the box), Size between 0 and 100
-    """
+<    """
     if x is None:
         return None, None, None
     frame_width, frame_height = frame.shape[1], frame.shape[0]
