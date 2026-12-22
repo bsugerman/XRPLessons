@@ -81,7 +81,7 @@ change it.
 
 * Lesson 11
    - Adding an ESP32S3 camera to the robot
-* Lesson 12
+* Lesson 12 ([Commands](Lesson12C/) · [MagicBot](Lesson12M/))
    - Three instructional videos on using the camera
    - Detect and drive toward objects
    - Hit objects autonomously

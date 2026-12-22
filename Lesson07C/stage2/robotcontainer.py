@@ -6,8 +6,8 @@
 
 import wpilib
 import xrp
+from commands2.button import CommandXboxController
 
-from commands2.button import JoystickButton
 from commands.arcadedrive import ArcadeDrive
 from commands.movearm import MoveArm
 
@@ -30,7 +30,7 @@ class RobotContainer:
         self.arm = Arm()
 
         # Assumes a gamepad plugged into channel 0
-        self.controller = wpilib.Joystick(0)
+        self.controller = CommandXboxController(0)
 
         self.configureButtonBindings()
 
@@ -54,7 +54,7 @@ class RobotContainer:
         # that other command is done)
         self.drivetrain.setDefaultCommand(drive)
 
-        arm_button = JoystickButton(self.controller, 1)   # button 1 = "A"
+        arm_button = self.controller.a()
         arm_button.onTrue(MoveArm(self.arm, 90))        # pressed  -> up
         arm_button.onFalse(MoveArm(self.arm, 0))        # released -> down
 

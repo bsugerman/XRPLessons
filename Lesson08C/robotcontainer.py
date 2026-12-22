@@ -6,6 +6,7 @@
 
 import wpilib
 import xrp
+from commands2.button import CommandXboxController
 
 from commands.arcadedrive import ArcadeDrive
 from subsystems.arm import Arm
@@ -27,7 +28,7 @@ class RobotContainer:
         self.arm = Arm()
 
         # Assumes a gamepad plugged into channel 0
-        self.controller = wpilib.Joystick(0)
+        self.controller = CommandXboxController(0)
 
         self.configureButtonBindings()
 

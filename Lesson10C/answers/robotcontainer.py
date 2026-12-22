@@ -6,7 +6,7 @@
 
 import wpilib
 import xrp
-from commands2.button import Trigger
+from commands2.button import CommandXboxController, Trigger
 
 from commands.arcadedrive import ArcadeDrive
 from commands.drivedistance import DriveDistance
@@ -23,7 +23,7 @@ class RobotContainer:
         self.arm.setAngle(WAG_CENTER_DEGREES)
 
         # Assumes a gamepad plugged into channel 0.
-        self.controller = wpilib.XboxController(0)
+        self.controller = CommandXboxController(0)
 
         drive = ArcadeDrive(
             self.drivetrain,
@@ -35,7 +35,7 @@ class RobotContainer:
         wag = threeWags(self.arm)
         teleop = Trigger(wpilib.DriverStation.isTeleopEnabled)
         teleop.whileTrue(watchBumper(self.drivetrain, wag))
-        (teleop & Trigger(self.controller.getAButton)).onTrue(wag)
+        (teleop & self.controller.a()).onTrue(wag)
 
     def updateStatusLed(self) -> None:
         self.status.setLed(wpilib.DriverStation.isTeleopEnabled())

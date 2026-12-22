@@ -6,6 +6,7 @@
 
 import wpilib
 import xrp
+from commands2.button import CommandXboxController
 
 from commands.arcadedrive import ArcadeDrive
 from commands.drivedistance import DriveDistance
@@ -21,7 +22,7 @@ class RobotContainer:
         self.arm.setAngle(90)
 
         # Assumes a gamepad plugged into channel 0.
-        self.controller = wpilib.XboxController(0)
+        self.controller = CommandXboxController(0)
 
         drive = ArcadeDrive(
             self.drivetrain,
