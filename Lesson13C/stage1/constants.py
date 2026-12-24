@@ -40,8 +40,11 @@ MAX_SPEED_MPS = 0.30
 
 # The fastest turn happens when one wheel goes forward at MAX_SPEED and the
 # other goes backward at MAX_SPEED. But I want to clamp down
-# on that a little. 
-MAX_ANGULAR_SPEED_RADPS = 2.0 * MAX_SPEED_MPS / TRACK_WIDTH_M
+# on that a little.
+MAX_ANGULAR_SPEED_RADPS = min(
+    np.radians(30), # enter your deg/sec here
+    2.0 * MAX_SPEED_MPS / TRACK_WIDTH_M # theoretical max
+)
 
 # Nominal 6 V XRP pack. The XRP HAL reports a 12 V fallback, so divide by
 # this constant and clamp before calling motor.set().
@@ -120,12 +123,11 @@ DISTORTION_COEFFS = np.array([-0.15654,0.67781,-0.0015238,0.00088922,-1.1866])
 # ------------------------------------------------------------------
 # Motion command constants
 # ------------------------------------------------------------------
-HEADING_KP = 0.01 * 0.0039 * MAX_ANGULAR_SPEED_RADPS / math.radians(1.0)
-HEADING_TOLERANCE_RAD = math.radians(3.0)
-HEADING_RATE_TOLERANCE_RADPS = math.radians(50.0)
+HEADING_KP = 0.0039 * MAX_ANGULAR_SPEED_RADPS / math.radians(1.0)
+HEADING_TOLERANCE_RAD = math.radians(3.0) # when is object centered in camera
+HEADING_RATE_TOLERANCE_RADPS = math.radians(30.0) # any non-inf will do here. 
 # Set only after measuring a reliable in-place turn rate. kS is a voltage.
-MIN_TURN_RATE_RADPS = 0.0
-SEARCH_TURN_RATE_RADPS = 0.60
+SEARCH_TURN_DUTY_CYCLE = 8 # search 8 updates, pause 1
 FOLLOW_APPROACH_SPEED_MPS = 0.15
 FOLLOW_YAW_TOLERANCE_RAD = math.radians(HORIZONTAL_FOV / 3)
 

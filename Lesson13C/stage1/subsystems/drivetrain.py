@@ -32,6 +32,7 @@ to ``execute``, and write zero volts in ``on_disable``.
 """
 
 import math
+import numpy as np
 
 import commands2
 import wpilib
@@ -253,7 +254,11 @@ class Drivetrain(commands2.Subsystem):
             rightMetersPerSecond, -k.MAX_SPEED_MPS, k.MAX_SPEED_MPS
         )
 
-    def drive(self, forwardMetersPerSecond: float, turnRadiansPerSecond: float) -> None:
+    def drive(self,
+              forwardMetersPerSecond: float,
+              turnRadiansPerSecond: float,
+              omega_max: float = k.MAX_ANGULAR_SPEED_RADPS,
+              ) -> None:
         """Request a chassis velocity: forward speed and turn rate."""
 
         # Apply the virtual bumper before splitting the request into left
@@ -261,7 +266,12 @@ class Drivetrain(commands2.Subsystem):
         forwardMetersPerSecond = self._limitForwardSpeed(forwardMetersPerSecond)
 
         wheelSpeeds = self.kinematics.toWheelSpeeds(
-            ChassisSpeeds(forwardMetersPerSecond, 0.0, turnRadiansPerSecond)
+            ChassisSpeeds(forwardMetersPerSecond,
+                          0.0,
+                          np.clip(turnRadiansPerSecond,
+                                  -omega_max, 
+                                  omega_max)
+                          )
         )
 
         # If a forward speed and a turn are added together, one wheel may ask
@@ -270,7 +280,9 @@ class Drivetrain(commands2.Subsystem):
         wheelSpeeds.desaturate(k.MAX_SPEED_MPS)
         self.setWheelSpeeds(wheelSpeeds.left, wheelSpeeds.right)
 
-    def arcadeDrive(self, forward: float, rotation: float, square: bool = False) -> None:
+    def arcadeDrive(self, forward: float,
+                    rotation: float,
+                    square: bool = False) -> None:
         """Teleop entry point: joystick values in [-1, 1].
 
         Positive ``forward`` drives away from the driver. Positive

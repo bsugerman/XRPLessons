@@ -23,14 +23,12 @@ measurement, and repeat.  That will be a lot smoother than the
 
 * In both cases, we will have to test how fast the robot can turn and
 still be able to detect a face, so there will be some hands-on
-  experimentation. Use **VGA (640 × 480)** at the camera for these tests.
+  experimentation. Use **VGA (640 x 480)** at the camera for these tests.
 
   The [Lesson 11 camera sketch](../Lesson11/CameraWebServer/CameraWebServer.ino) defaults to VGA. Upload it to make VGA the setting after every reset.
   To try VGA without uploading, select it in the camera web page's
   resolution control, then close the browser stream before launching
-  Stage 1. The sideways camera's preview is **480 × 640** because
-  Stage 1 rotates the image after correcting lens distortion. Use
-  calibration values measured on a landscape 640 × 480 frame.
+  Stage 1. 
 
 * The actual drive sequence
 
@@ -72,24 +70,6 @@ turn the robot toward your face when you point the robot at yourself,
 like we did for Lesson 12. This means you have to update the code from
 Lesson 12 to use the drivebase from Lesson 10.
 
-### Rotating the camera
-
-In preparation for this task, I flipped my camera on its side so that
-its field of view is 46(H) by 59 (V). Unfortunately, the ESP32S3 board
-doesn't have a built-in way to handle this orientation and return to you
-a "portrait" oriented image. We could implement it in the Arduino code,
-but it is just as easy to handle in our subsystems. `subsystems/cvcamera.py`
-is what interacts with the camera stream, and down at the very bottom
-of that file is the function `_next_frame(self)`. We can use OpenCV's
-built-in command to rotate an image before we save it by adding one line:
-```
-        if success:
-            frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE) # rotate frame
-            with self._lock:
-                self.frame = frame
-                self.frame_index += 1
-        return success
-```
 
 ### Correct units
 
@@ -119,7 +99,7 @@ is a table of everything I changed in merging the two lessons, which
 you'll find in the `stage1/` directory. I also made this an actual PID
 control subsystem.
 
-### Moving Constants
+### Putting Constants in `constants.py`
 
 `commands/aimtodirection.py` has a number of constants hard-coded into
 the code. I tried to move them all into the constants.py file, and
@@ -127,6 +107,23 @@ also renamed some so they made more sense.  Remember to `import
 constants as k` in each .py file when you do this, and change the
 constant names accordingly.
 
+### The "B" button overshoots if we don't slow down the turning rate
+
+When I changed `AimToDirection()` to be a PID controller, the robot
+would wildly overshoot trying to point at my face. No matter how much
+"PID" tuning I did, I could never slow it down enough. I even coded
+the robot to turn at 1 deg/sec and it turned much faster. I finally figured
+out that these motors we are using have to overcome a lot of static friction
+to spin, and once they do spin, they spin pretty fast. Lowering `DRIVE_kS`
+just means the motors whine more before they spin. Lowering `DRIVE_kP` has
+a minimal effect, since as I said, once they spin, their slowest spin speed
+is still pretty fast. The only solution I could find was to stop the motors
+every so often. We know that every `periodic()` function runs about once
+per 20 ms. So I put a counter into the `initialize()` function of
+`AimToDirection`, and then in `execute`, I told it to issue
+`self.drivetrain.stop()` every `k.SEARCH_TURN_DUTY_CYCLE` updates. Bingo!
+Works pretty well. I'm allowing the motors to spin really fast, but
+only for a fraction of a second each time, with a minute pause in between. 
 
 ### Constants and variable changes
 
@@ -139,9 +136,8 @@ Panov's code.
 | `HEADING_KP` | `kP = 0.0039`, normalized turn effort per degree. | **Replaced** with `0.0039 × MAX_ANGULAR_SPEED_RADPS / radians(1)`, about `0.865 (rad/s)/rad`. | The input is now radians and the output is rad/s. This rescales the old gain as a starting point; changing from open-loop effort to closed-loop velocity still calls for retuning. |
 | `HEADING_TOLERANCE_RAD` | `kAngleToleranceDegrees = 3.0`. | **Converted** to `radians(3)`. | Preserves the 3° tolerance while matching the heading PID's units. |
 | `HEADING_RATE_TOLERANCE_RADPS` | `kAngleVelocityToleranceDegreesPerSec = 50`, compared directly against a gyro reading in rad/s. | **Converted** to `radians(50)`. | Makes the check enforce the intended 50°/s settling threshold. |
-| `MIN_TURN_RATE_RADPS` | `kMinTurnSpeed = 0.15`, a floor on normalized turn effort. | **Replaced** with an optional in-place turn-rate floor, set to `0.0 rad/s`. | The old floor doesn't tell us the minimum repeatable closed-loop turn rate. A measured floor only applies outside the heading tolerance and still respects the command's cap. |
 | `FOLLOW_APPROACH_SPEED_MPS` | `FollowObject` passed `fwd_speed=1.0` for timed forward steps. | **Added** a default approach request of `0.15 m/s`. | Gives the moving approach a conservative starting speed. Hold B still requests no forward motion. |
-| `SEARCH_TURN_RATE_RADPS` | `FindObject` passed `+1.0` or `-1.0` for its search turns. | **Added** a `0.60 rad/s` scan rate; the signed search angle sets the direction. | Makes the scan rate explicit and starts below maximum to give the camera a better chance to see a target. |
+| `SEARCH_TURN_DUTY_CYCLE` | `FindObject` passed `+1.0` or `-1.0` for its search turns. | **Added** this integer | When turning to find something, turn for this many `periodic` updates (20 ms each) then pause for one update. |
 | `FOLLOW_YAW_TOLERANCE_RAD` | `FOLLOWOBJECT_ANGLE_TOLERANCE = HORIZONTAL_FOV / 3`, in degrees. | **Converted** to `radians(HORIZONTAL_FOV / 3)`. | Keeps the same gate for starting a forward step, in the units used for heading error. |
 | `POINT_TRANSLATE_KP` | `GoToPointConstants.kPTranslate = 0.067`, normalized forward effort per inch. | **Replaced** with `0.067 × MAX_SPEED_MPS / 0.0254`, about `0.79 (m/s)/m`. | The point command now converts distance error in meters to forward speed in m/s. |
 | `POINT_APPROACH_RADIUS_M` | `GoToPointConstants.kApproachRadius = 2.0` inches. | **Converted** to `0.0508 m`. | Preserves the distance at which the command holds its approach heading to avoid wiggling near the target. |

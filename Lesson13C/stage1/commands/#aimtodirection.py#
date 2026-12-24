@@ -4,71 +4,66 @@
 # the WPILib BSD license file in the root directory of this project.
 #
 
-from __future__ import annotations
-import commands2
-import typing
+from collections.abc import Callable
+import math
 
-from subsystems.drivetrain import Drivetrain
+import commands2
+from wpimath.controller import PIDController
 from wpimath.geometry import Rotation2d
+
 import constants as k
+from subsystems.drivetrain import Drivetrain
+
 
 class AimToDirection(commands2.Command):
+    """Aim at a field heading; positive turn rate is counterclockwise."""
+
     def __init__(
-            self,
-            degrees: float | typing.Callable[[], float],
-            drivetrain: Drivetrain,
-            speed=1.0, # the turn speed
-            fwd_speed=0.0):
+        self,
+        heading: Rotation2d | Callable[[], Rotation2d],
+        drivetrain: Drivetrain,
+        max_turn_rate_radps: float = k.MAX_ANGULAR_SPEED_RADPS,
+        forward_speed_mps: float = 0.0,
+    ) -> None:
         super().__init__()
-        self.targetDegrees = degrees
-        self.speed = min((1.0, abs(speed)))
-        self.fwdSpeed = min((1.0, abs(fwd_speed)))
-        self.targetDirection = None
+
+        self.heading = heading
+        self.max_turn_rate_radps = min(abs(max_turn_rate_radps), k.MAX_ANGULAR_SPEED_RADPS)
+        self.forward_speed_mps = max(-k.MAX_SPEED_MPS, min(k.MAX_SPEED_MPS, forward_speed_mps))
         self.drivetrain = drivetrain
         self.addRequirements(drivetrain)
 
-    def initialize(self):
-        if callable(self.targetDegrees):
-            self.targetDirection = Rotation2d.fromDegrees(self.targetDegrees())
-        else:
-            self.targetDirection = Rotation2d.fromDegrees(self.targetDegrees)
+        self.controller = PIDController(k.HEADING_KP, 0.0, 0.0)
+        self.controller.enableContinuousInput(-math.pi, math.pi)
+        self.controller.setTolerance(k.HEADING_TOLERANCE_RAD)
 
-    def execute(self):
-        # 1. how many degrees are left to turn?
-        currentDirection = self.drivetrain.getHeading()
-        rotationRemaining = self.targetDirection - currentDirection
-        degreesRemaining = rotationRemaining.degrees()
+    def initialize(self) -> None:
+        target = self.heading() if callable(self.heading) else self.heading
+        self.controller.reset()
+        self.controller.setSetpoint(target.radians())
+        self.n_updates = 0
 
-        # 2. proportional control: if we are almost finished turning, use slower turn speed (to avoid overshooting)
-        turnSpeed = self.speed
-        proportionalSpeed = k.AIMTODIRECTION_kP * abs(degreesRemaining)
-        if turnSpeed > proportionalSpeed:
-            turnSpeed = proportionalSpeed
-        if turnSpeed < k.AIMTODIRECTION_kMinTurnSpeed:
-            turnSpeed = k.AIMTODIRECTION_kMinTurnSpeed  # but not too small
+    def execute(self) -> None:
+        turn_rate = self.controller.calculate(self.drivetrain.getHeading().radians())
+        if self.controller.atSetpoint():
+            turn_rate = 0.0
+        elif self.forward_speed_mps == 0.0:
+            # pause 1 update (20 ms) every SEARCH_TURN_DUTY_CYCLE:
+            self.n_updates += 1
+            if self.n_updates % k.SEARCH_TURN_DUTY_CYCLE == 0: 
+                self.drivetrain.stop()
+                return
 
-        # 3. act on it! if target angle is on the right, turn right
-        if degreesRemaining > 0:
-            self.drivetrain.arcadeDrive(self.fwdSpeed, turnSpeed)
-            print(f"AimToDirection: {degreesRemaining} degrees remaining, {turnSpeed} turn speed")
-        else:
-            self.drivetrain.arcadeDrive(self.fwdSpeed, -turnSpeed)  # otherwise, turn left
-            print(f"AimToDirection: {degreesRemaining} degrees remaining, {-turnSpeed} turn speed")
+        self.drivetrain.drive(self.forward_speed_mps,
+                              turn_rate,
+                              omega_max = self.max_turn_rate_radps)
 
-    def end(self, interrupted: bool):
-        self.drivetrain.arcadeDrive(0, 0)
+    def end(self, interrupted: bool) -> None:
+        self.drivetrain.stop()
 
     def isFinished(self) -> bool:
-        if self.fwdSpeed != 0:
-            return False   # if someone wants us to drive forward while aiming, then we are never finished
-
-        currentDirection = self.drivetrain.getHeading()
-        rotationRemaining = self.targetDirection - currentDirection
-        degreesRemaining = rotationRemaining.degrees()
-        # if we are pretty close to the direction we wanted, consider the command finished
-        if abs(degreesRemaining) < k.AIMTODIRECTION_kAngleToleranceDegrees:
-            turnVelocity = self.drivetrain.getGyroVelocityZ()
-            print(f"AimToDirection: possible stopping velocity {turnVelocity}")
-            if abs(turnVelocity) < k.AIMTODIRECTION_kAngleVelocityToleranceDegreesPerSec:
-                print(f"AimToDirection: finished with velocity {turnVelocity}")
-                return True
+        return (
+            self.forward_speed_mps == 0.0
+            and self.controller.atSetpoint()
+            and abs(self.drivetrain.getGyroVelocityZ()) <= k.HEADING_RATE_TOLERANCE_RADPS
+        )

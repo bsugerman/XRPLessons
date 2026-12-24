@@ -26,6 +26,7 @@ class AimToDirection(commands2.Command):
         forward_speed_mps: float = 0.0,
     ) -> None:
         super().__init__()
+
         self.heading = heading
         self.max_turn_rate_radps = min(abs(max_turn_rate_radps), k.MAX_ANGULAR_SPEED_RADPS)
         self.forward_speed_mps = max(-k.MAX_SPEED_MPS, min(k.MAX_SPEED_MPS, forward_speed_mps))
@@ -40,16 +41,22 @@ class AimToDirection(commands2.Command):
         target = self.heading() if callable(self.heading) else self.heading
         self.controller.reset()
         self.controller.setSetpoint(target.radians())
+        self.n_updates = 0
 
     def execute(self) -> None:
         turn_rate = self.controller.calculate(self.drivetrain.getHeading().radians())
         if self.controller.atSetpoint():
             turn_rate = 0.0
         elif self.forward_speed_mps == 0.0:
-            turn_rate = math.copysign(max(abs(turn_rate), k.MIN_TURN_RATE_RADPS), turn_rate)
+            # pause 1 update (20 ms) every SEARCH_TURN_DUTY_CYCLE:
+            self.n_updates += 1
+            if self.n_updates % k.SEARCH_TURN_DUTY_CYCLE == 0: 
+                self.drivetrain.stop()
+                return
 
-        turn_rate = max(-self.max_turn_rate_radps, min(self.max_turn_rate_radps, turn_rate))
-        self.drivetrain.drive(self.forward_speed_mps, turn_rate)
+        self.drivetrain.drive(self.forward_speed_mps,
+                              turn_rate,
+                              omega_max = self.max_turn_rate_radps)
 
     def end(self, interrupted: bool) -> None:
         self.drivetrain.stop()
