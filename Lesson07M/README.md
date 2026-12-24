@@ -135,7 +135,7 @@ this time: the helper already handles the deadband.
 
 ```python
 forward, rotation = feedforward(
-    -self.controller.getRawAxis(1), self.controller.getRawAxis(0)
+    -self.gamepad.getRawAxis(1), self.gamepad.getRawAxis(0)
 )
 self.drivetrain.arcadeDrive(forward, rotation)
 ```

@@ -69,13 +69,13 @@ class Drivetrain(commands2.Subsystem):
         # so it returns -1 when distance = VIRTUAL_BUMPER_MAX. Therefore
         # we have to negate it, otherwise it drives the robot back
         # at max velocity.
-        self.virtualBumper = PIDController(
+        self.bumper_pid = PIDController(
             1/(k.VIRTUAL_BUMPER_MAX-k.VIRTUAL_BUMPER_MIN),
             k.VIRTUAL_BUMPER_I,
             k.VIRTUAL_BUMPER_D,
         )
-        self.virtualBumper.setSetpoint(k.VIRTUAL_BUMPER_MIN)
-        self.virtualBumper.setTolerance(k.VIRTUAL_BUMPER_TOL)
+        self.bumper_pid.setSetpoint(k.VIRTUAL_BUMPER_MIN)
+        self.bumper_pid.setTolerance(k.VIRTUAL_BUMPER_TOL)
         self.fwd_speed = 0
         self.pidOutput = 0
         
@@ -124,13 +124,13 @@ class Drivetrain(commands2.Subsystem):
                 #and fwd_speed > 0
         ):
             # need -PID value to slow down
-            pidOutput = -self.virtualBumper.calculate(distance)
+            pidOutput = -self.bumper_pid.calculate(distance)
 
             # Check if the robot is close enough, i.e within the
             # tolerance band. We use the boolean atSetpoint() to
             # ask if we're inside the tolerance band. If so,
             # we should stop moving forward. 
-            if self.virtualBumper.atSetpoint(): 
+            if self.bumper_pid.atSetpoint():
                 pidOutput = 0.
 
             # safety check: make sure pidOutput is between -1 and 1

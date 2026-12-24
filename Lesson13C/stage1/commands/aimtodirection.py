@@ -33,19 +33,19 @@ class AimToDirection(commands2.Command):
         self.drivetrain = drivetrain
         self.addRequirements(drivetrain)
 
-        self.controller = PIDController(k.HEADING_KP, 0.0, 0.0)
-        self.controller.enableContinuousInput(-math.pi, math.pi)
-        self.controller.setTolerance(k.HEADING_TOLERANCE_RAD)
+        self.heading_pid = PIDController(k.HEADING_KP, 0.0, 0.0)
+        self.heading_pid.enableContinuousInput(-math.pi, math.pi)
+        self.heading_pid.setTolerance(k.HEADING_TOLERANCE_RAD)
 
     def initialize(self) -> None:
         target = self.heading() if callable(self.heading) else self.heading
-        self.controller.reset()
-        self.controller.setSetpoint(target.radians())
+        self.heading_pid.reset()
+        self.heading_pid.setSetpoint(target.radians())
         self.n_updates = 0
 
     def execute(self) -> None:
-        turn_rate = self.controller.calculate(self.drivetrain.getHeading().radians())
-        if self.controller.atSetpoint():
+        turn_rate = self.heading_pid.calculate(self.drivetrain.getHeading().radians())
+        if self.heading_pid.atSetpoint():
             turn_rate = 0.0
         elif self.forward_speed_mps == 0.0:
             # pause 1 update (20 ms) every SEARCH_TURN_DUTY_CYCLE:
@@ -64,6 +64,6 @@ class AimToDirection(commands2.Command):
     def isFinished(self) -> bool:
         return (
             self.forward_speed_mps == 0.0
-            and self.controller.atSetpoint()
+            and self.heading_pid.atSetpoint()
             and abs(self.drivetrain.getGyroVelocityZ()) <= k.HEADING_RATE_TOLERANCE_RADPS
         )

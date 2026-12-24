@@ -41,7 +41,7 @@ class RobotContainer:
         self.stopwatch = Stopwatch("race-time")
 
         # Controller on port 0 (Dr. Panov calls it j0 in the video).
-        self.controller = CommandXboxController(0)
+        self.gamepad = CommandXboxController(0)
         # (you can also use CommandPS4Controller or CommandJoystick, if you prefer those)
 
         self.configureButtonBindings()
@@ -59,7 +59,7 @@ class RobotContainer:
             y=0,
             drivetrain=self.drivetrain)
         # let's bind this command to button "y" on the joystick
-        self.controller.y().onTrue(forward20inches)
+        self.gamepad.y().onTrue(forward20inches)
 
         # and here is a command to drive back 10 inches
         back10inches = DriveDistance(
@@ -67,7 +67,7 @@ class RobotContainer:
             inches=10,
             drivetrain=self.drivetrain)
         #  - exercise 1: can you hook this command to button "a" on the joystick?
-        self.controller.a().onTrue(back10inches)
+        self.gamepad.a().onTrue(back10inches)
 
         # 3. Instant commands (commands that just do one thing instantly)
         # normally, simple one-shot commands that don't need to be written
@@ -75,20 +75,20 @@ class RobotContainer:
 
         # "lambda" really means "do this later when that command needs to run"
         arm_up = commands2.InstantCommand(lambda: self.arm.setAngle(90))
-        self.controller.x().onTrue(arm_up)  # - bind it to button "x" pressed
+        self.gamepad.x().onTrue(arm_up)  # - bind it to button "x" pressed
 
         # a command for "arm down" can bind to button x "unpressed" ???
         arm_down = commands2.InstantCommand(lambda: self.arm.setAngle(0))
         # yes! we can bind it to "button unpressed" event, if we use "onFalse()"
-        self.controller.x().onFalse(arm_down)
+        self.gamepad.x().onFalse(arm_down)
 
         #  - exercise 3: can you make an "arm half up" (45 degrees) command
         # and bind it to "B button pressed"?
         arm_half_up = commands2.InstantCommand(lambda: self.arm.setAngle(45))
-        self.controller.b().onTrue(arm_half_up)  
+        self.gamepad.b().onTrue(arm_half_up)
         # you can leave this as it is and it will leave the arm at
         # 45 deg, or you can put it back to 9 by calling
-        # self.controller.b().onFalse(arm_down)
+        # self.gamepad.b().onFalse(arm_down)
         
         # 4. A command to turn right 45 degrees w/o delay using
         # proportional control
@@ -96,7 +96,7 @@ class RobotContainer:
             degrees=-45,
             drivetrain=self.drivetrain
         )
-        self.controller.rightBumper().onTrue(right45degrees)
+        self.gamepad.rightBumper().onTrue(right45degrees)
 
         # exercise 4: can you make a command to turn the robot left by
         # 45 degrees?
@@ -104,7 +104,7 @@ class RobotContainer:
             degrees=+45,
             drivetrain=self.drivetrain
         )
-        self.controller.leftBumper().onTrue(left45degrees)
+        self.gamepad.leftBumper().onTrue(left45degrees)
 
         # 5. Connecting commands together: making a half square
         forward8inches1 = DriveDistance(
@@ -128,7 +128,7 @@ class RobotContainer:
             drivetrain=self.drivetrain
         )
         half_square = forward8inches1.andThen(right90degrees1).andThen(forward8inches2).andThen(right90degrees2)
-        self.controller.povDown().onTrue(half_square)
+        self.gamepad.povDown().onTrue(half_square)
 
         # exercise 5: can you actually change the code above to make it a full square?
         forward8inches1 = DriveDistance(
@@ -175,19 +175,19 @@ class RobotContainer:
                 forward8inches2).andThen(right90degrees2).andThen(
                     forward8inches3).andThen(right90degrees3).andThen(
                         forward8inches4).andThen(right90degrees4)
-        self.controller.povDown().onTrue(full_square)
+        self.gamepad.povDown().onTrue(full_square)
 
 
         # 6. A little helper instant command to reset the robot coordinates in SmartDashboard
         reset_coordinates = commands2.InstantCommand(lambda: self.drivetrain.resetOdometry())
-        self.controller.povUp().onTrue(reset_coordinates)
+        self.gamepad.povUp().onTrue(reset_coordinates)
 
         # 7. Finally, a command to take input from joystick *later* ("lambda" = later)
         # and drive using that input as control speed signal
         drive = ArcadeDrive(
             self.drivetrain,
-            lambda: -self.controller.getRawAxis(1),  # minus sign, because Xbox stick pushed forward is negative axis value
-            lambda: -self.controller.getRawAxis(0),
+            lambda: -self.gamepad.getRawAxis(1),  # minus sign, because Xbox stick pushed forward is negative axis value
+            lambda: -self.gamepad.getRawAxis(0),
         )
         # This command will be running *by default* on drivetrain
         # ("by default" means it will stop running when some other command is asked

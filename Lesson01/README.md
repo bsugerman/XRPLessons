@@ -4,9 +4,8 @@ This code goes with the video https://youtu.be/doHw68EDf84
 and is just a clone of github.com/epanov1602/XRPSuperSimple but with
 my own comments in the README.
 
-In the video, Dr. Panov calls the controller `j0`, short for “joystick
-zero.” I call it `self.controller` here so you can tell what it is at a
-glance. It still uses Driver Station port 0.
+In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
+zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.
 
 Notes: If your Pycharm window does not have drop down menus like
 "robotpy-sim" and "robotpy-sync", an easy workaround is to use the
@@ -47,11 +46,11 @@ in `robot.py`. First, you have to add `import wpimath` to the other import state
 ```
         # 1. driving: take the speeds from joystick                            
         fwd_speed = wpimath.applyDeadband(
-            -self.controller.getRawAxis(1),
+            -self.gamepad.getRawAxis(1),
             0.1
         )
         turn_speed = wpimath.applyDeadband(
-            self.controller.getRawAxis(0),
+            self.gamepad.getRawAxis(0),
             0.1
         )
 ```
@@ -109,7 +108,7 @@ a lot more of that in later lessons, but for now here is a quick and dirty way. 
 on the joystick might be labeled "A" and "X" but they map to unique integers. A quick look 
 on google says button 1 is "A", 2 is "B", 3 is "X", and 4 is "Y". 
 
-Our controller is called `self.controller` and it has an internal function `getRawButton(J)` that returns a `True`
+Our gamepad is called `self.gamepad`. Its `getRawButton(J)` method returns `True`
 value if button `J` is pressed. So we can add these lines toward the end of the `robotPeriodic` function:
 
 ```python
@@ -118,11 +117,11 @@ value if button `J` is pressed. So we can add these lines toward the end of the 
         super().robotPeriodic()
 
         # 1. driving: take the speeds from joystick                            
-        fwd_speed = -self.controller.getRawAxis(1)
-        turn_speed = self.controller.getRawAxis(0)
+        fwd_speed = -self.gamepad.getRawAxis(1)
+        turn_speed = self.gamepad.getRawAxis(0)
         self.drivetrain.arcadeDrive(fwd_speed, turn_speed)
 
-        if self.controller.getRawButton(1):      # raise if "A" is pressed
+        if self.gamepad.getRawButton(1):      # raise if "A" is pressed
             self.arm.setAngle(90)
         else:    # lower if "A" is released. 
             self.arm.setAngle(0)

@@ -63,10 +63,10 @@ class Drivetrain:
         self.feedforward = SimpleMotorFeedforwardMeters(
             k.DRIVE_kS, k.DRIVE_kV, k.DRIVE_kA
         )
-        self.leftPID = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
-        self.rightPID = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
-        self.leftPID.setTolerance(k.DRIVE_TOLERANCE_MPS)
-        self.rightPID.setTolerance(k.DRIVE_TOLERANCE_MPS)
+        self.left_wheel_pid = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
+        self.right_wheel_pid = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
+        self.left_wheel_pid.setTolerance(k.DRIVE_TOLERANCE_MPS)
+        self.right_wheel_pid.setTolerance(k.DRIVE_TOLERANCE_MPS)
         self.kinematics = DifferentialDriveKinematics(k.TRACK_WIDTH_M)
 
         # Odometry uses encoder distance in meters and the gyro's Rotation2d.
@@ -90,11 +90,11 @@ class Drivetrain:
 
         leftOutput = (
             self.feedforward.calculate(self.leftSetpoint)
-            + self.leftPID.calculate(leftMeasured, self.leftSetpoint)
+            + self.left_wheel_pid.calculate(leftMeasured, self.leftSetpoint)
         )
         rightOutput = (
             self.feedforward.calculate(self.rightSetpoint)
-            + self.rightPID.calculate(rightMeasured, self.rightSetpoint)
+            + self.right_wheel_pid.calculate(rightMeasured, self.rightSetpoint)
         )
 
         # The XRP HAL reports a 12 V fallback. Use the nominal 6 V pack
@@ -185,8 +185,8 @@ class Drivetrain:
 
         self.leftSetpoint = 0.0
         self.rightSetpoint = 0.0
-        self.leftPID.reset()
-        self.rightPID.reset()
+        self.left_wheel_pid.reset()
+        self.right_wheel_pid.reset()
 
     def on_disable(self) -> None:
         # execute() only runs when enabled, so stop the motors directly here.

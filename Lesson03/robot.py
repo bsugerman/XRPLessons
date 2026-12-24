@@ -106,7 +106,7 @@ class MyRobot(magicbot.MagicRobot):
         self.armServo = xrp.XRPServo(4)
 
         # Assumes a gamepad plugged into channel 0.
-        self.controller = wpilib.Joystick(0)
+        self.gamepad = wpilib.Joystick(0)
 
 
     def robotPeriodic(self) -> None:
@@ -126,8 +126,8 @@ class MyRobot(magicbot.MagicRobot):
         component, and its ``execute()`` runs later this same loop.
         """
 
-        forward = -self.controller.getRawAxis(1)
-        rotation = self.controller.getRawAxis(0)
+        forward = -self.gamepad.getRawAxis(1)
+        rotation = self.gamepad.getRawAxis(0)
 
         self.drivetrain.arcadeDrive(forward, rotation)
 

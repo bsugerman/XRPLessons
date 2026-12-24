@@ -44,7 +44,7 @@ class DriveTrajectory(commands2.Command):
         self.endpoint = endpoint
         self.waypoints = waypoints
 
-        self.controller = RamseteController(b, zeta)
+        self.ramsete = RamseteController(b, zeta)
         self.addRequirements(self.drivetrain)
 
     def initialize(self):
@@ -84,7 +84,7 @@ class DriveTrajectory(commands2.Command):
         t = Timer.getFPGATimestamp() - self.t0
         goal = self.trajectory.sample(t)  # take the point on the trajectory at t seconds from the beginning
         location = self.drivetrain.getPose()  # compare it with the actual location of the robot now, to compute speeds
-        speeds = self.controller.calculate(location, goal.pose, goal.velocity, goal.curvature * goal.velocity)
+        speeds = self.ramsete.calculate(location, goal.pose, goal.velocity, goal.curvature * goal.velocity)
         self.drivetrain.drive(speeds.vx, speeds.omega)
 
     def isFinished(self) -> bool:

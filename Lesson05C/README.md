@@ -15,6 +15,5 @@ video at https://www.youtube.com/watch?v=ckXZJz5kH6A and complete
 the coding in this directory. If you get stuck, the completed
 code is in the `answers/` directory.
 
-In the video, Dr. Panov calls the controller `j0`, short for “joystick
-zero.” I call it `self.controller` here so you can tell what it is at a
-glance. It still uses Driver Station port 0.
+In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
+zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.

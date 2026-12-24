@@ -98,7 +98,7 @@ class RobotContainer:
             )
 
         # Assume that joystick "controller" is plugged into channel 0
-        self.controller = CommandXboxController(0)
+        self.gamepad = CommandXboxController(0)
         # (you can also use CommandPS4Controller or CommandJoystick, if you prefer those)
 
         self.configureButtonBindings()
@@ -111,13 +111,13 @@ class RobotContainer:
             self.drivetrain,
             fwd_step_seconds=0
         )
-        self.controller.b().whileTrue(follow_object)
+        self.gamepad.b().whileTrue(follow_object)
 
         # Manual driving resumes when the vision command releases the drivetrain.
         drive = ArcadeDrive(
             self.drivetrain,
-            lambda: -self.controller.getRawAxis(1),  # minus sign, because Xbox stick pushed forward is negative axis value
-            lambda: -self.controller.getRawAxis(0),
+            lambda: -self.gamepad.getRawAxis(1),  # minus sign, because Xbox stick pushed forward is negative axis value
+            lambda: -self.gamepad.getRawAxis(0),
         )
         self.drivetrain.setDefaultCommand(drive)
 

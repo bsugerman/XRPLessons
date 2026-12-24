@@ -95,10 +95,10 @@ class Drivetrain(commands2.Subsystem):
 
         # One PID per wheel. They start with the same gains, but they are
         # separate objects so each wheel corrects its own error.
-        self.leftPID = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
-        self.rightPID = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
-        self.leftPID.setTolerance(k.DRIVE_TOLERANCE_MPS)
-        self.rightPID.setTolerance(k.DRIVE_TOLERANCE_MPS)
+        self.left_wheel_pid = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
+        self.right_wheel_pid = PIDController(k.DRIVE_kP, k.DRIVE_kI, k.DRIVE_kD)
+        self.left_wheel_pid.setTolerance(k.DRIVE_TOLERANCE_MPS)
+        self.right_wheel_pid.setTolerance(k.DRIVE_TOLERANCE_MPS)
 
         # Feedforward predicts the voltage needed for a requested speed.
         # PID then fixes the prediction.
@@ -140,10 +140,10 @@ class Drivetrain(commands2.Subsystem):
         if wpilib.DriverStation.isEnabled():
             leftOutput = self.feedforward.calculate(
                 self.leftSetpoint
-            ) + self.leftPID.calculate(leftMeasured, self.leftSetpoint)
+            ) + self.left_wheel_pid.calculate(leftMeasured, self.leftSetpoint)
             rightOutput = self.feedforward.calculate(
                 self.rightSetpoint
-            ) + self.rightPID.calculate(rightMeasured, self.rightSetpoint)
+            ) + self.right_wheel_pid.calculate(rightMeasured, self.rightSetpoint)
 
             # The XRP HAL does not report battery voltage, so
             # RobotController.getBatteryVoltage() returns the 12-V default.
@@ -245,8 +245,8 @@ class Drivetrain(commands2.Subsystem):
 
         self.leftSetpoint = 0.0
         self.rightSetpoint = 0.0
-        self.leftPID.reset()
-        self.rightPID.reset()
+        self.left_wheel_pid.reset()
+        self.right_wheel_pid.reset()
         self.leftMotor.set(0.0)
         self.rightMotor.set(0.0)
 

@@ -43,7 +43,7 @@ class MyRobot(wpilib.TimedRobot):
         """
         # Assumes a gamepad plugged into channnel 0
         # Dr. Panov calls the controller on port 0 j0.
-        self.controller = wpilib.Joystick(0)
+        self.gamepad = wpilib.Joystick(0)
 
         # create a drivetrain (contains two motors, two encoders and a gyro)
         self.drivetrain = drivetrain.Drivetrain()
@@ -57,11 +57,11 @@ class MyRobot(wpilib.TimedRobot):
         # 1. driving: take the speeds from joystick
         # 1a. add deadbands
         fwd_speed = wpimath.applyDeadband(
-            -self.controller.getRawAxis(1),
+            -self.gamepad.getRawAxis(1),
             DEADBAND
         )
         turn_speed = wpimath.applyDeadband(
-            self.controller.getRawAxis(0),
+            self.gamepad.getRawAxis(0),
             DEADBAND
         )
         # 1b. obstacle avoidance
@@ -71,7 +71,7 @@ class MyRobot(wpilib.TimedRobot):
         self.drivetrain.arcadeDrive(fwd_speed, turn_speed)
 
         # 1c. Let's move the arm:
-        if self.controller.getRawButton(1):      # raise if "A" is pressed
+        if self.gamepad.getRawButton(1):      # raise if "A" is pressed
             self.arm.setAngle(90)
         else:    # lower if "A" is released
             self.arm.setAngle(0)

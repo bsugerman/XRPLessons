@@ -79,12 +79,12 @@ class RobotContainer:
             )
        
         # Assumes a gamepad plugged into channel 0.
-        self.controller = CommandXboxController(0)
+        self.gamepad = CommandXboxController(0)
 
         drive = ArcadeDrive(
             self.drivetrain,
-            lambda: -self.controller.getRawAxis(1),
-            lambda: self.controller.getRawAxis(0),
+            lambda: -self.gamepad.getRawAxis(1),
+            lambda: self.gamepad.getRawAxis(0),
             square=True,
         )
         self.drivetrain.setDefaultCommand(drive)
@@ -99,9 +99,9 @@ class RobotContainer:
             fwd_step_seconds=0
         )
         teleop = Trigger(wpilib.DriverStation.isTeleopEnabled)
-        (teleop & self.controller.b()).whileTrue(follow_object)
+        (teleop & self.gamepad.b()).whileTrue(follow_object)
         wag = threeWags(self.arm)
-        (teleop & self.controller.a()).onTrue(wag)
+        (teleop & self.gamepad.a()).onTrue(wag)
         
     def updateStatusLed(self) -> None:
         self.status.setLed(wpilib.DriverStation.isTeleopEnabled())

@@ -17,9 +17,8 @@ Lesson04M robot](../Lesson04M/answers/) and lets you try the same idea
 in MagicBot. As before, finished code is available in the `answers/`
 directory in case you get stuck.
 
-In the video, Dr. Panov calls the controller `j0`, short for “joystick
-zero.” I call it `self.controller` here so you can tell what it is at a
-glance. It still uses Driver Station port 0.
+In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
+zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.
 
 ## Run the starter and make a prediction
 

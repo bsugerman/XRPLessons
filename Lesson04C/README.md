@@ -13,9 +13,8 @@ step of the way.
 This is straight out of Gene Panov's lessons. Please watch the video
 at https://www.youtube.com/watch?v=IMcCfoPA8P4
 
-In the video, Dr. Panov calls the controller `j0`, short for “joystick
-zero.” I call it `self.controller` here so you can tell what it is at a
-glance. It still uses Driver Station port 0.
+In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
+zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.
 
 You don't need to download his code from github, it is already in this
 directory's folder, as well as everything he says to add in the
@@ -59,7 +58,7 @@ commands by connecting them with `Command1.andThen(Command2)`, like here:
         forward8inches2 = DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain)
         right90degrees2 = RotateAngle(speed=0.5, degrees=90, drivetrain=self.drivetrain)
         half_square = forward8inches1.andThen(right90degrees1).andThen(forward8inches2).andThen(right90degrees2)
-        self.controller.povDown().onTrue(half_square)
+        self.gamepad.povDown().onTrue(half_square)
 ```
 
 Can we be honest for a minute? That works fine for prototyping something
@@ -87,7 +86,7 @@ Define each function and then put them together at the end:
 	    right90degrees,
 	    forward8inches,
 	    right90degrees)
-        self.controller.povDown().onTrue(half_square)
+        self.gamepad.povDown().onTrue(half_square)
 ```
 
 That method is convenient because you might need to use each individual
@@ -102,7 +101,7 @@ Define each function on a separate line of the `CommandGroup` in realtime:
 	    DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain),
 	    RotateAngle(speed=0.5, degrees=90, drivetrain=self.drivetrain),
 	)			
-	self.controller.povDown().onTrue(half_square)
+	self.gamepad.povDown().onTrue(half_square)
 ```
 
 Try making this change in `robotcontainer.py` and see if it works.
@@ -154,7 +153,7 @@ from commands import squares
 ```
 and then binding the button is just one line:
 ```
-self.controller.povDown().onTrue(squares.HalfSquare(self.drivetrain))
+self.gamepad.povDown().onTrue(squares.HalfSquare(self.drivetrain))
 ```
 
 Go ahead and make that new file and try this out. 

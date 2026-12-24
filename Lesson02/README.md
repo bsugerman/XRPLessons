@@ -22,8 +22,8 @@ In `Lesson01`, `MyRobot.robotPeriodic()` does all of this
 every 20 ms:
 
 ```
-fwd_speed = wpimath.applyDeadband(-self.controller.getRawAxis(1), 0.1)
-turn_speed = wpimath.applyDeadband(self.controller.getRawAxis(0), 0.1)
+fwd_speed = wpimath.applyDeadband(-self.gamepad.getRawAxis(1), 0.1)
+turn_speed = wpimath.applyDeadband(self.gamepad.getRawAxis(0), 0.1)
 if self.drivetrain.getDistanceToObstacle() < MIN_DIST and fwd_speed > 0:
     fwd_speed = 0.
 self.drivetrain.arcadeDrive(fwd_speed, turn_speed)
@@ -308,7 +308,7 @@ from commands.movearm import MoveArm
 ```
 and then to "bind buttons to actions," inside the `configureButtonBindings()` function, add
 ```
-arm_button = JoystickButton(self.controller, 1)   # button 1 = "A"
+arm_button = JoystickButton(self.gamepad, 1)   # button 1 = "A"
 arm_button.onTrue(MoveArm(self.arm, 90))        # pressed  -> up
 arm_button.onFalse(MoveArm(self.arm, 0))        # released -> down
 ```

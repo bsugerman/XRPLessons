@@ -24,8 +24,8 @@ class DriveDistance(AutonomousStateMachine):
     kTolerance = 0.02  # meters
 
     def setup(self) -> None:
-        self.controller = PIDController(self.kP, 0.0, 0.0)
-        self.controller.setTolerance(self.kTolerance)
+        self.distance_pid = PIDController(self.kP, 0.0, 0.0)
+        self.distance_pid.setTolerance(self.kTolerance)
         # Allow about twice the expected travel time, plus one second.
         self.timeout = 2.0 * abs(self.distanceMeters) / k.MAX_SPEED_MPS + 1.0
 
@@ -33,12 +33,12 @@ class DriveDistance(AutonomousStateMachine):
     def drive_forward(self, initial_call: bool, state_tm: float) -> None:
         if initial_call:
             self.startDistance = self.drivetrain.getAverageDistanceMeters()
-            self.controller.reset()
+            self.distance_pid.reset()
 
         traveled = self.drivetrain.getAverageDistanceMeters() - self.startDistance
-        speed = self.controller.calculate(traveled, self.distanceMeters)
+        speed = self.distance_pid.calculate(traveled, self.distanceMeters)
 
-        if self.controller.atSetpoint() or state_tm >= self.timeout:
+        if self.distance_pid.atSetpoint() or state_tm >= self.timeout:
             self.drivetrain.stop()
             self.done()
         else:

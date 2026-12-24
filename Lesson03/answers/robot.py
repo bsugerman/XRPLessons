@@ -110,7 +110,7 @@ class MyRobot(magicbot.MagicRobot):
         self.armServo = xrp.XRPServo(4)
 
         # Assumes a gamepad plugged into channel 0.
-        self.controller = wpilib.Joystick(0)
+        self.gamepad = wpilib.Joystick(0)
 
     def robotPeriodic(self) -> None:
         """Light the status LED when teleop is enabled."""
@@ -132,8 +132,8 @@ class MyRobot(magicbot.MagicRobot):
         # The deadband belongs here, not in Drivetrain.arcadeDrive(),
         # because it is a property of the joystick. Autonomous commands
         # should not inherit it.
-        forward = wpimath.applyDeadband(-self.controller.getRawAxis(1), DEADBAND)
-        rotation = wpimath.applyDeadband(self.controller.getRawAxis(0), DEADBAND)
+        forward = wpimath.applyDeadband(-self.gamepad.getRawAxis(1), DEADBAND)
+        rotation = wpimath.applyDeadband(self.gamepad.getRawAxis(0), DEADBAND)
 
         # Request a drive speed. Drivetrain.execute() applies the
         # virtual bumper before writing the motors.
@@ -141,7 +141,7 @@ class MyRobot(magicbot.MagicRobot):
 
         # Arm behavior. In commands2 this needed a MoveArm command and
         # a JoystickButton binding; here a method call is enough.
-        if self.controller.getRawButton(1):      # "A" held
+        if self.gamepad.getRawButton(1):      # "A" held
             self.arm.setAngle(90)
         else:                                   # "A" released
             self.arm.setAngle(0)

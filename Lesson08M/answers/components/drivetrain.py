@@ -69,13 +69,13 @@ class Drivetrain:
 
         self.drive = DifferentialDrive(self.leftMotor, self.rightMotor)
         self.drive.setDeadband(0.0)  # Robot.teleopPeriodic() handles joystick deadband.
-        self.virtualBumper = PIDController(
+        self.bumper_pid = PIDController(
             1.0 / (k.VIRTUAL_BUMPER_MAX - k.VIRTUAL_BUMPER_MIN),
             k.VIRTUAL_BUMPER_I,
             k.VIRTUAL_BUMPER_D,
         )
-        self.virtualBumper.setSetpoint(k.VIRTUAL_BUMPER_MIN)
-        self.virtualBumper.setTolerance(k.VIRTUAL_BUMPER_TOL)
+        self.bumper_pid.setSetpoint(k.VIRTUAL_BUMPER_MIN)
+        self.bumper_pid.setTolerance(k.VIRTUAL_BUMPER_TOL)
 
         self.odometry = DifferentialDriveOdometry(
             self.gyro.getRotation2d(),
@@ -116,8 +116,8 @@ class Drivetrain:
             fwd = min(fwd, 0.0)
         elif 0.0 < distance < k.VIRTUAL_BUMPER_MAX:
             # Flip the PID sign: too far allows forward, too close asks for reverse.
-            limit = -self.virtualBumper.calculate(distance)
-            if self.virtualBumper.atSetpoint():
+            limit = -self.bumper_pid.calculate(distance)
+            if self.bumper_pid.atSetpoint():
                 limit = 0.0
 
             limit = max(-1.0, min(1.0, limit))
@@ -151,7 +151,7 @@ class Drivetrain:
         """
 
         self.stop()
-        self.virtualBumper.reset()
+        self.bumper_pid.reset()
         self.drive.stopMotor()
 
     # ------------------------------------------------------------------

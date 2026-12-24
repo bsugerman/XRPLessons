@@ -108,7 +108,7 @@ class MyRobot(magicbot.MagicRobot):
         self.armServo = xrp.XRPServo(4)
 
         # Assumes a gamepad plugged into channel 0.
-        self.controller = wpilib.XboxController(0)
+        self.gamepad = wpilib.XboxController(0)
 
     def robotPeriodic(self) -> None:
         """Light the status LED when teleop is enabled."""
@@ -119,17 +119,17 @@ class MyRobot(magicbot.MagicRobot):
         self.driveActions.done()
         self.drivetrain.resetOdometry()
         self.drivetrain.stop()
-        self.previousPOV = self.controller.getPOV()
+        self.previousPOV = self.gamepad.getPOV()
 
     def teleopPeriodic(self) -> None:
-        if self.controller.getXButtonPressed():
+        if self.gamepad.getXButtonPressed():
             self.arm.setAngle(90)
-        if self.controller.getXButtonReleased():
+        if self.gamepad.getXButtonReleased():
             self.arm.setAngle(0)
-        if self.controller.getBButtonPressed():
+        if self.gamepad.getBButtonPressed():
             self.arm.setAngle(45)
 
-        pov = self.controller.getPOV()
+        pov = self.gamepad.getPOV()
         povPressed = pov != self.previousPOV
         self.previousPOV = pov
 
@@ -137,21 +137,21 @@ class MyRobot(magicbot.MagicRobot):
             # Don't reset a sensor an active action is measuring from.
             self.driveActions.done()
             self.drivetrain.resetOdometry()
-        elif self.controller.getYButtonPressed():
+        elif self.gamepad.getYButtonPressed():
             self.driveActions.driveDistance(TEN_INCHES_M, 0.9)
-        elif self.controller.getAButtonPressed():
+        elif self.gamepad.getAButtonPressed():
             self.driveActions.driveDistance(-TEN_INCHES_M, 0.7)
-        elif self.controller.getRightBumperButtonPressed():
+        elif self.gamepad.getRightBumperButtonPressed():
             self.driveActions.rotateAngle(45, 0.6, timeout=5.0)
-        elif self.controller.getLeftBumperButtonPressed():
+        elif self.gamepad.getLeftBumperButtonPressed():
             self.driveActions.rotateAngle(-45, 0.6, timeout=3.0)
         elif povPressed and pov == 180:  # D-pad down
             self.driveActions.driveSquare(4)
         elif povPressed and pov == 90:  # D-pad right
             self.driveActions.driveSquare(2)
         elif not self.driveActions.is_executing:
-            forward = wpimath.applyDeadband(-self.controller.getLeftY(), DEADBAND)
-            rotation = wpimath.applyDeadband(self.controller.getLeftX(), DEADBAND)
+            forward = wpimath.applyDeadband(-self.gamepad.getLeftY(), DEADBAND)
+            rotation = wpimath.applyDeadband(self.gamepad.getLeftX(), DEADBAND)
             # Preserve the sign while giving small stick movements finer control.
             self.drivetrain.arcadeDrive(
                 forward * abs(forward), rotation * abs(rotation)

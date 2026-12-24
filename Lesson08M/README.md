@@ -130,13 +130,13 @@ MagicBot runs its one-time configuration. `execute()` will reuse the
 same controller for each new reading:
 
 ```python
-self.virtualBumper = PIDController(
+self.bumper_pid = PIDController(
     1.0 / (k.VIRTUAL_BUMPER_MAX - k.VIRTUAL_BUMPER_MIN),
     k.VIRTUAL_BUMPER_I,
     k.VIRTUAL_BUMPER_D,
 )
-self.virtualBumper.setSetpoint(k.VIRTUAL_BUMPER_MIN)
-self.virtualBumper.setTolerance(k.VIRTUAL_BUMPER_TOL)
+self.bumper_pid.setSetpoint(k.VIRTUAL_BUMPER_MIN)
+self.bumper_pid.setTolerance(k.VIRTUAL_BUMPER_TOL)
 ```
 
 ### 2. Follow the minus sign
@@ -164,9 +164,9 @@ distance = self.getDistanceToObstacle()
 if distance == 0.0:
     fwd = min(fwd, 0.0)
 elif 0.0 < distance < k.VIRTUAL_BUMPER_MAX:
-    limit = -self.virtualBumper.calculate(distance)
+    limit = -self.bumper_pid.calculate(distance)
 
-    if self.virtualBumper.atSetpoint():
+    if self.bumper_pid.atSetpoint():
         limit = 0.0
 
     limit = max(-1.0, min(1.0, limit))

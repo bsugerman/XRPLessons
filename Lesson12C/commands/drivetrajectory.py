@@ -50,7 +50,7 @@ class DriveTrajectory(commands2.Command):
         self.endpoint = endpoint
         self.waypoints = waypoints
 
-        self.controller = RamseteController(b, zeta)
+        self.ramsete = RamseteController(b, zeta)
         self.trajectory = None
         self.t0 = None
 
@@ -93,7 +93,7 @@ class DriveTrajectory(commands2.Command):
         t = Timer.getFPGATimestamp() - self.t0
         goal = self.trajectory.sample(t)  # take the point on the trajectory at t seconds from the beginning
         location = self.drivetrain.getPose()  # compare it with the actual location of the robot now, to compute speeds
-        speeds = self.controller.calculate(location, goal.pose, goal.velocity, goal.curvature * goal.velocity)
+        speeds = self.ramsete.calculate(location, goal.pose, goal.velocity, goal.curvature * goal.velocity)
         self.wheelSpeeds = self.kinematics.toWheelSpeeds(speeds)
         # on XRP there is no good way to add a PID controller for wheel speeds, so using this approximation
         fwd = (self.wheelSpeeds.left + self.wheelSpeeds.right) / (2 * Drivetrain.kMaxSpeed)

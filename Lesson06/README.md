@@ -99,7 +99,7 @@ In this example, `intake()` sets motor output and `stop()` clears it. `whileTrue
 from commands2 import cmd
 
 # In the robot's bindings setup, with a CommandXboxController.
-self.controller.a().whileTrue(
+self.gamepad.a().whileTrue(
     cmd.runEnd(self.intake.intake, self.intake.stop, self.intake)
 )
 ```
@@ -130,7 +130,7 @@ class Intake:
 ```python
 # In the MagicRobot class, with a wpilib.XboxController.
 def teleopPeriodic(self):
-    if self.controller.getAButton():
+    if self.gamepad.getAButton():
         self.intake.intake()
 ```
 
@@ -227,7 +227,7 @@ class ShootController(StateMachine):
 ```python
 # In the MagicRobot class, with a wpilib.XboxController.
 def teleopPeriodic(self):
-    if self.controller.getAButton():
+    if self.gamepad.getAButton():
         self.shoot_controller.shoot()
 ```
 

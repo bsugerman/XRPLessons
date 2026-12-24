@@ -92,7 +92,7 @@ class MyRobot(magicbot.MagicRobot):
         self.distanceSensor = xrp.XRPRangefinder()
 
         # Assumes a gamepad plugged into channel 0.
-        self.controller = wpilib.Joystick(0)
+        self.gamepad = wpilib.Joystick(0)
 
     def robotPeriodic(self) -> None:
         """Light the status LED when teleop is enabled."""
@@ -102,7 +102,7 @@ class MyRobot(magicbot.MagicRobot):
     def teleopPeriodic(self) -> None:
         """Give the drivetrain fresh joystick inputs for this loop."""
         self.drivetrain.arcadeDrive(
-            -self.controller.getRawAxis(1), self.controller.getRawAxis(0), square=True
+            -self.gamepad.getRawAxis(1), self.gamepad.getRawAxis(0), square=True
         )
 
     def teleopInit(self) -> None:

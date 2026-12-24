@@ -31,8 +31,8 @@ class DriveDistance(commands2.Command):
         self.distance = meters
         self.maxSpeed = maxSpeed
 
-        self.controller = PIDController(self.kP, 0.0, 0.0)
-        self.controller.setTolerance(self.kTolerance)
+        self.distance_pid = PIDController(self.kP, 0.0, 0.0)
+        self.distance_pid.setTolerance(self.kTolerance)
 
         self.startDistance = 0.0
 
@@ -40,11 +40,11 @@ class DriveDistance(commands2.Command):
 
     def initialize(self) -> None:
         self.startDistance = self.drivetrain.getAverageDistanceMeters()
-        self.controller.reset()
+        self.distance_pid.reset()
 
     def execute(self) -> None:
         traveled = self.drivetrain.getAverageDistanceMeters() - self.startDistance
-        speed = self.controller.calculate(traveled, self.distance)
+        speed = self.distance_pid.calculate(traveled, self.distance)
 
         # The distance PID can ask for a very large speed when the error is
         # large. Clamp it to something the robot can actually track.
@@ -53,7 +53,7 @@ class DriveDistance(commands2.Command):
         self.drivetrain.setWheelSpeeds(speed, speed)
 
     def isFinished(self) -> bool:
-        return self.controller.atSetpoint()
+        return self.distance_pid.atSetpoint()
 
     def end(self, interrupted: bool) -> None:
         self.drivetrain.stop()

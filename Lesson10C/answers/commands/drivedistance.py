@@ -44,8 +44,8 @@ class DriveDistance(commands2.Command):
         self.distance = meters
         self.maxSpeed = maxSpeed
 
-        self.controller = PIDController(self.kP, 0.0, 0.0)
-        self.controller.setTolerance(self.kTolerance)
+        self.distance_pid = PIDController(self.kP, 0.0, 0.0)
+        self.distance_pid.setTolerance(self.kTolerance)
 
         # If a wall stops the robot, isFinished() would never fire. Give the
         # command a generous deadline based on the expected travel time.
@@ -60,12 +60,12 @@ class DriveDistance(commands2.Command):
 
     def initialize(self) -> None:
         self.startDistance = self.drivetrain.getAverageDistanceMeters()
-        self.controller.reset()
+        self.distance_pid.reset()
         self.timer.restart()
 
     def execute(self) -> None:
         traveled = self.drivetrain.getAverageDistanceMeters() - self.startDistance
-        speed = self.controller.calculate(traveled, self.distance)
+        speed = self.distance_pid.calculate(traveled, self.distance)
 
         # The distance PID can ask for a very large speed when the error is
         # large. Clamp it to something the robot can actually track.
@@ -76,7 +76,7 @@ class DriveDistance(commands2.Command):
         self.drivetrain.drive(speed, 0.0)
 
     def isFinished(self) -> bool:
-        return self.controller.atSetpoint() or self.timer.hasElapsed(self.timeout)
+        return self.distance_pid.atSetpoint() or self.timer.hasElapsed(self.timeout)
 
     def end(self, interrupted: bool) -> None:
         self.drivetrain.stop()

@@ -100,11 +100,11 @@ class ArcadeDrive(commands2.Command):
 class RobotContainer:
     def __init__(self) -> None:
         self.drivetrain = Drivetrain()
-        self.controller = wpilib.Joystick(0)
+        self.gamepad = wpilib.Joystick(0)
         drive = ArcadeDrive(
             self.drivetrain,
-            lambda: -self.controller.getRawAxis(1),
-            lambda: self.controller.getRawAxis(0),
+            lambda: -self.gamepad.getRawAxis(1),
+            lambda: self.gamepad.getRawAxis(0),
         )
         self.drivetrain.setDefaultCommand(drive)
 ```
@@ -152,12 +152,12 @@ class MyRobot(magicbot.MagicRobot):
     def createObjects(self) -> None:
         self.leftMotor = xrp.XRPMotor(0)
         self.rightMotor = xrp.XRPMotor(1)
-        self.controller = wpilib.Joystick(0)
+        self.gamepad = wpilib.Joystick(0)
 
     def teleopPeriodic(self) -> None:
         self.drivetrain.arcadeDrive(
-            -self.controller.getRawAxis(1),
-            self.controller.getRawAxis(0),
+            -self.gamepad.getRawAxis(1),
+            self.gamepad.getRawAxis(0),
         )
 ```
 
@@ -224,7 +224,7 @@ class MyRobot(magicbot.MagicRobot):
         self.rightEncoder = wpilib.Encoder(6, 7)
         self.gyro = xrp.XRPGyro()
         # ...
-        self.controller = wpilib.Joystick(0)
+        self.gamepad = wpilib.Joystick(0)
 ```
 
 ### What the two type hints do
@@ -258,8 +258,8 @@ That makes wiring changes easy to find.
 
 ```python
 def teleopPeriodic(self) -> None:
-    forward = -self.controller.getRawAxis(1)
-    rotation = self.controller.getRawAxis(0)
+    forward = -self.gamepad.getRawAxis(1)
+    rotation = self.gamepad.getRawAxis(0)
     self.drivetrain.arcadeDrive(forward, rotation)
 ```
 
@@ -443,7 +443,7 @@ The component does not decide *when* to move. That is the job of
 `teleopPeriodic()` in `robot.py`:
 
 ```python
-if self.controller.getRawButton(1):      # "A" held
+if self.gamepad.getRawButton(1):      # "A" held
     self.arm.setAngle(90)
 else:                                   # "A" released
     self.arm.setAngle(0)
@@ -622,14 +622,14 @@ then change `teleopPeriodic()` to:
 ```python
 def teleopPeriodic(self) -> None:
     # 1. Input shaping: ignore joystick values near zero.
-    forward = wpimath.applyDeadband(-self.controller.getRawAxis(1), DEADBAND)
-    rotation = wpimath.applyDeadband(self.controller.getRawAxis(0), DEADBAND)
+    forward = wpimath.applyDeadband(-self.gamepad.getRawAxis(1), DEADBAND)
+    rotation = wpimath.applyDeadband(self.gamepad.getRawAxis(0), DEADBAND)
 
     # 2. Request a drive speed. Drivetrain.execute() applies the bumper.
     self.drivetrain.arcadeDrive(forward, rotation)
 
     # 3. Arm behavior. No command class is needed in MagicBot.
-    if self.controller.getRawButton(1):      # "A" held
+    if self.gamepad.getRawButton(1):      # "A" held
         self.arm.setAngle(90)
     else:                                   # "A" released
         self.arm.setAngle(0)
@@ -673,7 +673,7 @@ In MagicBot, the arm component already exposes `setAngle()`. Just call
 it when you read the button:
 
 ```python
-if self.controller.getRawButton(1):
+if self.gamepad.getRawButton(1):
     self.arm.setAngle(90)
 else:
     self.arm.setAngle(0)

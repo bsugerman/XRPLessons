@@ -121,13 +121,13 @@ Then create the controller once, in `Drivetrain.__init__()`. We’ll reuse it
 for each new reading:
 
 ```python
-self.virtualBumper = PIDController(
+self.bumper_pid = PIDController(
     1.0 / (k.VIRTUAL_BUMPER_MAX - k.VIRTUAL_BUMPER_MIN),
     k.VIRTUAL_BUMPER_I,
     k.VIRTUAL_BUMPER_D,
 )
-self.virtualBumper.setSetpoint(k.VIRTUAL_BUMPER_MIN)
-self.virtualBumper.setTolerance(k.VIRTUAL_BUMPER_TOL)
+self.bumper_pid.setSetpoint(k.VIRTUAL_BUMPER_MIN)
+self.bumper_pid.setTolerance(k.VIRTUAL_BUMPER_TOL)
 ```
 
 ### 2. Follow the minus sign
@@ -150,9 +150,9 @@ After the joystick deadband, replace the starter’s obstacle check with:
 ```python
 distance = self.getDistanceToObstacle()
 if not math.isnan(distance) and distance < k.VIRTUAL_BUMPER_MAX:
-    pidOutput = -self.virtualBumper.calculate(distance)
+    pidOutput = -self.bumper_pid.calculate(distance)
 
-    if self.virtualBumper.atSetpoint():
+    if self.bumper_pid.atSetpoint():
         pidOutput = 0.0
 
     pidOutput = max(-1.0, min(1.0, pidOutput))

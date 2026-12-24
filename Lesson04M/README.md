@@ -13,9 +13,8 @@ step of the way.
 This is the MagicBot version of Gene Panov's lessons. Please watch the video
 at https://www.youtube.com/watch?v=IMcCfoPA8P4
 
-In the video, Dr. Panov calls the controller `j0`, short for “joystick
-zero.” I call it `self.controller` here so you can tell what it is at a
-glance. It still uses Driver Station port 0.
+In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
+zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.
 
 You can't download his code since it is written for `ComandsV2`. I went ahead
 and converted it to MagicBot so you can try to achieve the same code
@@ -63,12 +62,12 @@ instead of talking to the motors itself.
 ## 1. A button press is a question we ask each loop
 
 In the **Commands** version, `RobotContainer` had bindings like
-`self.controller.y().onTrue(forward10inches)`. The scheduler saw the press and
+`self.gamepad.y().onTrue(forward10inches)`. The scheduler saw the press and
 started the command. Here, `teleopPeriodic()` in [`robot.py`](robot.py)
 checks the controller itself:
 
 ```python
-if self.controller.getYButtonPressed():
+if self.gamepad.getYButtonPressed():
     self.driveActions.driveDistance(TEN_INCHES_M, 0.9)
 ```
 
@@ -85,9 +84,9 @@ In the **Commands** version, `InstantCommand` handled X press and release.
 Here, we give the arm component an angle directly:
 
 ```python
-if self.controller.getXButtonPressed():
+if self.gamepad.getXButtonPressed():
     self.arm.setAngle(90)
-if self.controller.getXButtonReleased():
+if self.gamepad.getXButtonReleased():
     self.arm.setAngle(0)
 ```
 
