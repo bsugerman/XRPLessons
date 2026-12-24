@@ -1,0 +1,8 @@
+opencv-python>=5.0
+requests
+robotpy
+robotpy-commands-v2
+robotpy-halsim-gui
+robotpy-xrp
+wpilib
+pupil-apriltags

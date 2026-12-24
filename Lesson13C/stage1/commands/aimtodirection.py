@@ -1,0 +1,62 @@
+#
+# Copyright (c) FIRST and other WPILib contributors.
+# Open Source Software; you can modify and/or share it under the terms of
+# the WPILib BSD license file in the root directory of this project.
+#
+
+from collections.abc import Callable
+import math
+
+import commands2
+from wpimath.controller import PIDController
+from wpimath.geometry import Rotation2d
+
+import constants as k
+from subsystems.drivetrain import Drivetrain
+
+
+class AimToDirection(commands2.Command):
+    """Aim at a field heading; positive turn rate is counterclockwise."""
+
+    def __init__(
+        self,
+        heading: Rotation2d | Callable[[], Rotation2d],
+        drivetrain: Drivetrain,
+        max_turn_rate_radps: float = k.MAX_ANGULAR_SPEED_RADPS,
+        forward_speed_mps: float = 0.0,
+    ) -> None:
+        super().__init__()
+        self.heading = heading
+        self.max_turn_rate_radps = min(abs(max_turn_rate_radps), k.MAX_ANGULAR_SPEED_RADPS)
+        self.forward_speed_mps = max(-k.MAX_SPEED_MPS, min(k.MAX_SPEED_MPS, forward_speed_mps))
+        self.drivetrain = drivetrain
+        self.addRequirements(drivetrain)
+
+        self.controller = PIDController(k.HEADING_KP, 0.0, 0.0)
+        self.controller.enableContinuousInput(-math.pi, math.pi)
+        self.controller.setTolerance(k.HEADING_TOLERANCE_RAD)
+
+    def initialize(self) -> None:
+        target = self.heading() if callable(self.heading) else self.heading
+        self.controller.reset()
+        self.controller.setSetpoint(target.radians())
+
+    def execute(self) -> None:
+        turn_rate = self.controller.calculate(self.drivetrain.getHeading().radians())
+        if self.controller.atSetpoint():
+            turn_rate = 0.0
+        elif self.forward_speed_mps == 0.0:
+            turn_rate = math.copysign(max(abs(turn_rate), k.MIN_TURN_RATE_RADPS), turn_rate)
+
+        turn_rate = max(-self.max_turn_rate_radps, min(self.max_turn_rate_radps, turn_rate))
+        self.drivetrain.drive(self.forward_speed_mps, turn_rate)
+
+    def end(self, interrupted: bool) -> None:
+        self.drivetrain.stop()
+
+    def isFinished(self) -> bool:
+        return (
+            self.forward_speed_mps == 0.0
+            and self.controller.atSetpoint()
+            and abs(self.drivetrain.getGyroVelocityZ()) <= k.HEADING_RATE_TOLERANCE_RADPS
+        )
