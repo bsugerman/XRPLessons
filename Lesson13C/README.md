@@ -14,6 +14,8 @@ Are you ready?
 
 ### Here is my answer:
 
+**Stage 1**
+
 * A PID controller for turning, that can make bigger turns when the
 face is far from the center, pause for a second to make a new
 measurement, and repeat.  That will be a lot smoother than the
@@ -25,21 +27,20 @@ measurement, and repeat.  That will be a lot smoother than the
 still be able to detect a face, so there will be some hands-on
   experimentation. Use **VGA (640 x 480)** at the camera for these tests.
 
-  The [Lesson 11 camera sketch](../Lesson11/CameraWebServer/CameraWebServer.ino) defaults to VGA. Upload it to make VGA the setting after every reset.
+  The [Lesson 11 camera sketch](../Lesson11/CameraWebServer/CameraWebServer.ino) defaults to SVGA. Upload it to make VGA the setting after every reset.
   To try VGA without uploading, select it in the camera web page's
   resolution control, then close the browser stream before launching
   Stage 1. 
 
-* The actual drive sequence
+**Stage 2**
 
-   - Detect a face, center the face, then drive forward
-   - Detect a face, then drive forward and center it simulatenously?
-   - Detect a face, center the face, then drive forward making sure we keep the
-   face centered
+* The actual drive sequence: Detect a face, drive forward to the person. 
 
-* Another object detector for facial expressions
+**Stage 3**
 
-* Chained commands that depend on each other, like detecting a face and a smile?
+* Another object detector for facial expressions, and make the tail wag
+when the person smiles. 
+
 
 ## Why bother? Because you might need an autonomous command sequence like
 
@@ -159,3 +160,93 @@ Panov's code.
 | `ResetXY` | Constructed an odometry pose from positional arguments `x`, `y`, and `headingDegrees`, written for the old inch-based code. | **Changed** the arguments to `x_m`, `y_m`, and `heading_rad`. **Kept** the same odometry reset operation. | Makes the pose match the drivetrain's units. Convert old inch coordinates with `× 0.0254`. |
 | Drivetrain odometry | Fed raw radians into `Rotation2d.fromDegrees()` at setup, update, and reset. | **Changed** all three paths to pass `gyro.getRotation2d()` directly. | Prevents the measured heading from being scaled down by about 57×. |
 | `RobotContainer` bindings | The A/B bindings were defined but `configureButtonBindings()` was not called. The left stick already had a default drive command. | **Registered** the existing bindings and gated them to enabled teleop. **Kept** the default stick drive. | Makes A wag and B aim via the normal entry point, without enabling those bindings in autonomous. |
+
+At this point, the 1st three tasks are done:
+
+- [x] A PID controller for turning, that can make bigger turns when the
+face is far from the center, pause for a second to make a new
+measurement, and repeat.  That will be a lot smoother than the
+"bang-bang" method we have currently.
+
+- [x]  A separate method to turn to find a person, so we can deal with blur.
+
+- [x] In both cases, we will have to test how fast the robot can turn and
+still be able to detect a face, so there will be some hands-on
+  experimentation. Use **VGA (640 x 480)** at the camera for these tests.
+
+
+# Stage 2
+
+Now we need to code up the actual full drive sequence:
+
+- [ ] Turn until it finds a face
+- [ ] Drive to it, up until some criteria is met
+- [ ] Wag the tail
+- [ ] Back up, start turning again.
+
+
+We need to figure out which of these we want to use:
+
+1. Detect a face, center the face, then drive forward some distance and assume it stays centered (two completely unrelated motion sequences)
+2. Detect a face, center the face, then drive forward making sure we keep the
+   face centered (hopefully just small corrections needed)
+3. Detect a face anywhere in the image, then drive forward and center it simulatenously?
+
+And what does it mean to "drive up to the person?"
+
+1. Go forward a fixed distance for everyone? This is what is coded in Lesson 12
+2. Go forward until the face is at a certain place on the image (like the
+ top 1/4 of the image frame)?
+3. Something else
+
+In my mind, I'm imagining a face that is detected near the bottom left corner of the image. We ultimately want that face to end up somewhere near the top and centered horizontally, like this schematic
+![Schematic of moving the face bounding box](images/schematic.png)
+We can take two different paths:
+* the dashed line shows us center the face then move closer, so that the person's face moves up to the top of the image.
+* the solid curved line shows us accomplishing both tasks at once.
+* We already have one "acceptance zone" for centering the face, which is that the bounding box has to be within `HEADING_TOLERANCE_RAD` radians of the
+middle of the image. The middle of the image is horizontal-angle=0 so we
+didn't have to explicitly specify it.
+* We can define a second vertical "acceptance zone" as the angle above
+image center and the tolerance.
+* I like using the top of the bounding box rather than its center for this
+"acceptance zone" because that means the whole face stays in the image. Also
+this zone needs to not include the top of the image, because in that case,
+the person's forehead could start to go off the image. 
+* For this stage, I'm going to start with the dashed line path, rather
+than trying to perform everything at once.
+* Once the person's face is in the right zones, the robot will stop and wag.
+* I want the robot to back up back to approximately where it started. I can accomplish this by using the robot's odometry. Before it starts moving at all toward a face, it will save its pose as `start_pose = self.drivetrain.getPose()` and then when I'm ready for it to go back, it can determine where it is right now by `relative_pose = drivetrain.getPose().relativeTo(start_pose)`, and I can use that Delta-x and Delta-y to issue commands to go back to where it started.
+* Once all this works, I can try out a new `ApproachFace` command to do
+the curved path. 
+
+![Sketch of robot looking at a person](images/orientation.png)
+
+Here's another sketch, roughly to scale. It shows that the robot
+looking at an average kid from a distance of about 6-1/2 feet away
+will place their face around the vertical middle of the frame, if the
+camera is angled about 30-deg up. Clearly the robot will have to move
+a few feet forward for the top of this kid's head to fit in the
+acceptance zone. I'll have to adjust the angle of the camera once I
+put this on the ground and try it. Note that there are no calculations
+that I have to do based on the angle of the camera for this use
+case. All I have to do is get the robot close enough to the kid to fit
+top of the bounding box into that zone, which a PID controller does on
+its own.
+
+My camera has a vertical field of view (FOV) of 46 degrees, so measurements
+on the image will run from -23 degrees to +23 degrees. I'm going
+to define the angular size of this exclusion zone to be 4 degrees, and
+I want the top of the zone to be at least 6 degrees away from the top
+of the image to start with. I'm going to call `phi` the angle above
+the middle of the image, which in this case will run from 6-10 degrees
+away from the top of the image, or 13-17 degrees above the middle. So
+I need `FACE_PHI_RAD = np.radians(15)` and `FACE_PHI_TOLERANCE_RAD =
+np.radians(2)`.  
+
+
+
+# Stage 3
+
+Now we need to introduce a 2nd object detector for facial expressions, and tie
+the tail wag to them smiling (or looking "happy")
