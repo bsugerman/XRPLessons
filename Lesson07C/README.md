@@ -1,7 +1,7 @@
-# Lesson 07C: This drive kind of sucks, doesn't it?
+# Lesson 07C: Feedforward
 
 Push the joystick a tiny bit. Hear that high-pitched whine? Now push a little
-more. Still nothing. A little more and—there it goes! You asked for a tiny
+more. Still nothing. A little more and there it goes! You asked for a tiny
 turn and the robot tried to leave the room. Can we make that first bit of
 joystick travel actually do something?
 

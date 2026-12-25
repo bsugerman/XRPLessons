@@ -216,7 +216,8 @@ the person's forehead could start to go off the image.
 * For this stage, I'm going to start with the dashed line path, rather
 than trying to perform everything at once.
 * Once the person's face is in the right zones, the robot will stop and wag.
-* I want the robot to back up back to approximately where it started. I can accomplish this by using the robot's odometry. Before it starts moving at all toward a face, it will save its pose as `start_pose = self.drivetrain.getPose()` and then when I'm ready for it to go back, it can determine where it is right now by `relative_pose = drivetrain.getPose().relativeTo(start_pose)`, and I can use that Delta-x and Delta-y to issue commands to go back to where it started.
+* I want the robot to back up back to approximately where it started. I can accomplish this by using the robot's odometry. Before it starts moving at all toward a face, it will save its pose as `start_pose = self.drivetrain.getPose()` and then when I'm ready for it to go back, it can determine where it is right now by `relative_pose = drivetrain.getPose().relativeTo(start_pose)`, and I can use that Delta-x and Delta-y to issue commands to go back to where it started. For this part, we will use the built in `LTVUnicycleController` in WPILib,
+to figure out how to get us from point A to point B automatically. 
 * Once all this works, I can try out a new `ApproachFace` command to do
 the curved path. 
 
