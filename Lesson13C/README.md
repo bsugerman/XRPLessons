@@ -154,43 +154,53 @@ amalgamation of Dr. Panov's and my codes.
 
 # Stage 1
 
-**Objective: PID controller for turning, fix units**
+**Objective: PID controller for turning**
 
-The starting code in `Lesson13C/` calculates `YAW_KP * yaw_error_rad` by
-hand. In `stage1/`, `AimToDirection` uses WPILib’s `PIDController` with I
-and D set to zero and adds a pause on every eighth in-place aiming update.
+`AimToDirection()` uses a hand-written proportional controller. We've
+used the WPILib's PID controller already, so let's change `AimToDirection()`
+to do that as well. I've called mine `self.yaw_pid` using the constant
+`k.KAW_KP` and keeping the `D` and `I` terms zero (for now). 
 
 
 ### The "B" button overshoots if we don't slow down the turning rate
 
-When I changed `AimToDirection()` to be a PID controller, the robot
-would wildly overshoot trying to point at my face. No matter how much
-"PID" tuning I did, I could never slow it down enough. I even coded
-the robot to turn at 1 deg/sec and it turned much faster. I finally figured
-out that these motors we are using have to overcome a lot of static friction
-to spin, and once they do spin, they spin pretty fast. Lowering `DRIVE_kS`
-just means the motors whine more before they spin. Lowering `DRIVE_kP` has
-a minimal effect, since as I said, once they spin, their slowest spin speed
-is still pretty fast. The only solution I could find was to stop the motors
-every so often. We know that every `periodic()` function runs about once
-per 20 ms. So I put a counter into the `initialize()` function of
-`AimToDirection`, and then in `execute`, I told it to issue
-`self.drivetrain.stop()` every `k.SEARCH_TURN_DUTY_CYCLE` updates. Bingo!
-Works pretty well. I'm allowing the motors to spin really fast, but
-only for a fraction of a second each time, with a minute pause in between. 
+Using the PID controller, the robot would wildly overshoots trying to
+point at my face. No matter how much "PID" tuning I did (including
+adding `D` and `I` terms), I could never slow it down enough. I also
+tried lowering the `k.MAX_OMEGA_RADPS` to an absurdly small number
+below 1 deg/sec, and it didn't slow down the angular speed nor help
+with this overshoot problem.
+
+I finally figured it out: the motors we are using have to overcome a
+lot of static friction to spin, and once they do spin, they spin
+pretty fast. Early on, we added feedforward and the `DRIVE_kS` term to
+overcome statis friction.  Lowering `DRIVE_kS` just means the motors
+whine more before they spin. But once they start spinning, they spin
+pretty fast.  Lowering `DRIVE_kP` has a minimal effect, since the
+proportional term is just to control the angular velocity once we
+overcome static friction. As I just said, once they spin, their
+slowest spin speed is still pretty fast. The solution here is to do
+"pulse width modulation," or a "bang bang" controller where you turn
+the motor on and off rapidly. That's quite different from what
+Lesson12 does, where the pause between turns is quite long. Our motors
+are already using pulse-width modulation to run in the first place,
+and I didn't feel like editing that. So instead I've done a sneaky
+hack: We know that every `periodic()` function runs about once per 20
+ms. What if we let it turn the robot for _N_ updates, then pause once?
+I put a counter into the `initialize()` function of `AimToDirection`,
+and then in `execute`, I issue `self.drivetrain.stop()` every
+`k.SEARCH_TURN_DUTY_CYCLE` updates. Bingo!  Works pretty well. I'm
+allowing the motors to spin really fast, but only for a fraction of a
+second each time, with a minute pause in between.
 
 At this point, the 1st three tasks are done:
 
-- [x] A PID controller for turning, that can make bigger turns when the
-face is far from the center, pause for a second to make a new
-measurement, and repeat.  That will be a lot smoother than the
-"bang-bang" method we have currently.
+- [x] A PID controller for turning. 
 
-- [x]  A separate method to turn to find a person, so we can deal with blur.
+- [x]  The millisec pauses help solve the motion blur problem while turning. 
 
-- [x] In both cases, we will have to test how fast the robot can turn and
-still be able to detect a face, so there will be some hands-on
-  experimentation. Use **VGA (640 x 480)** at the camera for these tests.
+- [x] We will still have to test blur when driving forward. We might
+need to use the same "duty cycle" idea there too. 
 
 
 # Stage 2

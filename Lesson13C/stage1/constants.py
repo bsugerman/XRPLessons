@@ -123,9 +123,9 @@ DISTORTION_COEFFS = np.array([-0.15654,0.67781,-0.0015238,0.00088922,-1.1866])
 # ------------------------------------------------------------------
 # Motion command constants
 # ------------------------------------------------------------------
-YAW_KP = 0.0039 * MAX_OMEGA_RADPS / math.radians(1.0)
+YAW_KP =  0.0039 * MAX_OMEGA_RADPS / math.radians(1.0)
 YAW_TOLERANCE_RAD = math.radians(3.0)
-OMEGA_TOLERANCE_RADPS = math.radians(30.0)
+OMEGA_TOLERANCE_RADPS = math.radians(45.0)
 SEARCH_OMEGA_RADPS = 0.60  # RotateAngle caps this at MAX_OMEGA_RADPS.
 SEARCH_TURN_DUTY_CYCLE = 8  # Pause on every eighth in-place aiming update.
 FOLLOW_APPROACH_SPEED_MPS = 0.15
