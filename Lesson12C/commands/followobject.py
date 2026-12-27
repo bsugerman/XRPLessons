@@ -28,7 +28,7 @@ class StopWhen:
 
 
 class FollowObject(commands2.Command):
-    ANGLE_TOLERANCE = 50  # if pointing further away than this, do not move forward (rotate towards the object first)
+    ANGLE_TOLERANCE = 15  # if pointing further away than this, do not move forward (rotate towards the object first)
 
     def __init__(
             self,

@@ -10,6 +10,11 @@ download the code he mentions, as it is already in this
 folder. Although we made the drivebase a lot more fancy in lessons
 6-10, we are going to use his drivebase for these lessons.
 
+Dr. Panov uses a VERY wide camera lens, and my camera's is much
+narrower (60 deg), so we have to reduce his ANGLE_TOLERANCE from 50
+degrees down to more like 15. You'll see this in
+`commands/followobject.py`.
+
 In teleop, use the **left stick** to drive into position. Hold **B**
 (or "A" if you are using a Logitech 310) to test vision following on
 its own, then release it to get manual control back. That lets you
@@ -169,7 +174,9 @@ will write some of your own autonomous commands.
 
 Do something new and amaze your mentor with it.
 
-## Advanced usage: What else can the robot look for?
+# Advanced usage
+
+## What else can the robot look for?
 
 A **detector** finds something in an image. A **tracker** tries to keep
 following a box once a detector has found it. The lesson's `TrackerVit`
@@ -195,3 +202,99 @@ cascades or expose `cv2.CascadeClassifier()`. Use a separate environment
 with OpenCV 4 if you want to follow that part of the video exactly. YuNet
 is a face detector; swapping its ONNX file for an old eye or full-body
 XML file won't turn it into a different detector.
+
+## Alternative code designs that use Commands
+
+The `FollowObject` command is a great example of using other commands,
+like `AimToDirection` and `DriveDistance`. If you look inside
+`commands/followobject.py`, you'll see that there is a particular
+problem being solved: look at a fresh frame, choose one move, finish
+that move, and look again.  It accomplishes this by making its own
+subcommand every cycle, but that also means a lot of bookkeeping to
+initialize(), execute(), isFinished(), and end() each cycle. That
+might be more bookkeeping than a long task generally needs.
+
+A totally different approach that uses the Commands framework would be
+a sequence that stores the current frame number, waits until a new
+frame comes in, and then selects what to do based on that new frame:
+
+```
+one_step = cmd.sequence(
+    cmd.runOnce(remember_current_frame),
+    cmd.waitUntil(has_newer_frame),
+    SelectCommand(choose_move_from_camera, chooser_function),
+)
+
+follow = one_step.repeatedly().until(should_i_stop_following)
+```
+
+You could implement it like this:
+```
+from commands2 import SelectCommand, SequentialCommandGroup, cmd
+from wpimath.geometry import Rotation2d
+
+from commands.aimtodirection import AimToDirection
+
+
+class FollowObject(SequentialCommandGroup):
+    ANGLE_TOLERANCE = 15
+    def __init__(self, camera, drivetrain, stop_requested):
+        self.camera = camera
+        self.drivetrain = drivetrain
+        self.frame_before_move = 0
+        self.target_heading_deg = 0.0
+
+        turn = AimToDirection(self.target_heading, drivetrain)
+        advance = AimToDirection(
+            self.target_heading, drivetrain, fwd_speed=1.0
+        ).withTimeout(0.5)
+
+        one_step = cmd.sequence(
+            cmd.runOnce(self.remember_current_frame),
+            cmd.waitUntil(self.has_newer_frame),
+            SelectCommand(
+                {"turn": turn, "advance": advance, "wait": cmd.none()},
+                self.choose_move,
+            ),
+        )
+
+        follow = one_step.repeatedly().until(stop_requested)
+        super().__init__(follow.finallyDo(lambda _: drivetrain.stop()))
+
+    def remember_current_frame(self):
+        self.drivetrain.stop()
+        _, self.frame_before_move, _, _ = self.camera.get_detected_object()
+
+    def has_newer_frame(self):
+        _, frame, _, _ = self.camera.get_detected_object()
+        return frame > self.frame_before_move
+
+    def choose_move(self):
+        _, _, (yaw_deg, _), _ = self.camera.get_detected_object()
+        if yaw_deg is None: # nothing found
+            return "wait"
+
+        # Image yaw is positive to the right; robot heading is positive to the left.
+        heading = self.drivetrain.getHeading() + Rotation2d.fromDegrees(-yaw_deg)
+        self.target_heading_deg = heading.degrees()
+        return "advance" if abs(yaw_deg) < self.ANGLE_TOLERANCE else "turn"
+
+    def target_heading(self):
+        return self.target_heading_deg
+```
+and to actually use this, we have to update `robotcontainer.py` to request
+a stop when button B is released.
+```
+b_button = self.gamepad.b()
+follow = FollowObject(
+    self.camera,
+    self.drivetrain,
+    stop_requested=lambda: not b_button.getAsBoolean(),
+)
+b_button.onTrue(follow)
+```
+Is all this necessarily better than what Dr. Panov wrote? Nope. Like I said,
+he was solving a particular need and there are dozens of ways to do that.
+However, this new option will be useful if we want to add more
+constraints, like when to stop moving forward depending on where
+a face is in the image. That is for Lesson 13!

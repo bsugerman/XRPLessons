@@ -27,10 +27,12 @@ measurement, and repeat.  That will be a lot smoother than the
 still be able to detect a face, so there will be some hands-on
   experimentation. Use **VGA (640 x 480)** at the camera for these tests.
 
-  The [Lesson 11 camera sketch](../Lesson11/CameraWebServer/CameraWebServer.ino) defaults to SVGA. Upload it to make VGA the setting after every reset.
-  To try VGA without uploading, select it in the camera web page's
-  resolution control, then close the browser stream before launching
-  Stage 1. 
+Note: The [Lesson 11 camera
+  sketch](../Lesson11/CameraWebServer/CameraWebServer.ino) defaults to
+  SVGA. You need to edit and redeploy it to make VGA the setting after
+  every reset.  To try VGA without uploading, select it in the camera
+  web page's resolution control, then close the browser stream before
+  launching Stage 1.
 
 **Stage 2**
 
@@ -58,19 +60,16 @@ when the person smiles.
 
 --------
 
-# Stage 1
+# Stage 0
 
-**Objective: PID controller for turning, fix units**
-
-Copy in the code base from Lesson10C/answers or the one you made. Then
-update that code base with the camera-vision codes and associated
-files we needed for Lesson12C. Basically we need the PID drive and
-tail wagging from Lesson 10, along with the camera subsystems and
-commands from Lesson 12.  Now make sure that you can make Button B
-turn the robot toward your face when you point the robot at yourself,
-like we did for Lesson 12. This means you have to update the code from
-Lesson 12 to use the drivebase from Lesson 10.
-
+When I first wrote this lesson, I copied in the code base from
+`Lesson10C/answers` and then added in the the camera-vision codes and
+associated files we needed for Lesson12C. But I noticed a lot of small
+inconsistencies that sent me down a huge rabbit hole. And since this
+is what generally happens when you try to use to different pieces of
+code, even if they are written for the same architecture, I figured I
+would take a page or two to explain what I needed to do to create the
+base system in `Lesson13C`.
 
 ### Correct units
 
@@ -83,54 +82,46 @@ check and make sure we aren't going to get in trouble mixing the two
 here. Our max speed is set as `constants.MAX_SPEED_MPS = 0.30` or
 30 cm/s (about 1 foot/sec).
 
-In `commands/aimtodirection.py`, the `AimToDirection()` command uses
-`speed=1.0` by default for the rotation speed. This name does a
-poor job of telling us what it actually is, and doesn't do a very good job
-of making this lesson's code base future proof.
-
-### PID control
-
-Inspecting the code, the PID controller that Dr. Panov manually coded
-uses a proportional turn speed that actually doesn't care what
-self.speed is. It uses the larger of `k.AIMTODIRECTION_kP *
-abs(degreesRemaining)` or `k.AIMTODIRECTION_kMinTurnSpeed`. So that
-means we need to change both of these constants, and probably cap the
-maximum value of the turn speed at `k.MAX_ANGULAR_SPEED_RADPS`. Below
-is a table of everything I changed in merging the two lessons, which
-you'll find in the `stage1/` directory. I also made this an actual PID
-control subsystem.
-
 ### Putting Constants in `constants.py`
 
-`commands/aimtodirection.py` has a number of constants hard-coded into
-the code. I tried to move them all into the constants.py file, and
-also renamed some so they made more sense.  Remember to `import
-constants as k` in each .py file when you do this, and change the
-constant names accordingly.
+`Lesson12C/commands/aimtodirection.py` has a number of constants
+hard-coded into the code. I started to move them all into the
+constants.py file, and started to get confused about what each one
+meant. Part of defining constants is using a consistent vocabulary,
+and this seemed like a good time to pause, come up with one, and then
+document the changes. While I was doing that, I realised that the
+proportional controller that Dr. Panov manually coded in
+`commands/aimtodirection.py` uses a proportional turn speed that
+actually doesn't care what self.speed is. It uses the larger of the
+constants `kP * abs(degreesRemaining)` or `kMinTurnSpeed`. So that
+means we need to change both of these constants to work with the drive
+from `Lesson10C` and probably cap the maximum value of the turn speed
+at some `MAX_ANGULAR_SPEED_RADPS`.
 
-### The "B" button overshoots if we don't slow down the turning rate
+### Variable and Function names
 
-When I changed `AimToDirection()` to be a PID controller, the robot
-would wildly overshoot trying to point at my face. No matter how much
-"PID" tuning I did, I could never slow it down enough. I even coded
-the robot to turn at 1 deg/sec and it turned much faster. I finally figured
-out that these motors we are using have to overcome a lot of static friction
-to spin, and once they do spin, they spin pretty fast. Lowering `DRIVE_kS`
-just means the motors whine more before they spin. Lowering `DRIVE_kP` has
-a minimal effect, since as I said, once they spin, their slowest spin speed
-is still pretty fast. The only solution I could find was to stop the motors
-every so often. We know that every `periodic()` function runs about once
-per 20 ms. So I put a counter into the `initialize()` function of
-`AimToDirection`, and then in `execute`, I told it to issue
-`self.drivetrain.stop()` every `k.SEARCH_TURN_DUTY_CYCLE` updates. Bingo!
-Works pretty well. I'm allowing the motors to spin really fast, but
-only for a fraction of a second each time, with a minute pause in between. 
+While I was moving constants in `aimtodirection.py`, I realized the
+`AimToDirection()` command uses `speed=1.0` by default for the
+**rotation** speed.  As long as we are going to change this variable
+name, we might as well consider all the variables, constants, and
+function names.  
 
 ### Constants and variable changes
 
+The world of rotational motion has too many names for the same
+thing. "Bearing," "Heading," "Direction," and "Yaw" all mean
+essentially the same thing. I've decided to use "Yaw": when we
+describe the oritientation of an airplane, we use "Pitch," "Yaw,", and
+"Roll" ![](images/PYR.png) For this project, **yaw** is how nuch the
+robot has turned, **pitch** is the angle of the camera above
+horizontal, and if the robot has **roll** then someone turned it on
+its side.  In terms of how fast you spin, "Angular speed" and
+"rotational speed" are a little wordy, so I nerded out and decided to
+use their greek symbol "omega."
+
 Here is a table of changes to constants and variable names. I'm not saying
-you have to do it this way, I just wanted to try to future-proof Dr.
-Panov's code. 
+you have to do it this way, I just wanted to try to make a sensible
+amalgamation of Dr. Panov's and my codes. 
 
 | Constant or variable name | What already existed | What changed or was added | Why |
 |---|---|---|---|
@@ -160,6 +151,29 @@ Panov's code.
 | `ResetXY` | Constructed an odometry pose from positional arguments `x`, `y`, and `headingDegrees`, written for the old inch-based code. | **Changed** the arguments to `x_m`, `y_m`, and `heading_rad`. **Kept** the same odometry reset operation. | Makes the pose match the drivetrain's units. Convert old inch coordinates with `× 0.0254`. |
 | Drivetrain odometry | Fed raw radians into `Rotation2d.fromDegrees()` at setup, update, and reset. | **Changed** all three paths to pass `gyro.getRotation2d()` directly. | Prevents the measured heading from being scaled down by about 57×. |
 | `RobotContainer` bindings | The A/B bindings were defined but `configureButtonBindings()` was not called. The left stick already had a default drive command. | **Registered** the existing bindings and gated them to enabled teleop. **Kept** the default stick drive. | Makes A wag and B aim via the normal entry point, without enabling those bindings in autonomous. |
+
+# Stage 1
+
+**Objective: PID controller for turning, fix units**
+
+
+### The "B" button overshoots if we don't slow down the turning rate
+
+When I changed `AimToDirection()` to be a PID controller, the robot
+would wildly overshoot trying to point at my face. No matter how much
+"PID" tuning I did, I could never slow it down enough. I even coded
+the robot to turn at 1 deg/sec and it turned much faster. I finally figured
+out that these motors we are using have to overcome a lot of static friction
+to spin, and once they do spin, they spin pretty fast. Lowering `DRIVE_kS`
+just means the motors whine more before they spin. Lowering `DRIVE_kP` has
+a minimal effect, since as I said, once they spin, their slowest spin speed
+is still pretty fast. The only solution I could find was to stop the motors
+every so often. We know that every `periodic()` function runs about once
+per 20 ms. So I put a counter into the `initialize()` function of
+`AimToDirection`, and then in `execute`, I told it to issue
+`self.drivetrain.stop()` every `k.SEARCH_TURN_DUTY_CYCLE` updates. Bingo!
+Works pretty well. I'm allowing the motors to spin really fast, but
+only for a fraction of a second each time, with a minute pause in between. 
 
 At this point, the 1st three tasks are done:
 
