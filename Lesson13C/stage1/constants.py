@@ -41,7 +41,7 @@ MAX_SPEED_MPS = 0.30
 # The fastest turn happens when one wheel goes forward at MAX_SPEED and the
 # other goes backward at MAX_SPEED. But I want to clamp down
 # on that a little.
-MAX_ANGULAR_SPEED_RADPS = min(
+MAX_OMEGA_RADPS = min(
     np.radians(30), # enter your deg/sec here
     2.0 * MAX_SPEED_MPS / TRACK_WIDTH_M # theoretical max
 )
@@ -123,11 +123,11 @@ DISTORTION_COEFFS = np.array([-0.15654,0.67781,-0.0015238,0.00088922,-1.1866])
 # ------------------------------------------------------------------
 # Motion command constants
 # ------------------------------------------------------------------
-HEADING_KP = 0.0039 * MAX_ANGULAR_SPEED_RADPS / math.radians(1.0)
-HEADING_TOLERANCE_RAD = math.radians(3.0) # when is object centered in camera
-HEADING_RATE_TOLERANCE_RADPS = math.radians(30.0) # any non-inf will do here. 
-# Set only after measuring a reliable in-place turn rate. kS is a voltage.
-SEARCH_TURN_DUTY_CYCLE = 8 # search 8 updates, pause 1
+YAW_KP = 0.0039 * MAX_OMEGA_RADPS / math.radians(1.0)
+YAW_TOLERANCE_RAD = math.radians(3.0)
+OMEGA_TOLERANCE_RADPS = math.radians(30.0)
+SEARCH_OMEGA_RADPS = 0.60  # RotateAngle caps this at MAX_OMEGA_RADPS.
+SEARCH_TURN_DUTY_CYCLE = 8  # Pause on every eighth in-place aiming update.
 FOLLOW_APPROACH_SPEED_MPS = 0.15
 FOLLOW_YAW_TOLERANCE_RAD = math.radians(HORIZONTAL_FOV / 3)
 

@@ -25,7 +25,7 @@ class FindObject(commands2.Command):
         self.drivetrain = drivetrain
         self.addRequirements(drivetrain)
 
-        turn = RotateAngle(drivetrain, math.radians(step_degrees), k.SEARCH_TURN_RATE_RADPS)
+        turn = RotateAngle(drivetrain, math.radians(step_degrees), k.SEARCH_OMEGA_RADPS)
         self.subcommand = WaitCommand(pause_seconds).andThen(turn)
         self.minDetectionIndex = None
 

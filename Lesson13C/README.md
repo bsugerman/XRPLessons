@@ -96,7 +96,7 @@ actually doesn't care what self.speed is. It uses the larger of the
 constants `kP * abs(degreesRemaining)` or `kMinTurnSpeed`. So that
 means we need to change both of these constants to work with the drive
 from `Lesson10C` and probably cap the maximum value of the turn speed
-at some `MAX_ANGULAR_SPEED_RADPS`.
+at `MAX_OMEGA_RADPS`.
 
 ### Variable and Function names
 
@@ -125,11 +125,11 @@ amalgamation of Dr. Panov's and my codes.
 
 | Constant or variable name | What already existed | What changed or was added | Why |
 |---|---|---|---|
-| `HEADING_KP` | `kP = 0.0039`, normalized turn effort per degree. | **Replaced** with `0.0039 × MAX_ANGULAR_SPEED_RADPS / radians(1)`, about `0.865 (rad/s)/rad`. | The input is now radians and the output is rad/s. This rescales the old gain as a starting point; changing from open-loop effort to closed-loop velocity still calls for retuning. |
-| `HEADING_TOLERANCE_RAD` | `kAngleToleranceDegrees = 3.0`. | **Converted** to `radians(3)`. | Preserves the 3° tolerance while matching the heading PID's units. |
-| `HEADING_RATE_TOLERANCE_RADPS` | `kAngleVelocityToleranceDegreesPerSec = 50`, compared directly against a gyro reading in rad/s. | **Converted** to `radians(50)`. | Makes the check enforce the intended 50°/s settling threshold. |
+| `YAW_KP` | `kP = 0.0039`, normalized turn effort per degree. | **Rescaled** to `0.0039 × MAX_OMEGA_RADPS / radians(1)`, about `0.117 (rad/s)/rad` with the current 30°/s cap. | The hand-written P controller now converts yaw error in radians to an omega request in rad/s. |
+| `YAW_TOLERANCE_RAD` | `kAngleToleranceDegrees` used degrees. | **Set** to `radians(3)`. | Defines how close the robot must be to the target yaw. |
+| `OMEGA_TOLERANCE_RADPS` | The Lesson 12 command used a gyro-rate settling check. | **Set** to `radians(30)`. | Compares the measured omega and the threshold in the same units. |
 | `FOLLOW_APPROACH_SPEED_MPS` | `FollowObject` passed `fwd_speed=1.0` for timed forward steps. | **Added** a default approach request of `0.15 m/s`. | Gives the moving approach a conservative starting speed. Hold B still requests no forward motion. |
-| `SEARCH_TURN_DUTY_CYCLE` | `FindObject` passed `+1.0` or `-1.0` for its search turns. | **Added** this integer | When turning to find something, turn for this many `periodic` updates (20 ms each) then pause for one update. |
+| `SEARCH_OMEGA_RADPS` | `FindObject` passed `+1.0` or `-1.0` for its search turns. | **Set** to `0.60 rad/s`, capped by `MAX_OMEGA_RADPS`. | Gives search turns a speed request in drivetrain units. |
 | `FOLLOW_YAW_TOLERANCE_RAD` | `FOLLOWOBJECT_ANGLE_TOLERANCE = HORIZONTAL_FOV / 3`, in degrees. | **Converted** to `radians(HORIZONTAL_FOV / 3)`. | Keeps the same gate for starting a forward step, in the units used for heading error. |
 | `POINT_TRANSLATE_KP` | `GoToPointConstants.kPTranslate = 0.067`, normalized forward effort per inch. | **Replaced** with `0.067 × MAX_SPEED_MPS / 0.0254`, about `0.79 (m/s)/m`. | The point command now converts distance error in meters to forward speed in m/s. |
 | `POINT_APPROACH_RADIUS_M` | `GoToPointConstants.kApproachRadius = 2.0` inches. | **Converted** to `0.0508 m`. | Preserves the distance at which the command holds its approach heading to avoid wiggling near the target. |
@@ -142,10 +142,10 @@ amalgamation of Dr. Panov's and my codes.
 
 | Command or integration point | What already existed | What changed or was added | Why |
 |---|---|---|---|
-| `AimToDirection` | Target heading in degrees or a supplier; hand-written P steering and a minimum normalized effort; separate angle and gyro-rate checks. | **Changed** the API to take a `Rotation2d` or supplier, `max_turn_rate_radps`, and optional `forward_speed_mps`. **Added** continuous-input WPILib PID with P only. **Kept** the two settling checks and the option to steer while moving. Ends with `stop()`. | PID handles heading wraparound at ±π. The command asks the drivetrain for an angular rate and leaves wheel effort to the drivetrain. |
+| `AimToDirection` | Target heading in degrees or a supplier; hand-written P steering and a minimum normalized effort. | **Kept** the hand-written P calculation. The command takes a `Rotation2d` or supplier, `max_omega_radps`, and optional `forward_speed_mps`. Ends with `stop()`. | Subtracting the two rotations handles yaw wraparound. The command requests omega in rad/s and leaves wheel effort to the drivetrain. |
 | `FollowObject` | Image yaw picked a heading. It either turned in place or took a timed forward step at normalized effort `1.0`. `StopWhen` used camera angles in degrees. | **Kept** the camera calculations and `StopWhen` units. **Changed** the calls to pass a `Rotation2d` and, for approach only, a forward speed in m/s. Ends with `stop()`. | Keeps the vision interface and the hold-B aiming behavior while using the new motion interface. |
 | `RotateAngle` | Positive angle in degrees; the sign of a normalized speed picked the turn direction. Completion counted rotation in either direction. | **Changed** to a signed relative angle in radians and a positive rate limit in rad/s. Checks that the robot turned the requested amount in the requested direction. Ends with `stop()`. | Makes the target angle determine direction and prevents a turn the wrong way from counting as success. |
-| `FindObject` | Repeated a pause and a turn, passing normalized `±1.0`; rejected `x == 0`. | **Kept** the pause-and-turn pattern. **Changed** the call to convert the signed scan step from degrees and use `SEARCH_TURN_RATE_RADPS`. Accepts a fresh detection at `x == 0`. Ends with `stop()`. | Uses the new turn API. A target at the center of a fresh frame is a valid detection. |
+| `FindObject` | Repeated a pause and a turn, passing normalized `±1.0`; rejected `x == 0`. | **Kept** the pause-and-turn pattern. **Changed** the call to convert the signed scan step from degrees and use `SEARCH_OMEGA_RADPS`. Accepts a fresh detection at `x == 0`. Ends with `stop()`. | Uses the new turn API. A target at the center of a fresh frame is a valid detection. |
 | `GoToPoint` | Used inch-based coordinates, normalized drive effort, a turn-first step, and a steering correction based on the change from the initial target yaw. | **Changed** coordinates to meters and signed `speed_mps` to select forward or reverse. Steering produces rad/s and the approach gain produces m/s. **Kept** the turn-first and yaw-correction logic. Ends with `stop()`. | The field coordinates now match odometry, and the outputs match the drivetrain's velocity inputs. |
 | `DriveTrajectory` | Generated a path and used RAMSETE, but converted its output back to normalized arcade inputs using old drivetrain constants. Finished by checking for precisely zero computed wheel speeds. | **Kept** trajectory generation and RAMSETE. **Changed** the configuration and waypoints to SI, reused drivetrain kinematics, and passed `vx` and `omega` directly to `drive()`. Ends at the trajectory duration and calls `stop()`. | The drivetrain already accepts RAMSETE's outputs. Completion no longer depends on floating-point speed values being exactly zero. |
 | `ResetXY` | Constructed an odometry pose from positional arguments `x`, `y`, and `headingDegrees`, written for the old inch-based code. | **Changed** the arguments to `x_m`, `y_m`, and `heading_rad`. **Kept** the same odometry reset operation. | Makes the pose match the drivetrain's units. Convert old inch coordinates with `× 0.0254`. |
@@ -155,6 +155,10 @@ amalgamation of Dr. Panov's and my codes.
 # Stage 1
 
 **Objective: PID controller for turning, fix units**
+
+The starting code in `Lesson13C/` calculates `YAW_KP * yaw_error_rad` by
+hand. In `stage1/`, `AimToDirection` uses WPILib’s `PIDController` with I
+and D set to zero and adds a pause on every eighth in-place aiming update.
 
 
 ### The "B" button overshoots if we don't slow down the turning rate
@@ -218,7 +222,7 @@ In my mind, I'm imagining a face that is detected near the bottom left corner of
 We can take two different paths:
 * the dashed line shows us center the face then move closer, so that the person's face moves up to the top of the image.
 * the solid curved line shows us accomplishing both tasks at once.
-* We already have one "acceptance zone" for centering the face, which is that the bounding box has to be within `HEADING_TOLERANCE_RAD` radians of the
+* We already have one "acceptance zone" for centering the face, which is that the bounding box has to be within `YAW_TOLERANCE_RAD` radians of the
 middle of the image. The middle of the image is horizontal-angle=0 so we
 didn't have to explicitly specify it.
 * We can define a second vertical "acceptance zone" as the angle above

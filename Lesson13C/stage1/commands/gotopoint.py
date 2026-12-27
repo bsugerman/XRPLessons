@@ -73,8 +73,8 @@ class GoToPoint(commands2.Command):
                     min(abs(forward), k.POINT_TRANSLATE_KP * distance), forward
                 )
 
-        limit = k.MAX_ANGULAR_SPEED_RADPS
-        turn_rate = max(-limit, min(limit, k.HEADING_KP * error))
+        limit = k.MAX_OMEGA_RADPS
+        turn_rate = max(-limit, min(limit, k.YAW_KP * error))
         self.drivetrain.drive(forward, turn_rate)
 
     def end(self, interrupted: bool) -> None:

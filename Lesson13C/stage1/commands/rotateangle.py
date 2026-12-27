@@ -14,17 +14,17 @@ from subsystems.drivetrain import Drivetrain
 
 class RotateAngle(commands2.Command):
     def __init__(
-        self, drivetrain: Drivetrain, angle_rad: float, turn_rate_radps: float
+        self, drivetrain: Drivetrain, angle_rad: float, omega_radps: float
     ) -> None:
         """Turn by a signed angle. Positive is counterclockwise (left)."""
         super().__init__()
         if not 0.0 < abs(angle_rad) < math.pi:
             raise ValueError("The relative angle must be nonzero and smaller than pi radians")
-        if turn_rate_radps <= 0.0:
+        if omega_radps <= 0.0:
             raise ValueError("Pass a positive turn rate; the angle sets the direction")
         self.angle_rad = angle_rad
-        self.turn_rate_radps = math.copysign(
-            min(turn_rate_radps, k.MAX_ANGULAR_SPEED_RADPS), angle_rad
+        self.omega_radps = math.copysign(
+            min(omega_radps, k.MAX_OMEGA_RADPS), angle_rad
         )
         self.drivetrain = drivetrain
         self.addRequirements(drivetrain)
@@ -34,7 +34,7 @@ class RotateAngle(commands2.Command):
         self.start_heading = self.drivetrain.getHeading()
 
     def execute(self) -> None:
-        self.drivetrain.drive(0.0, self.turn_rate_radps)
+        self.drivetrain.drive(0.0, self.omega_radps)
 
     def end(self, interrupted: bool) -> None:
         self.drivetrain.stop()

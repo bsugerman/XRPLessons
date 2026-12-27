@@ -36,7 +36,7 @@ class FollowObject(commands2.Command):
             drivetrain: Drivetrain,
             fwd_step_seconds=0.5,
             stop_when: StopWhen | None = None,
-            omega_max: float = k.MAX_ANGULAR_SPEED_RADPS,
+            omega_max: float = k.MAX_OMEGA_RADPS,
             approach_speed_mps: float = k.FOLLOW_APPROACH_SPEED_MPS):
         super().__init__()
 
@@ -78,7 +78,7 @@ class FollowObject(commands2.Command):
             drive = AimToDirection(
                 direction,
                 self.drivetrain,
-                max_turn_rate_radps = self.omega_max,
+                max_omega_radps = self.omega_max,
                 forward_speed_mps = self.approach_speed_mps
             )
             newSubcommand = drive.withTimeout(self.fwdStepSeconds)
@@ -86,7 +86,7 @@ class FollowObject(commands2.Command):
             newSubcommand = AimToDirection(
                 direction,
                 self.drivetrain,
-                max_turn_rate_radps = self.omega_max,
+                max_omega_radps = self.omega_max,
                 )
 
         self.minDetectionIndex = None  # invalidate the current detection, because the robot is about to move

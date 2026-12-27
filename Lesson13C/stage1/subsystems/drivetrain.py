@@ -257,7 +257,7 @@ class Drivetrain(commands2.Subsystem):
     def drive(self,
               forwardMetersPerSecond: float,
               turnRadiansPerSecond: float,
-              omega_max: float = k.MAX_ANGULAR_SPEED_RADPS,
+              omega_max: float = k.MAX_OMEGA_RADPS,
               ) -> None:
         """Request a chassis velocity: forward speed and turn rate."""
 
@@ -301,7 +301,7 @@ class Drivetrain(commands2.Subsystem):
         # counterclockwise, while positive joystick X means "turn right."
         self.drive(
             forward * k.MAX_SPEED_MPS,
-            -rotation * k.MAX_ANGULAR_SPEED_RADPS,
+            -rotation * k.MAX_OMEGA_RADPS,
         )
 
     def tankDrive(self, left: float, right: float, square: bool = False) -> None:

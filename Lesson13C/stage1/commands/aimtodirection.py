@@ -16,37 +16,37 @@ from subsystems.drivetrain import Drivetrain
 
 
 class AimToDirection(commands2.Command):
-    """Aim at a field heading; positive turn rate is counterclockwise."""
+    """Aim at a field yaw; positive turn rate is counterclockwise."""
 
     def __init__(
         self,
-        heading: Rotation2d | Callable[[], Rotation2d],
+        yaw: Rotation2d | Callable[[], Rotation2d],
         drivetrain: Drivetrain,
-        max_turn_rate_radps: float = k.MAX_ANGULAR_SPEED_RADPS,
+        max_omega_radps: float = k.MAX_OMEGA_RADPS,
         forward_speed_mps: float = 0.0,
     ) -> None:
         super().__init__()
 
-        self.heading = heading
-        self.max_turn_rate_radps = min(abs(max_turn_rate_radps), k.MAX_ANGULAR_SPEED_RADPS)
+        self.yaw = yaw
+        self.max_omega_radps = min(abs(max_omega_radps), k.MAX_OMEGA_RADPS)
         self.forward_speed_mps = max(-k.MAX_SPEED_MPS, min(k.MAX_SPEED_MPS, forward_speed_mps))
         self.drivetrain = drivetrain
         self.addRequirements(drivetrain)
 
-        self.heading_pid = PIDController(k.HEADING_KP, 0.0, 0.0)
-        self.heading_pid.enableContinuousInput(-math.pi, math.pi)
-        self.heading_pid.setTolerance(k.HEADING_TOLERANCE_RAD)
+        self.yaw_pid = PIDController(k.YAW_KP, 0.0, 0.0)
+        self.yaw_pid.enableContinuousInput(-math.pi, math.pi)
+        self.yaw_pid.setTolerance(k.YAW_TOLERANCE_RAD)
 
     def initialize(self) -> None:
-        target = self.heading() if callable(self.heading) else self.heading
-        self.heading_pid.reset()
-        self.heading_pid.setSetpoint(target.radians())
+        target = self.yaw() if callable(self.yaw) else self.yaw
+        self.yaw_pid.reset()
+        self.yaw_pid.setSetpoint(target.radians())
         self.n_updates = 0
 
     def execute(self) -> None:
-        turn_rate = self.heading_pid.calculate(self.drivetrain.getHeading().radians())
-        if self.heading_pid.atSetpoint():
-            turn_rate = 0.0
+        omega = self.yaw_pid.calculate(self.drivetrain.getHeading().radians())
+        if self.yaw_pid.atSetpoint():
+            omega = 0.0
         elif self.forward_speed_mps == 0.0:
             # pause 1 update (20 ms) every SEARCH_TURN_DUTY_CYCLE:
             self.n_updates += 1
@@ -55,8 +55,8 @@ class AimToDirection(commands2.Command):
                 return
 
         self.drivetrain.drive(self.forward_speed_mps,
-                              turn_rate,
-                              omega_max = self.max_turn_rate_radps)
+                              omega,
+                              omega_max = self.max_omega_radps)
 
     def end(self, interrupted: bool) -> None:
         self.drivetrain.stop()
@@ -64,6 +64,6 @@ class AimToDirection(commands2.Command):
     def isFinished(self) -> bool:
         return (
             self.forward_speed_mps == 0.0
-            and self.heading_pid.atSetpoint()
-            and abs(self.drivetrain.getGyroVelocityZ()) <= k.HEADING_RATE_TOLERANCE_RADPS
+            and self.yaw_pid.atSetpoint()
+            and abs(self.drivetrain.getGyroVelocityZ()) <= k.OMEGA_TOLERANCE_RADPS
         )
