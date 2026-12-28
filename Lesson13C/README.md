@@ -36,12 +36,16 @@ Note: The [Lesson 11 camera
 
 **Stage 2**
 
-* The actual drive sequence: Detect a face, drive forward to the person. 
+* Detect a face and drive forward to the person. 
 
 **Stage 3**
 
-* Another object detector for facial expressions, and make the tail wag
-when the person smiles. 
+* Rotate in place until it finds a person, then drive up to them.
+
+## Stage 4**
+
+* Add another object detector for facial expressions, and make the tail wag
+when the person smiles after the robot drives up to them. 
 
 
 ## Why bother? Because you might need an autonomous command sequence like
@@ -205,15 +209,8 @@ need to use the same "duty cycle" idea there too.
 
 # Stage 2
 
-Now we need to code up the actual full drive sequence:
-
-- [ ] Turn until it finds a face
-- [ ] Drive to it, up until some criteria is met
-- [ ] Wag the tail
-- [ ] Back up, start turning again.
-
-
-We need to figure out which of these we want to use:
+Now we need to code up both centering the person's face and driving up to them.
+First, we need to figure out the sequencing. Here are a few examples. 
 
 1. Detect a face, center the face, then drive forward some distance and assume it stays centered (two completely unrelated motion sequences)
 2. Detect a face, center the face, then drive forward making sure we keep the
@@ -252,7 +249,7 @@ this, either we substantially rewrite `FollowObject` and
 still trying to follow any object by its bounding box, but I don't
 want to mess with how FollowObject is used in autonomous commands in
 Lesson12, in case you want to play with those. So I'm going to call
-this new command "ApproachBBox". 
+this new command **"ApproachBBox"**. 
 
 What constants do we need? Now worrying about the exact names, we need:
 
@@ -271,44 +268,58 @@ right bookkeeping.
 
 For the "vertical acceptance zone," ,y camera has a vertical field of
 view (FOV) of 46 degrees, so measurements on the image will run from
--23 degrees to +23 degrees. Note that this is not 23 deg above/below horizontal, but above the middle of the image. "Pitch" is the angle of the camera above horionztal, so we can't use "pitch" here. I think I'm going to use the greek
-letter "phi", as the angle above/below the middle of the image frame. Quite
-randomly, I've decied that this exclusion zone will be 4 degrees thick, and I want the top of the zone to
-be at least 6 degrees away from the top of the image. So the zone will run
-from 6-10 degrees away from the top of the image, or 13-17
-degrees above the middle. My constants will be `APPROACH_PHI_RAD = np.radians(15)`
-and `APPORACH_PHI_TOLERANCE_RAD = np.radians(2)`.
+-23 degrees to +23 degrees. Note that this is not 23 deg above/below
+horizontal, but above the middle of the image. "Pitch" is the angle of
+the camera above horionztal, so we can't use "pitch" here. I think I'm
+going to use the greek letter "phi", as the angle above/below the
+middle of the image frame. Quite randomly, I've decied that this
+exclusion zone will be 4 degrees thick, and I want the top of the zone
+to be at least 6 degrees away from the top of the image. So the zone
+will run from 6-10 degrees away from the top of the image, or 13-17
+degrees above the middle. My constants will be `APPROACH_PHI_RAD =
+np.radians(15)` and `APPROACH_PHI_TOLERANCE_RAD = np.radians(2)`.
 
-* I like using the top of the bounding box rather than its center for this
-"acceptance zone" because that means the whole face stays in the image. Also
-this zone needs to not include the top of the image, because in that case,
-the person's forehead could start to go off the image. 
-* For this stage, I'm going to start with the dashed line path, rather
-than trying to perform everything at once.
-* Once the person's face is in the right zones, the robot will stop and wag.
-* I want the robot to back up back to approximately where it started. I can accomplish this by using the robot's odometry. Before it starts moving at all toward a face, it will save its pose as `start_pose = self.drivetrain.getPose()` and then when I'm ready for it to go back, it can determine where it is right now by `relative_pose = drivetrain.getPose().relativeTo(start_pose)`, and I can use that Delta-x and Delta-y to issue commands to go back to where it started. For this part, we will use the built in `LTVUnicycleController` in WPILib,
-to figure out how to get us from point A to point B automatically. 
-* Once all this works, I can try out a new `ApproachFace` command to do
-the curved path. 
+### The `ApproachBox()` Command
 
-![Sketch of robot looking at a person](images/orientation.png)
+Writing ApproachBox() was deceptively simple as an ordinary `commands2.Command`.  In the `__init__`, create a separate PID controller for yaw and for
+driving toward the person. I had no idea what `kP` to use for driving so I
+set it to 1 and got pretty lucky. Then we need the four required functions:
+* `initialize` resets the PID controls and sets their Setpoints
+* `execute` finds the PID output and sends it into `drivetrain.drive()`
+* `end` just stops the drivetrain
+* `isFinished` just returns False, because we're going to run this until
+the user lets go of Button B.
 
-Here's another sketch, roughly to scale. It shows that the robot
-looking at an average kid from a distance of about 6-1/2 feet away
-will place their face around the vertical middle of the frame, if the
-camera is angled about 30-deg up. Clearly the robot will have to move
-a few feet forward for the top of this kid's head to fit in the
-acceptance zone. I'll have to adjust the angle of the camera once I
-put this on the ground and try it. Note that there are no calculations
-that I have to do based on the angle of the camera for this use
-case. All I have to do is get the robot close enough to the kid to fit
-top of the bounding box into that zone, which a PID controller does on
-its own.
-
-
+Some nuances in `execute`: Periodic updates about 50 times a second but
+the camera only does 10-30 frames per sec, so sometimes the command will
+receive the same image more than once. So it needs to know to ignore
+getting the same image number multiple times. But if the timestamp on
+the image gets too old, the camera might have stopped working and we should
+stop the drive. Also, when the setpoints for both yaw and phi are reached,
+a boolean attribute should go positive so that `robotcontainer` can do
+an action, like wag the tail. 
 
 
 # Stage 3
+
+Now we need to code up the actual full drive sequence:
+
+- [ ] Turn until it finds a face
+- [ ] Drive to it the face and do some action (e.g. wag the tail for now)
+- [ ] Back up, start turning again.
+
+I want the robot to back up back to approximately where it started. We
+can accomplish this by using the robot's odometry. Before it starts
+moving at all toward a face, we can save its pose as `start_pose =
+self.drivetrain.getPose()` and then when we're ready for it to go back,
+it can determine where it is right now by `relative_pose =
+drivetrain.getPose().relativeTo(start_pose)`. Then we use that
+Delta-x and Delta-y to issue commands to go back to where it
+started. For this, we can use the built in
+`LTVUnicycleController` in WPILib to figure out how to get us from
+point A to point B automatically.
+
+# Stage 4
 
 Now we need to introduce a 2nd object detector for facial expressions, and tie
 the tail wag to them smiling (or looking "happy")
