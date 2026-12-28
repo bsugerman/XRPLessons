@@ -229,14 +229,56 @@ And what does it mean to "drive up to the person?"
 
 In my mind, I'm imagining a face that is detected near the bottom left corner of the image. We ultimately want that face to end up somewhere near the top and centered horizontally, like this schematic
 ![Schematic of moving the face bounding box](images/schematic.png)
-We can take two different paths:
+We can take many different paths:
 * the dashed line shows us center the face then move closer, so that the person's face moves up to the top of the image.
 * the solid curved line shows us accomplishing both tasks at once.
-* We already have one "acceptance zone" for centering the face, which is that the bounding box has to be within `YAW_TOLERANCE_RAD` radians of the
-middle of the image. The middle of the image is horizontal-angle=0 so we
-didn't have to explicitly specify it.
-* We can define a second vertical "acceptance zone" as the angle above
-image center and the tolerance.
+
+The code in Stage 1 is already set up to do the first part of
+this. Turn a bit, drive forward a bit, pause, then repeat. We could
+easily define a "vertical accpetance zone" as the band above image
+center, and set `forward_speed=0` when the top of the bounding box
+reaches that zone. But I don't like this, because what happens if the
+robot overshoots or the person moves? The robot has no way to
+intelligently fix its situation. But a PID controller for distance
+would know to move the robot backward in that situation.
+
+So honestly I'd rather code up the curved path right away. We can run
+two PID controllers, one for the yaw angle to center the face, and
+another for the forward motion to put the top of the bounding box in
+an acceptable zone. Then we pass the output of each PID controller
+into `drivetrain.drive(forward_motion,yaw_angle)`.  To accomplish
+this, either we substantially rewrite `FollowObject` and
+`AimToDirection`, or we introduce a new command.  In essence, we're
+still trying to follow any object by its bounding box, but I don't
+want to mess with how FollowObject is used in autonomous commands in
+Lesson12, in case you want to play with those. So I'm going to call
+this new command "ApproachBBox". 
+
+What constants do we need? Now worrying about the exact names, we need:
+
+* maximum angular speed for turning
+* maximum linear speed for approaching
+* P (and maybe I,D) for turning
+* P (and maybe I,D) for approaching. 
+* the two acceptance zones for the bounding box:
+  - the zone into which we must turn so the center of the bounding box is centered horizontally
+  - the zone into which we must place the top of the bounding box so we are
+  close enough. 
+* A duty cycle for how often to pause the turn or approach
+
+We already have a number of these defined so we just need to do the
+right bookkeeping.
+
+For the "vertical acceptance zone," ,y camera has a vertical field of
+view (FOV) of 46 degrees, so measurements on the image will run from
+-23 degrees to +23 degrees. Note that this is not 23 deg above/below horizontal, but above the middle of the image. "Pitch" is the angle of the camera above horionztal, so we can't use "pitch" here. I think I'm going to use the greek
+letter "phi", as the angle above/below the middle of the image frame. Quite
+randomly, I've decied that this exclusion zone will be 4 degrees thick, and I want the top of the zone to
+be at least 6 degrees away from the top of the image. So the zone will run
+from 6-10 degrees away from the top of the image, or 13-17
+degrees above the middle. My constants will be `APPROACH_PHI_RAD = np.radians(15)`
+and `APPORACH_PHI_TOLERANCE_RAD = np.radians(2)`.
+
 * I like using the top of the bounding box rather than its center for this
 "acceptance zone" because that means the whole face stays in the image. Also
 this zone needs to not include the top of the image, because in that case,
@@ -263,15 +305,6 @@ case. All I have to do is get the robot close enough to the kid to fit
 top of the bounding box into that zone, which a PID controller does on
 its own.
 
-My camera has a vertical field of view (FOV) of 46 degrees, so measurements
-on the image will run from -23 degrees to +23 degrees. I'm going
-to define the angular size of this exclusion zone to be 4 degrees, and
-I want the top of the zone to be at least 6 degrees away from the top
-of the image to start with. I'm going to call `phi` the angle above
-the middle of the image, which in this case will run from 6-10 degrees
-away from the top of the image, or 13-17 degrees above the middle. So
-I need `FACE_PHI_RAD = np.radians(15)` and `FACE_PHI_TOLERANCE_RAD =
-np.radians(2)`.  
 
 
 

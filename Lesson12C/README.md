@@ -282,7 +282,7 @@ class FollowObject(SequentialCommandGroup):
     def target_heading(self):
         return self.target_heading_deg
 ```
-and to actually use this, we have to update `robotcontainer.py` to request
+vand to actually use this, we have to update `robotcontainer.py` to request
 a stop when button B is released.
 ```
 b_button = self.gamepad.b()
