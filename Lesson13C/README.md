@@ -16,33 +16,26 @@ Are you ready?
 
 **Stage 1**
 
-* A PID controller for turning, that can make bigger turns when the
-face is far from the center, pause for a second to make a new
-measurement, and repeat.  That will be a lot smoother than the
-"bang-bang" method we have currently.
+* Write a new command to both center a person's face in the image and drive toward it
+using PID controllers. We need to select a stopping criteria for driving
+toward the person based on where their face is in the image.
 
-* A separate method to turn to find a person, so we can deal with blur.
+* Pause very briefly every now and then to ensure that we get a frame
+without blur.
 
-* In both cases, we will have to test how fast the robot can turn and
-still be able to detect a face, so there will be some hands-on
-  experimentation. Use **VGA (640 x 480)** at the camera for these tests.
+* We'll probably need **VGA (640 x 480)** from the camera for these tests.
 
-Note: The [Lesson 11 camera
-  sketch](../Lesson11/CameraWebServer/CameraWebServer.ino) defaults to
-  SVGA. You need to edit and redeploy it to make VGA the setting after
-  every reset.  To try VGA without uploading, select it in the camera
-  web page's resolution control, then close the browser stream before
-  launching Stage 1.
+Note: In the [Lesson 11 camera
+  sketch](../Lesson11/CameraWebServer/CameraWebServer.ino), if you are
+  streaming in SVGA, you need to edit and redeploy it to make VGA the
+  setting after every reset.  
 
 **Stage 2**
 
-* Detect a face and drive forward to the person. 
+* Rotate in place until it finds a person, drive up to them, then
+back away. 
 
-**Stage 3**
-
-* Rotate in place until it finds a person, then drive up to them.
-
-## Stage 4**
+** Stage 3**
 
 * Add another object detector for facial expressions, and make the tail wag
 when the person smiles after the robot drives up to them. 
@@ -158,56 +151,7 @@ amalgamation of Dr. Panov's and my codes.
 
 # Stage 1
 
-**Objective: PID controller for turning**
-
-`AimToDirection()` uses a hand-written proportional controller. We've
-used the WPILib's PID controller already, so let's change `AimToDirection()`
-to do that as well. I've called mine `self.yaw_pid` using the constant
-`k.KAW_KP` and keeping the `D` and `I` terms zero (for now). 
-
-
-### The "B" button overshoots if we don't slow down the turning rate
-
-Using the PID controller, the robot would wildly overshoots trying to
-point at my face. No matter how much "PID" tuning I did (including
-adding `D` and `I` terms), I could never slow it down enough. I also
-tried lowering the `k.MAX_OMEGA_RADPS` to an absurdly small number
-below 1 deg/sec, and it didn't slow down the angular speed nor help
-with this overshoot problem.
-
-I finally figured it out: the motors we are using have to overcome a
-lot of static friction to spin, and once they do spin, they spin
-pretty fast. Early on, we added feedforward and the `DRIVE_kS` term to
-overcome statis friction.  Lowering `DRIVE_kS` just means the motors
-whine more before they spin. But once they start spinning, they spin
-pretty fast.  Lowering `DRIVE_kP` has a minimal effect, since the
-proportional term is just to control the angular velocity once we
-overcome static friction. As I just said, once they spin, their
-slowest spin speed is still pretty fast. The solution here is to do
-"pulse width modulation," or a "bang bang" controller where you turn
-the motor on and off rapidly. That's quite different from what
-Lesson12 does, where the pause between turns is quite long. Our motors
-are already using pulse-width modulation to run in the first place,
-and I didn't feel like editing that. So instead I've done a sneaky
-hack: We know that every `periodic()` function runs about once per 20
-ms. What if we let it turn the robot for _N_ updates, then pause once?
-I put a counter into the `initialize()` function of `AimToDirection`,
-and then in `execute`, I issue `self.drivetrain.stop()` every
-`k.SEARCH_TURN_DUTY_CYCLE` updates. Bingo!  Works pretty well. I'm
-allowing the motors to spin really fast, but only for a fraction of a
-second each time, with a minute pause in between.
-
-At this point, the 1st three tasks are done:
-
-- [x] A PID controller for turning. 
-
-- [x]  The millisec pauses help solve the motion blur problem while turning. 
-
-- [x] We will still have to test blur when driving forward. We might
-need to use the same "duty cycle" idea there too. 
-
-
-# Stage 2
+**Objective: PID controllers for turning and moving forward**
 
 Now we need to code up both centering the person's face and driving up to them.
 First, we need to figure out the sequencing. Here are a few examples. 
@@ -219,20 +163,25 @@ First, we need to figure out the sequencing. Here are a few examples.
 
 And what does it mean to "drive up to the person?"
 
-1. Go forward a fixed distance for everyone? This is what is coded in Lesson 12
+1. Go forward a fixed distance for everyone? 
 2. Go forward until the face is at a certain place on the image (like the
  top 1/4 of the image frame)?
 3. Something else
 
-In my mind, I'm imagining a face that is detected near the bottom left corner of the image. We ultimately want that face to end up somewhere near the top and centered horizontally, like this schematic
+I think every problem deserves a picture to help solve it. 
+In my mind, I'm imagining a face that is first detected near the
+bottom left corner of the image. We ultimately want that face to end
+up somewhere near the top and centered horizontally, like this
+schematic
 ![Schematic of moving the face bounding box](images/schematic.png)
-We can take many different paths:
+We can take many different paths, with two extremes being
 * the dashed line shows us center the face then move closer, so that the person's face moves up to the top of the image.
 * the solid curved line shows us accomplishing both tasks at once.
 
-The code in Stage 1 is already set up to do the first part of
-this. Turn a bit, drive forward a bit, pause, then repeat. We could
-easily define a "vertical accpetance zone" as the band above image
+We already have the ability to turn toward and approach an object from
+Dr. Panov, in `commands/followobject.py`: 
+turn a bit, drive forward a bit, pause, then repeat. We could
+define a "vertical accpetance zone" as the band above image
 center, and set `forward_speed=0` when the top of the bounding box
 reaches that zone. But I don't like this, because what happens if the
 robot overshoots or the person moves? The robot has no way to
@@ -243,17 +192,16 @@ So honestly I'd rather code up the curved path right away. We can run
 two PID controllers, one for the yaw angle to center the face, and
 another for the forward motion to put the top of the bounding box in
 an acceptable zone. Then we pass the output of each PID controller
-into `drivetrain.drive(forward_motion,yaw_angle)`.  To accomplish
+into `drivetrain.drive(forward_speed,yaw_speed)`.  To accomplish
 this, either we substantially rewrite `FollowObject` and
 `AimToDirection`, or we introduce a new command.  In essence, we're
 still trying to follow any object by its bounding box, but I don't
 want to mess with how FollowObject is used in autonomous commands in
-Lesson12, in case you want to play with those. So I'm going to call
-this new command **"ApproachBBox"**. 
+Lesson12. So I'm going to write a new command **"ApproachBBox"**. 
 
-What constants do we need? Now worrying about the exact names, we need:
+What constants do we need? Without worrying about the exact names, we need:
 
-* maximum angular speed for turning
+* maximum angular speed for turning 
 * maximum linear speed for approaching
 * P (and maybe I,D) for turning
 * P (and maybe I,D) for approaching. 
@@ -261,12 +209,11 @@ What constants do we need? Now worrying about the exact names, we need:
   - the zone into which we must turn so the center of the bounding box is centered horizontally
   - the zone into which we must place the top of the bounding box so we are
   close enough. 
-* A duty cycle for how often to pause the turn or approach
 
 We already have a number of these defined so we just need to do the
 right bookkeeping.
 
-For the "vertical acceptance zone," ,y camera has a vertical field of
+For the "vertical acceptance zone," my camera has a vertical field of
 view (FOV) of 46 degrees, so measurements on the image will run from
 -23 degrees to +23 degrees. Note that this is not 23 deg above/below
 horizontal, but above the middle of the image. "Pitch" is the angle of
@@ -290,17 +237,48 @@ set it to 1 and got pretty lucky. Then we need the four required functions:
 * `isFinished` just returns False, because we're going to run this until
 the user lets go of Button B.
 
-Some nuances in `execute`: Periodic updates about 50 times a second but
+Some nuances in `execute`: `Periodic` updates about 50 times a second but
 the camera only does 10-30 frames per sec, so sometimes the command will
-receive the same image more than once. So it needs to know to ignore
+receive the same image more than once. It needs to know to ignore
 getting the same image number multiple times. But if the timestamp on
 the image gets too old, the camera might have stopped working and we should
 stop the drive. Also, when the setpoints for both yaw and phi are reached,
 a boolean attribute should go positive so that `robotcontainer` can do
-an action, like wag the tail. 
+an action, like wag the tail. Finally, we need to clip the angular and
+linear speeds to whatever maximum values we define in constants. 
+
+### My code dramatically overshoots the turn.
+
+Using the PID controller for yaw, my robot wildly overshoots trying to
+point at my face. No matter how much "PID" tuning I do (including
+adding `D` and `I` terms), I can never slow it down enough. I 
+tried lowering the `k.MAX_OMEGA_RADPS` to an absurdly small number
+below 1 deg/sec, and it didn't slow down the angular speed nor help
+with this overshoot problem.  The cause is subtle but super important:
+
+The motors we are using have to overcome a lot of static friction to
+spin, and once they do spin, they spin pretty fast. Early on, we added
+feedforward and the `DRIVE_kS` term to overcome static friction.
+Lowering `DRIVE_kS` just means the motors whine more before they
+spin. But once they start spinning, they spin pretty fast.  Lowering
+`DRIVE_kP` has a minimal effect, since the proportional term is just
+to control the angular velocity **once we overcome static friction.**
+What do you do if the slowest spinning speed is still too fast?
+
+One solution is to use "pulse width modulation," or a "bang bang"
+controller where you turn the motor on and off rapidly. That's quite
+different from what Lesson12 does, where the pause between turns is
+quite long. I looked into this, and our two motors are already using
+pulse-width modulation to run in the first place; I didn't feel
+like editing that. So instead I've done a sneaky hack: We know that
+every `periodic()` function runs about once per 20 ms. What if we let
+it turn the robot for _N_ updates, then pause once?  I put a counter
+into the `__init__()` `ApproachBBox`, and then I update it every time we call `execute`. Then I defined a constant `k.SEARCH_TURN_DUTY_CYCLE=8`, and every 8 updates, I pause the motor by calling `self.drivetrain.stop()`. I'm still
+allowing the motors to spin really fast, but only for a fraction of a
+second each time, with a teeny pause in between.
 
 
-# Stage 3
+# Stage 2
 
 Now we need to code up the actual full drive sequence:
 
@@ -319,7 +297,7 @@ started. For this, we can use the built in
 `LTVUnicycleController` in WPILib to figure out how to get us from
 point A to point B automatically.
 
-# Stage 4
+# Stage 3
 
 Now we need to introduce a 2nd object detector for facial expressions, and tie
 the tail wag to them smiling (or looking "happy")

@@ -70,11 +70,11 @@ class GoToPoint(commands2.Command):
             forward = self.speed_mps
             if self.slow_down:
                 forward = math.copysign(
-                    min(abs(forward), k.POINT_TRANSLATE_KP * distance), forward
+                    min(abs(forward), k.POINT_TRANSLATE_kP * distance), forward
                 )
 
         limit = k.MAX_OMEGA_RADPS
-        turn_rate = max(-limit, min(limit, k.YAW_KP * error))
+        turn_rate = max(-limit, min(limit, k.YAW_kP * error))
         self.drivetrain.drive(forward, turn_rate)
 
     def end(self, interrupted: bool) -> None:

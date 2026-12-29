@@ -21,12 +21,7 @@ from subsystems.cvcamera import CVCamera
 from subsystems.arm import Arm
 
 from commands.arcadedrive import ArcadeDrive
-from commands.drivedistance import DriveDistance
-from commands.drivetrajectory import DriveTrajectory
-from commands.followobject import FollowObject, StopWhen
-from commands.findobject import FindObject
-#from commands.gotopoint import GoToPoint
-#from commands.followline import FollowLine
+from commands.approachbbox import ApproachBBox
 from commands.tailwag import WAG_CENTER_DEGREES, threeWags, watchBumper
 
 from helpers import detection
@@ -93,15 +88,16 @@ class RobotContainer:
     def configureButtonBindings(self):
         """Use this method to define your button->command mappings"""
 
-        follow_object = FollowObject(
+        approach = ApproachBBox(
             self.camera,
             self.drivetrain,
-            fwd_step_seconds=0
         )
         teleop = Trigger(wpilib.DriverStation.isTeleopEnabled)
-        (teleop & self.gamepad.b()).whileTrue(follow_object)
+        (teleop & self.gamepad.b()).whileTrue(approach)
         wag = threeWags(self.arm)
         (teleop & self.gamepad.a()).onTrue(wag)
+        (teleop & Trigger(lambda: approach.arrived)).onTrue(wag)
+
         
     def updateStatusLed(self) -> None:
         self.status.setLed(wpilib.DriverStation.isTeleopEnabled())

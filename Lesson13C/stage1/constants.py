@@ -123,8 +123,8 @@ DISTORTION_COEFFS = np.array([-0.15654,0.67781,-0.0015238,0.00088922,-1.1866])
 # ------------------------------------------------------------------
 # Motion command constants
 # ------------------------------------------------------------------
-YAW_KP =  0.0039 * MAX_OMEGA_RADPS / math.radians(1.0)
-YAW_TOLERANCE_RAD = math.radians(3.0)
+YAW_kP =  0.0039 * MAX_OMEGA_RADPS / math.radians(1.0)
+YAW_TOLERANCE_RAD = math.radians(2.0)
 OMEGA_TOLERANCE_RADPS = math.radians(45.0)
 SEARCH_OMEGA_RADPS = 0.60  # RotateAngle caps this at MAX_OMEGA_RADPS.
 SEARCH_TURN_DUTY_CYCLE = 8  # Pause on every eighth in-place aiming update.
@@ -132,7 +132,7 @@ FOLLOW_APPROACH_SPEED_MPS = 0.15
 FOLLOW_YAW_TOLERANCE_RAD = math.radians(HORIZONTAL_FOV / 3)
 
 # gotopoint.py constants
-POINT_TRANSLATE_KP = 0.067 * MAX_SPEED_MPS / 0.0254
+POINT_TRANSLATE_kP = 0.067 * MAX_SPEED_MPS / 0.0254
 POINT_APPROACH_RADIUS_M = 0.0508
 POINT_TOLERANCE_M = 0.02
 # Initial yaw error allowed before driving, and the extra correction while driving.
@@ -140,3 +140,10 @@ POINT_ALIGN_YAW_RAD = math.radians(45)
 POINT_YAW_CAP_RAD = math.radians(20)
 POINT_YAW_GAIN = 0.5  # Unitless fraction of the change in target yaw.
 TRAJECTORY_MAX_ACCEL_MPS2 = 0.5
+
+# constants for ApproachBBox
+APPROACH_PHI_RAD = math.radians(15)
+APPROACH_PHI_TOLERANCE_RAD = math.radians(2)
+APPROACH_PHI_kP = 1
+APPROACH_DRIVE_MAX_MPS = 0.2
+APPROACH_DUTY_CYCLE = 8

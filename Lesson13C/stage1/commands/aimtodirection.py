@@ -33,7 +33,7 @@ class AimToDirection(commands2.Command):
         self.drivetrain = drivetrain
         self.addRequirements(drivetrain)
 
-        self.yaw_pid = PIDController(k.YAW_KP, 0.0, 0.0)
+        self.yaw_pid = PIDController(k.YAW_kP, 0.0, 0.0)
         self.yaw_pid.enableContinuousInput(-math.pi, math.pi)
         self.yaw_pid.setTolerance(k.YAW_TOLERANCE_RAD)
 
