@@ -282,20 +282,86 @@ second each time, with a teeny pause in between.
 
 Now we need to code up the actual full drive sequence:
 
-- [ ] Turn until it finds a face
-- [ ] Drive to it the face and do some action (e.g. wag the tail for now)
-- [ ] Back up, start turning again.
+1. Turn until it finds a face
+2. Drive to it the face and do some action (e.g. wag the tail for now). 
+3. Back up, start turning again.
+4. Loop until some stopping criteria.
 
-I want the robot to back up back to approximately where it started. We
-can accomplish this by using the robot's odometry. Before it starts
-moving at all toward a face, we can save its pose as `start_pose =
-self.drivetrain.getPose()` and then when we're ready for it to go back,
-it can determine where it is right now by `relative_pose =
-drivetrain.getPose().relativeTo(start_pose)`. Then we use that
-Delta-x and Delta-y to issue commands to go back to where it
-started. For this, we can use the built in
-`LTVUnicycleController` in WPILib to figure out how to get us from
-point A to point B automatically.
+First question: should this be autonomous? For now, I'm thinking of binding
+a button to it for testing and if I let go of the button, it stops.
+
+Second question: how do we chain these all together into a loop? I'm going to try a `SequentialCommandGroup`.
+
+Third question: do we have all the commands needed? #1 can use
+FindObject(). #2 can use ApproachBBox() and threeWags(). And #3 can
+use `DriveTrajectory()`. So yes, we have everthing we need.
+We can made the command sequenece loop in
+`RobotContainer.py` by adding `.repeatedly()` to the `whileTrue`.
+
+How does the `SequentialCommandGroup` work? In the class `__init__`, you
+define every command you are going to use, and then give them in the proper
+order in the `super().__init__(<list out your commands sequentially>)`.
+
+But there is an important nuance here. To use the `DriveTrajectory()` command,
+we need to know the endpoint, i.e. where the robot should drive back to.
+That is where the robot was right after it detected a face but before
+it started to drive there with `ApproachBBox`. When you define this
+`SayHiLoop()` at the initialization of RobotContainer, you have no idea
+where the robot will be when you push the button to start this sequence.
+And after one loop is done, that endpoint 
+it will probably have changed. So we need a way to measure it during
+the sequence, and pass that value to `DriveTrajectory()` dynamically.
+
+Here is how I did it:
+```
+class SayHiLoop(SequentialCommandGroup):
+    def __init__(self, camera, drivetrain, arm):
+        self.start_pose = None
+        self.drivetrain = drivetrain
+
+        find_face = FindObject(
+            camera, drivetrain,
+            step_degrees=k.FINDOBJECT_STEP_DEG,
+            pause_seconds=k.FINDOBJECT_PAUSE_SEC,
+        )
+        approach = ApproachBBox(camera, drivetrain)
+        return_to_start = DeferredCommand(
+            lambda: DriveTrajectory(drivetrain, endpoint=self.start_pose),
+            drivetrain,
+        )
+
+        super().__init__(
+            find_face,
+            cmd.runOnce(self.save_start_pose),
+            approach.until(lambda: approach.arrived),
+            threeWags(arm),
+            return_to_start,
+        )
+
+    def save_start_pose(self):
+        self.start_pose = self.drivetrain.getPose()
+```
+
+Why do we need to wrap `DriveTrajectory` in both a `lambda` and a
+`DeferredCommand`?
+
+When this command is set up in `RobotContainer`,
+`self.save_start_pose()` runs later, after `FindObject` finishes. If I
+constructed `DriveTrajectory(drivetrain, endpoint=self.start_pose)` up
+front, it would store an endpoint of None. Assigning a pose to
+`self.start_pose` later won't update the endpoint it already stored.
+
+`DeferredCommand` waits until that actual step starts, then creates `DriveTrajectory` with the pose saved in `self.start_pose`. The `lambda` is needed to
+actually put the current value of `self.start_pose` into the definition of
+`DriveTrajectory`.
+
+If this were an autonomous command and I always wanted to robot to
+come right back to where it started, then this DeferedCommand wouldn't
+be necessary. Also, this isn't the only way to solve this problem. We
+could just as easily change DriveTrajectory to accept a function that
+supplies the endpoint, like AimToDirection does. But I thought this
+was a good lesson for using the advanced command feature.
+
 
 # Stage 3
 
