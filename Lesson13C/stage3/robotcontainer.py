@@ -32,9 +32,6 @@ import constants as k
 
 
 
-
-
-
 class RobotContainer:
     def __init__(self, nocamera=False) -> None:
         self.status = xrp.XRPOnBoardIO()

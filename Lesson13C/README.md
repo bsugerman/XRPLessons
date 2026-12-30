@@ -453,3 +453,8 @@ W0000 00:00:1798669441.652197 3310883 inference_feedback_manager.cc:114] Feedbac
 W0000 00:00:1798669441.652337 3310883 inference_feedback_manager.cc:114] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
 ```
 They're very annoying but you can annoy them. 
+
+# Stage 4
+
+Now change the sayhiloop.py to call the WatchGesture() function and react
+depending on its `finished` attribute. Done!
