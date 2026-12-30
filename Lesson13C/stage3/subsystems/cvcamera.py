@@ -4,6 +4,7 @@ import cv2
 import commands2
 
 from helpers import detection
+import constants as k
 
 from wpilib import Timer
 
@@ -14,12 +15,14 @@ class CVCamera(commands2.Subsystem):
             horizontal_fov_degrees=70,
             vertical_fov_degrees=50,
             max_fps=10,
+            transpose=False,
             detector=None):
         """
 
         :param horizontal_fov_degrees: horizontal field of view for the camera (for example, 70 degrees)
         :param vertical_fov_degrees: vertical field of view for the camera (for example, 50 degrees)
         :param max_fps: maximum frames per second on which detection will be performed (for example, 10)
+        :param transpose: True if you mounted camera vertically
         :param detector: callable that returns an (x,y,w,h) bounding box or None (args: frame, tracker, previous_box)
         """
         super().__init__()
@@ -43,6 +46,9 @@ class CVCamera(commands2.Subsystem):
         self.max_fps = max_fps
         self.horizontal_fov_degrees = horizontal_fov_degrees
         self.vertical_fov_degrees = vertical_fov_degrees
+        self.transpose = transpose
+        self.undistort =  hasattr(k,'CAMERA_MATRIX') & hasattr(k,'DISTORTION_COEFFS')
+
 
         self._lock = Lock()
         self._camera = None
@@ -70,17 +76,22 @@ class CVCamera(commands2.Subsystem):
             self.last_detected_size_degrees,
         )
 
+    def get_latest_frame(self):
+        # useful if we need to access this info from outside this code
+        with self._lock:
+            return self.frame, self.frame_index
+
     def periodic(self):
         t = Timer.getFPGATimestamp()
         if t - self.last_detected_time < 0.5 / self.max_fps:
             return  # too early to detect again
-        with self._lock:
-            frame, index = self.frame, self.frame_index
+        frame, index = self.get_latest_frame()
         if index == self.last_detected_index or frame is None:
             return  # nothing new to detect
 
-        self.last_detected_bbox = self.detect(frame)
-        self.last_detected_frame, self.last_detected_index, self.last_detected_time = frame, index, t
+        preview_frame = frame.copy()
+        self.last_detected_bbox = self.detect(preview_frame)
+        self.last_detected_frame, self.last_detected_index, self.last_detected_time = preview_frame, index, t
         self.set_last_detected_coordinates_degrees()
 
         if self.on_preview_frame is not None:
@@ -143,6 +154,10 @@ class CVCamera(commands2.Subsystem):
             t = after
         success, frame = self._camera.retrieve()  # and decode just that last frame
         if success:
+            if self.undistort:
+                frame = cv2.undistort(frame, k.CAMERA_MATRIX, k.DISTORTION_COEFFS)
+            if self.transpose:
+                frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
             with self._lock:
                 self.frame = frame
                 self.frame_index += 1

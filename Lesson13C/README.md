@@ -4,9 +4,10 @@ In Lesson 12, we added basic camera vision and were able to spin to
 follow person's face. The XRP robot turns slowly, in tiny bursts,
 which isn't very sophisticated. And then it doesn't do anything
 else. Let's update Lessons 10 and 12 so that the robot turns to find a
-person, drives a little way toward them, and when they smile, it wags
-its tail. Then it backs up a bit, turns again to look for a person,
-and repeats. It's a great demo for a group of people.
+person, drives a little way toward them, and when the do some sort of
+gensure (a smile, a thumb's up sign), it wags its tail. Then it backs
+up a bit, turns again to look for a person, and repeats. It's a great
+demo for a group of people.
 
 Think for a moment about what we will need to accomplish this...
 
@@ -37,8 +38,12 @@ back away.
 
 ** Stage 3**
 
-* Add another object detector for facial expressions, and make the tail wag
-when the person smiles after the robot drives up to them. 
+* Write an object detector for facial expressions, and test it.
+
+** Stage 4**
+
+* Put it all together so the robot doesn't was until a person makes a
+  thumbs-up gesture.
 
 
 ## Why bother? Because you might need an autonomous command sequence like
@@ -365,5 +370,86 @@ was a good lesson for using the advanced command feature.
 
 # Stage 3
 
-Now we need to introduce a 2nd object detector for facial expressions, and tie
-the tail wag to them smiling (or looking "happy")
+Now we need to introduce a 2nd object detector for facial expressions
+or physical gentures, and tie the tail wag to that detection. Facial
+expressions can make for a fun demo (wag if the person smiles,
+drop the tail like a sad dog if the person makes a sad face). But I think
+physical gestures like a thumb's up or a flat palm can be great ways
+for a human to interact with a robot when picking up an item from a human
+player, or maybe during an autonomy sequence (if video feedback is allowed).
+
+I found the python library MediaPipe, which has a `GestureRecognizer`
+task.  I'm not sure if we could use this on an actual FRC robot but
+since XRP runs off our laptops, there's more than enough computer
+power for this exercise, and the code is very robust.  You can learn
+about at
+[https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer]. That
+page has a quick start guide and API. To start, we just need to
+install it: ``` pip install mediapipe ```
+
+You also need to download gensture_recognizer.task (8 Mb) into the `resources/`
+directory:
+```
+curl -L -f -o "resources/gesture_recognizer.task" "https://huggingface.co/litert-community/MediaPipe-GestureRecognizer/resolve/main/gesture_recognizer.task"
+```
+
+Stage 2 has the XRP robot wag its tail as soon as the face reaches the
+right spot in the image. For this stage, we are going to need to create
+a new command `WatchGesture()`, which will be called repeatedly once
+the `ApproachBBox.arrived==True`. `WatchGesture()` will look for specific
+gestures and then populate an attribute `gesture` such that
+`gesture=False` by default or if the detection is `None` or `Unknown`,
+otherwise it will return the detected gesture string, which can be
+
+```
+ID	Category Label 	Gesture
+	Unknown / None	Unrecognized hand pose
+1	Closed_Fist	Closed fist
+2	Open_Palm	Open palm
+3	Pointing_Up	Index finger pointing up
+4	Thumb_Down	Thumb pointing down
+5	Thumb_Up	Thumb pointing up
+6	Victory	        Peace / victory sign
+7	ILoveYou	ASL "I Love You" sign
+```
+
+The URL for gesture_recognizer has base code to start with. I downloaded
+a few jpg images of people with different hand gestures and tested it out.
+The `result` is a dictionary of four outputs, including `result.gesture`.
+You should look at how it is stuctured.
+
+Now I made a new command that grabs `self.camera.frame` from the camera,
+and runs that through the same recognizer. Note that OpenCV saves images
+in Blue-Green-Red format but MediaPipe wants Red-Blue-Green color order,
+so we have to swap them using `cv2.cvtColor`. Then we have to figure out
+if any gestures we care about are in the results, and if they are, set
+an attribute like we did to indicate that ApproachBBox was finished. I also
+included logic to tell if the camera went stale, or to give up if the
+person did not make a hand gesture within 8 seconds.
+
+To test this, I bound the `WatchGesture()` command to button Y in
+`robotContainer` so I could test it out myself. This used some of the
+command logic from many lessons back:
+```
+        watcher = WatchGesture(self.camera, ['Thumb_Up'])
+        (teleop & self.gamepad.y()).onTrue(
+            watcher.andThen(
+                cmd.either(
+                    threeWags(self.arm),
+                    cmd.none(),
+                    lambda: watcher.finished)
+                )
+            )
+```
+
+Note: I get these warnings each time the detector is initiated:
+```
+I0000 00:00:1798669441.587870 3307076 gl_context.cc:369] GL version: 2.1 (2.1 INTEL-20.7.3), renderer: Intel(R) Iris(TM) Plus Graphics 640
+W0000 00:00:1798669441.588571 3307076 gesture_recognizer_graph.cc:129] Hand Gesture Recognizer contains CPU only ops. Sets HandGestureRecognizerGraph acceleration to Xnnpack.
+I0000 00:00:1798669441.590329 3307076 hand_gesture_recognizer_graph.cc:250] Custom gesture classifier is not defined.
+W0000 00:00:1798669441.622076 3310883 inference_feedback_manager.cc:114] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1798669441.650662 3310883 inference_feedback_manager.cc:114] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1798669441.652197 3310883 inference_feedback_manager.cc:114] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1798669441.652337 3310883 inference_feedback_manager.cc:114] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+```
+They're very annoying but you can annoy them. 
