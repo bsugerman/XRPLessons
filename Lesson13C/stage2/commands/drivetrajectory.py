@@ -26,6 +26,7 @@ class DriveTrajectory(commands2.Command):
         max_accel_mps2: float = k.TRAJECTORY_MAX_ACCEL_MPS2,
         b=2.1,
         zeta=0.7,
+        in_reverse=False,
     ) -> None:
         """
 
@@ -40,6 +41,7 @@ class DriveTrajectory(commands2.Command):
         super().__init__()
         self.config = TrajectoryConfig(min(max_speed_mps, k.MAX_SPEED_MPS), max_accel_mps2)
         self.config.setKinematics(drivetrain.kinematics)
+        self.config.setReversed(in_reverse)
         self.drivetrain = drivetrain
         self.endpoint = endpoint
         self.waypoints = waypoints

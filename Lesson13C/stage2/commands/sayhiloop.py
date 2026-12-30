@@ -22,7 +22,10 @@ class SayHiLoop(SequentialCommandGroup):
         )
         approach = ApproachBBox(camera, drivetrain)
         return_to_start = DeferredCommand(
-            lambda: DriveTrajectory(drivetrain, endpoint=self.start_pose),
+            lambda: DriveTrajectory(
+                drivetrain,
+                endpoint=self.start_pose,
+                in_reverse=True),
             drivetrain,
         )
 
