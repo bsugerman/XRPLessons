@@ -15,16 +15,21 @@ same command from `Lesson10C/answers/`.
 
 ## 1. Teach the arm one trick
 
-The arm plugs into **Servo 1**. We’re reusing `Arm` from Lesson 04C and 06C:
-`arm.setAngle(degrees)` asks for a servo position in degrees. The Lesson 10
-copy converts to radians for RobotPy’s `XRPServo.setAngle()`. The arm
-doesn't need to know it's playing a dog. The **command** decides what a
-wag looks like: center is 90°, so 20° to either side means 70° and 110°.
+We’re reusing `Arm` from Lesson 04C and 06C: `arm.setAngle(degrees)`
+asks for a servo position in degrees. The Lesson 10 copy converts to
+radians for RobotPy’s `XRPServo.setAngle()`. The **command** decides
+what a wag looks like: center is 90°, so 20° to either side means 70°
+and 110°.
 
-Create `commands/tailwag.py`. Start with a function that builds just
-**one** wag. `arm` is the `Arm` object that `RobotContainer` will pass in.
-The function hands back a command with `return`. Calling the function
-builds the instructions; the arm doesn't move until the scheduler runs them.
+Let's first create a file `commands/tailwag.py`. In it, we need to
+write a function that will do a single tail wag. The function below
+accomplishes that by using a `Command` sequence within a normal python
+function. That's very different from writing a `Command` class.  It's
+important to see two ways to achieve the same goal. What happens
+internally is that the function is actually defining a `Command`
+sequence, which is sent back in the `return` statement. This isn't a
+function to do something right now, but instructions that will run
+when the scheduler runs them.
 
 ```python
 import wpilib
@@ -45,9 +50,9 @@ def singleWag(arm: Arm) -> Command:
     )
 ```
 
-The `: Arm` and `-> Command` are **type hints**: they tell readers what
-goes in and what comes out. You don't need to write a new class here.
-`cmd.sequence()` combines smaller commands and runs them in order:
+In the definition line, do we really need the `: Arm` and `-> Command`
+phrasing? No. These are **type hints**: they tell readers what goes in
+and what comes out. What about the `cmd` operations? 
 
 1. `cmd.runOnce()` sets the first angle once. `lambda: arm.setAngle(left)`
    means “here's something to call later.” Writing `arm.setAngle(left)`
@@ -58,10 +63,12 @@ goes in and what comes out. You don't need to write a new class here.
    still run the drivetrain while this command waits.
 3. The next two commands move to the other side and wait again.
 
-Now add `threeWags()` below `singleWag()`. A sequence can contain
-other sequences, like a playlist made of three short songs.
+Now let's add a `threeWags()` function below `singleWag()`. A sequence
+can contain other sequences, like a playlist made of three short
+songs, so we can start with that sequence of single wags. However, it's
+a good idea to add a few things on to that sequence:
 
-```python
+```
 def threeWags(arm: Arm) -> Command:
     wags = cmd.sequence(singleWag(arm), singleWag(arm), singleWag(arm))
     return (
@@ -71,12 +78,9 @@ def threeWags(arm: Arm) -> Command:
     )
 ```
 
-Each call to `singleWag(arm)` makes a fresh command. WPILib expects
-separate command objects for the three slots in the sequence, even
-though they all perform the same moves.
-
-The two calls starting with a dot wrap the sequence with extra behavior.
-The parentheses let us write the expression on several lines:
+Why the `until` and `finallyDo` commands? Each one 
+wraps the 3-wag sequence with extra behavior to help edge cases of
+possibly ending early. 
 
 - **`.until(...)`** checks a condition as the command runs. Here, `not`
   flips the teleop check: the condition becomes true if the robot is
@@ -120,12 +124,16 @@ and the distance sensor are two doorbells: either can ask the scheduler
 to run that recipe. Neither needs its own copy of the moves. Let's make
 it possible for a joystick button to wag the tail too, but without having
 to write any new commands or subsystems. 
+ 
+Add these imports into the top of `robotcontainer.py`, and then the rest after
+`setDefaultCommand(drive)`:
 
-In `robotcontainer.py`, import `Trigger` from `commands2.button`,
-`ScheduleCommand` and `cmd` from `commands2`, and `threeWags` from
-`commands.tailwag`. Add this after `setDefaultCommand(drive)`:
 
-```python
+```
+from commands2.button import Trigger
+from commands2 import ScheduleCommand, cmd
+from commands.tailwag import threeWags
+
 wag = threeWags(self.arm)
 cycle = cmd.sequence(
     cmd.waitUntil(lambda: self.drivetrain.forwardLimit < 0.0),
@@ -138,8 +146,8 @@ teleop.whileTrue(cycle.repeatedly())
 ```
 
 Read the automatic sequence as **first ask to back up, then get close
-enough to the goal, then ask for a wag**. The `waitUntil()` steps move
-on when their conditions are true. They don't drive the wheels; Lesson
+enough to the goal, then ask for a wag**. The `waitUntil()` steps only continue
+when their conditions are true. They don't drive the wheels; Lesson
 08's bumper still does that work.
 `forwardLimit` is the bumper’s signed limit in meters per second. A negative
 limit means the bumper requested retreat. `isBumperSettled()` tells you
@@ -149,18 +157,18 @@ in that band doesn't count, because the sequence is still at the first wait.
 
 Notice the difference between `self.drivetrain.isBumperSettled` and
 `self.drivetrain.isBumperSettled()`. Without parentheses, you're handing
-`waitUntil()` a method it can call each loop. With parentheses, you'd
+`waitUntil()` a method/function it can call each loop. With parentheses, you'd
 check the distance immediately and hand it a single true-or-false answer.
 
-A `Trigger` watches a condition. Here, `whileTrue()` starts the watcher
-when teleop is enabled and cancels the watcher
-when teleop ends. `ScheduleCommand(wag)` asks the scheduler to start the
-same command that the Xbox **A** button starts. The `&` means **both**:
-teleop has to be enabled and A has to be down. `onTrue()` reacts when that
-combined condition changes from false to true. Try holding A: one wag,
-no matter how convincingly you keep pressing.
-If either route asks for a wag while one is already running, the scheduler
-doesn't restart it or queue another.
+Why `Trigger`? A `Trigger` watches a condition. Here, `whileTrue()`
+starts the watcher when teleop is enabled and cancels the watcher when
+teleop ends. `ScheduleCommand(wag)` asks the scheduler to start the
+same command that the Xbox **A** button starts. The `&` means
+**both**: teleop has to be enabled and A has to be down. `onTrue()`
+reacts when that combined condition changes from false to true. Try
+holding A: one wag, no matter how convincingly you keep pressing.  If
+either route asks for a wag while one is already running, the
+scheduler doesn't restart it or queue another.
 
 `whileTrue()` doesn't restart a command that finishes while its condition
 is still true. That's why we wrap the watcher with `repeatedly()`: it
@@ -176,7 +184,7 @@ bumper keep working throughout.
 
 ## 3. Try it with cardboard
 
-Keep the stick centered. Watch `distance` on the dashboard:
+Keep the joystick centered. Watch `distance` on the dashboard:
 
 | What the sensor sees | What should happen |
 |---|---|

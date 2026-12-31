@@ -1,30 +1,36 @@
 # Lesson 10M: Good robot! Wag your tail
 
-In [Lesson 09M, Stage 2](../Lesson09M/stage2/), the XRP could back away
-from cardboard all by itself. Now let's give it a victory dance. After
-the bumper asks the robot to back away and the distance is close enough
-to its goal, the arm wags three times. Press **A** on the Xbox controller
-and you get the same trick, no cardboard required.
+In [Lesson 09M, Stage 2](../Lesson09M/stage2/), your XRP backed away
+ from cardboard on its own. Now give it a way to say “I did it!” Once
+ the bumper has asked it to back up and the distance is within
+ tolerance, the servo arm will wag three times and return to
+ center. Leaving the cardboard there doesn’t earn an encore. You can
+ also press **A** on the Xbox controller to ask for the exact same
+ trick. One trick, two ways to ask. This dog is already better at
+ taking instructions than mine.
 
-This is the MagicBot twin of [Lesson 10C](../Lesson10C/). The starter keeps
-the completed Lesson 09M drive and adds the arm on **Servo 1**. Run
-`python -m robotpy sim --xrp` from `Lesson10M/`. To try the finished trick,
-run the same command from [`Lesson10M/answers/`](answers/). If you aren't
-connected to an XRP, leave off `--xrp`.
+This is the MagicBot twin of [Lesson 10C](../Lesson10C/).
+The starter is the completed Lesson 09 Stage 2 drive with the servo and a
+bumper status method added. Start it from `Lesson10M/` with
+`python -m robotpy sim --xrp`. The [finished answer](answers/) runs with the
+same command from `Lesson10M/answers/`.
 
 ## 1. Teach the arm one trick
 
 The [`Arm` component](components/arm.py) already has `setAngle(degrees)`.
 Center is 90°, so 20° to either side gives servo positions of 70° and
 110°. Positive angles increase the servo position. `setAngle()` remembers
-the request in radians, and `execute()` sends it to the servo. The arm
-doesn't need to know that it has been cast as a dog.
+the request in radians, and `execute()` sends it to the servo. 
 
-**In CommandsV2**, `singleWag()` builds a sequence of moves and waits and
-`threeWags()` plays it three times. **In MagicBot**, use a `StateMachine`,
-like the one that drove the square in [Lesson 04M](../Lesson04M/). Each
-state is one step, and MagicBot keeps running the rest of the robot
-while that step is active.
+Let's first teach the arm one wag: go left, wait a bit, go right, and
+wait again. In Lesson 10C we built that out of commands. Here we'll
+use a MagicBot `StateMachine,` like the one that drove the square in
+Lesson 04M. Each state is one step in the trick. While the arm waits,
+the rest of the robot can keep running.
+
+Create `components/tail_wag.py`. The table below shows what each state
+should do. Use the finished file in `answers/` to check your work.
+
 
 Create `components/tail_wag.py` and use the [finished file](answers/components/tail_wag.py)
 to check your work. Build it in this order:
@@ -38,22 +44,20 @@ to check your work. Build it in this order:
 Here's the first state. The line starting with `@` tells MagicBot how
 to run the method immediately below it:
 
-```python
+```
 @timed_state(duration=0.2, first=True, next_state="swing_right", must_finish=True)
 def swing_left(self) -> None:
     self.arm.setAngle(70)
 ```
 
-`first=True` marks where the trick begins. `must_finish=True` lets the
-state keep running after a single button press; use it on all three
-states. It doesn't prevent you from canceling with `done()`. The next
-state also uses `@timed_state`. Use `@state` for `count_wag` because it
-makes a decision right away instead of waiting.
+`first=True` tells MagicBot where to start. But why does the tail keep
+moving after you let go of A? One press starts the routine, and
+`must_finish=True` lets it continue without another press. Use it on all
+three states. We can still call `done()` to stop the routine.
 
-Give `TailWag` an `arm: Arm` type hint so MagicBot hands it the arm.
-Add `tailWag: TailWag` and its import to `robot.py`. Put the `tailWag`
-type hint **before** `arm` so the state machine requests an angle before
-`Arm.execute()` uses it that same loop.
+Use `@timed_state` for both swings because the arm needs time to
+move. Use `@state` for `count_wag`: it just subtracts one and decides what
+to do next. There's nothing to wait for.
 
 In `startWag()`, check `not self.is_executing` before setting the counter
 to `3` and calling `engage()`. That way another request can't restart an
@@ -68,7 +72,7 @@ center request because `Arm.execute()` doesn't run in disabled mode.
 Start with the button. The starter already uses an `XboxController`.
 In `teleopPeriodic()`, put this after `arcadeDrive()`:
 
-```python
+```
 if self.gamepad.getAButtonPressed():
     self.tailWag.startWag()
 ```
@@ -77,15 +81,16 @@ if self.gamepad.getAButtonPressed():
 `getAButtonPressed()` each loop: “Has A been pressed since I last
 checked?” Holding A isn't the same as pressing it again. Try it.
 
-Now make the bumper ring the same doorbell. **CommandsV2** used two
-`waitUntil()` commands. **MagicBot** can remember the first event with a
-boolean, a variable that holds `True` or `False`. Think of `sawRetreat`
-as a sticky note that says “I saw the robot ask to back up.”
+Now let's make the bumper ring the same doorbell. Why isn't "the cardboard is 20 cm away" enough to earn a wag? Because it might have started there. We only
+want a wag if the bumper first asked the robot to back up.
+
+Let's use the `sawRetreat`
+as a sticky note. Set it to `True` when the bumper asks for reverse. Once distance is back within tolerance, erase the note and ask for a wag.
 
 Set `self.sawRetreat = False` in `teleopInit()`. Add this method to
 `MyRobot`:
 
-```python
+```
 def checkBumper(self) -> bool:
     if self.drivetrain.forwardLimit < 0.0:
         self.sawRetreat = True
@@ -95,17 +100,15 @@ def checkBumper(self) -> bool:
     return False
 ```
 
-A negative `forwardLimit` means the bumper asked for reverse, in meters
-per second. `isBumperSettled()` tells you if the latest usable reading is
-within the PID controller's tolerance (about 20 cm, give or take 4 cm).
-The starter exposes that result so a zero or out-of-range reading won't
-count as settled. When both conditions have happened in order, erase the
-sticky note and report `True` just once. If you start within tolerance,
-there's no sticky note to erase. No free victory laps.
+A negative `forwardLimit` means the bumper asked for
+reverse. `isBumperSettled()` checks whether the latest usable reading
+is within 4 cm of the 20-cm goal. A zero or out-of-range reading
+doesn't count. Clearing `sawRetreat` before returning `True` means we
+ask for just one wag per retreat. No free victory laps.
 
 Replace the button-only code with this:
 
-```python
+```
 buttonPressed = self.gamepad.getAButtonPressed()
 retreatFinished = self.checkBumper()
 if buttonPressed or retreatFinished:
@@ -124,12 +127,10 @@ doesn't restart it or get saved for later.
 | Try this in teleop | What should happen |
 |---|---|
 | Start with the cardboard 20 cm away. | No wag yet. |
-| Center the stick and bring the cardboard to 15 cm. | The XRP asks to back away. The arm waits. |
+| Keep the joystick centered and bring the cardboard to 15 cm. | The XRP asks to back away. The arm waits. |
 | Let the reading come back to 20 cm. | Three wags, then center. Staying there won't trigger another wag. |
 | Press and hold A. | One routine, even without cardboard. |
-| Press A during a wag, or steer while it wags. | No restart. The drivetrain still responds. |
+| Press A while the tail is already wagging | The current wag routine finishes witout restarting |
+| Steer while the tail is wagging | The drivetrain still responds. |
 | Disable mid-wag. | The routine stops and the code requests center. |
 
-In simulation, set analog input 2 to `0.1875 V` for 15 cm, then `0.25 V`
-for 20 cm. You'll have to change the reading yourself: the simulator
-doesn't know where you put the cardboard.

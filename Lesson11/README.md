@@ -7,9 +7,9 @@ was built by NullLab, who link users to https://github.com/nulllaborg/esp32s3-ca
 
 These are different than the exact models discussed in Team 714's videos (https://www.youtube.com/watch?v=RItXN6ept6Q and https://www.youtube.com/watch?v=YXhtoQTlq6U&t). But the setup was relatively straightforward so I documented it all below. I also designed my own holder for this board, which requires a number of 3-mm screws and 3-mm heat-set threaded inserts. The print is included in this repo as xrp_camera_mount.stl, and the inserts are [this type](https://www.amazon.com/ruthex-M3-Threaded-Inserts-RX-M3x5-7/dp/B08BCRZZS3). 
 
-## How I set it up.
+# How I set it up.
 
-### Step 1: Attach the board to your home wifi so you can verify it works
+## Step 1: Attach the board to your home wifi so you can verify it works
 
 Plug your ESP32 board into your computer via USB and verify it gets power.
 
@@ -63,7 +63,7 @@ You can't compile until you download the right headers in Arduino
 Try connecting on that URL in a browser. 
 Huzzah! It works!! 
 
-### Step 2: Turn the board into a wifi server
+## Step 2: Turn the board into a wifi server
 
 Copy the folder `CameraWebUser` to `CameraWebServer` and rename
 `CameraWebUser.ino` to `CameraWebServer.ino`. In the
@@ -173,7 +173,7 @@ yet, ok?
 Go to the http://192.168.42.21 to change the camera settings. Go to
 http:\\192.168.42.21:81/stream to stream your video to your screen!
 
-### Step 3: Now we need to teach the Raspberry Pi to use the ESPY32's WiFi
+## Step 3: Now we need to teach the Raspberry Pi to use the ESPY32's WiFi
 
 1. Turn on the XRP robot and attach to it's wifi. Mine is the totally
 unmemorable network name "XRP-b9e7-4d2d". 
@@ -269,6 +269,13 @@ list of IP addresses in the robot.py file you want to run and add the
 address of your XRP. Then run `python -m robotpy sim --xrp` and
 everything should work. 
 
+# Mounting
+
+If you want, you can print the mounting parts from the file
+xrp_camera_mount.stl. It requires some 3-mm heat-based inserts
+and M3 screws. I know XRP is all about not needing any tools, but I had
+loads of these laying around.
+
 # Power
 
 You might notice that on my robot, the camera board is not connected to an
@@ -282,10 +289,8 @@ to the 5V and Ground pins on one of the unused servo ports on the Raspberry
 Pi board.  I did
 all that because I wanted one power source for everything.
 
-I've hacked the original-sized chassis to hold a wide variety of
-batteries, including these same cells. This new battery setup should
-also allow the use of a 7.4V LiPo battery pack, or a conventional
-holder of two 3.7-V Li-Ion cells.  I'm still working on a variety of
-battery adapters and holding clips for all these options on the
-full-sized chassis. Then I will post the chassis and adapters here and
-probably on printables.
+# Calibration
+
+You will find all the instructions to calibrate your camera (including
+finding the horizontal and vertical field-of-view in the `calibration/`
+directory. 
