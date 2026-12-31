@@ -151,7 +151,8 @@ void loop() {
   bool blinkOn = millis() % 1500 < 750;
   digitalWrite(STATUS_LED_PIN, (clientConnected || blinkOn) ? HIGH : LOW);
   delay(50);
-}```
+}
+```
 
 Repeat the steps to set all the tools, then verify and upload. If it
 works, you should receve this data on the Serial Monitor:
