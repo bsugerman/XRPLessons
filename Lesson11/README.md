@@ -62,6 +62,7 @@ You can't compile until you download the right headers in Arduino
 
 Try connecting on that URL in a browser. 
 Huzzah! It works!! 
+```
 
 ## Step 2: Turn the board into a wifi server
 
