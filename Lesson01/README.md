@@ -1,7 +1,7 @@
 # Lesson 01: Super simple Python code to get XRP robot working with joystick and odometry.
 
 This code goes with the video https://youtu.be/doHw68EDf84
-and is just a clone of github.com/epanov1602/XRPSuperSimple but with
+and is just a clone of http://github.com/epanov1602/XRPSuperSimple but with
 my own comments in the README.
 
 In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
@@ -10,7 +10,7 @@ zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.
 Notes: If your Pycharm window does not have drop down menus like
 "robotpy-sim" and "robotpy-sync", an easy workaround is to use the
 command-line interface (CLI, also sometimes called "terminal window"
-at the bottom of the screen. You type `python -m robotpy sync" to
+at the bottom of the screen. You type `python -m robotpy sync` to
 accomplish the same thing as Dr. Panov's robotpy-sync button. And
 you type `python -m robotpy sim --xrp` to control the robot. Be sure you are
 on the robot's wifi or the code will bomb. 
