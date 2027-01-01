@@ -17,7 +17,7 @@ class Arm:
     armServo: xrp.XRPServo
 
     def setup(self) -> None:
-        self.angle = 0.0
+        self.angle = 90.0
 
     def setAngle(self, degrees: float) -> None:
         """Ask the arm to move to an angle.
