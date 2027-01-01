@@ -10,7 +10,7 @@ measure the straight part and a **gyro** (a sensor that tracks rotation) to
 measure the turn. The robot still has to stop and check its work every
 step of the way.
 
-This is straight out of Gene Panov's lessons. Please watch the video
+This is straight out of Gene Panov's lesson 3. Please watch the video
 at https://www.youtube.com/watch?v=IMcCfoPA8P4
 
 In the video, Dr. Panov calls the gamepad `j0`, short for “joystick

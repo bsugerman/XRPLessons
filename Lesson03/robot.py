@@ -131,5 +131,6 @@ class MyRobot(magicbot.MagicRobot):
 
         self.drivetrain.arcadeDrive(forward, rotation)
 
+
     def teleopInit(self) -> None:
         self.drivetrain.stop()
