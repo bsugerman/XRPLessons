@@ -15,6 +15,7 @@ from wpilib.drive import DifferentialDrive
 from wpimath.controller import SimpleMotorFeedforwardMeters
 from wpimath.geometry import Pose2d
 from wpimath.kinematics import DifferentialDriveOdometry
+from wpimath.units import metersToInches
 
 MIN_DIST = 0.15
 MAX_SPEED_MPS = 0.20  # Wheel target at full stick; measure on your robot.
@@ -113,6 +114,7 @@ class Drivetrain:
             self.getLeftDistanceMeters(),
             self.getRightDistanceMeters(),
         )
+        # Stage 2 reports field position in meters and wheel speed in m/s.
         SmartDashboard.putNumber("x", pose.x)
         SmartDashboard.putNumber("y", pose.y)
         SmartDashboard.putNumber("z-heading", pose.rotation().degrees())
@@ -174,6 +176,16 @@ class Drivetrain:
         """Gets the average distance of the TWO encoders."""
         return (self.getLeftDistanceMeters() + self.getRightDistanceMeters()) / 2.0
 
+    def getLeftDistanceInch(self) -> float:
+        return metersToInches(self.getLeftDistanceMeters())
+
+    def getRightDistanceInch(self) -> float:
+        return metersToInches(self.getRightDistanceMeters())
+
+    def getAverageDistanceInch(self) -> float:
+        """Average encoder travel in inches, positive forward."""
+        return metersToInches(self.getAverageDistanceMeters())
+
     def getAccelX(self) -> float:
         """The acceleration in the X-axis in Gs."""
         return self.accelerometer.getX()
@@ -216,6 +228,7 @@ class Drivetrain:
         self.gyro.reset()
 
     def resetOdometry(self, pose: Pose2d = Pose2d()) -> None:
+        """Reset to a field pose whose x and y are in meters."""
         self.resetGyro()
         self.resetEncoders()
         self.odometry.resetPosition(

@@ -12,8 +12,9 @@ import xrp
 from magicbot import will_reset_to
 from wpilib import SmartDashboard
 from wpilib.drive import DifferentialDrive
-from wpimath.geometry import Pose2d
+from wpimath.geometry import Pose2d, Rotation2d, Translation2d
 from wpimath.kinematics import DifferentialDriveOdometry
+from wpimath.units import inchesToMeters, metersToInches
 
 MIN_DIST = 0.15
 
@@ -104,8 +105,8 @@ class Drivetrain:
             self.getLeftDistanceMeters(),
             self.getRightDistanceMeters(),
         )
-        SmartDashboard.putNumber("x", pose.x)
-        SmartDashboard.putNumber("y", pose.y)
+        SmartDashboard.putNumber("x", metersToInches(pose.x))
+        SmartDashboard.putNumber("y", metersToInches(pose.y))
         SmartDashboard.putNumber("z-heading", pose.rotation().degrees())
         SmartDashboard.putNumber("distance", self.getDistanceToObstacle())
         SmartDashboard.putNumber(
@@ -150,6 +151,16 @@ class Drivetrain:
         """Gets the average distance of the TWO encoders."""
         return (self.getLeftDistanceMeters() + self.getRightDistanceMeters()) / 2.0
 
+    def getLeftDistanceInch(self) -> float:
+        return metersToInches(self.getLeftDistanceMeters())
+
+    def getRightDistanceInch(self) -> float:
+        return metersToInches(self.getRightDistanceMeters())
+
+    def getAverageDistanceInch(self) -> float:
+        """Average encoder travel in inches, positive forward."""
+        return metersToInches(self.getAverageDistanceMeters())
+
     def getAccelX(self) -> float:
         """The acceleration in the X-axis in Gs."""
         return self.accelerometer.getX()
@@ -178,6 +189,19 @@ class Drivetrain:
         """Continuous gyro angle for measuring a turn from its starting point."""
         return self.gyro.getAngleZ()
 
+    def getPose(self) -> Pose2d:
+        """Field pose with x forward and y left, both in inches."""
+        pose = self.odometry.getPose()
+        return Pose2d(metersToInches(pose.x), metersToInches(pose.y), pose.rotation())
+
+    def getLocation(self) -> Translation2d:
+        """Field position in inches."""
+        return self.getPose().translation()
+
+    def getHeading(self) -> Rotation2d:
+        """Field heading from odometry, positive counterclockwise."""
+        return self.odometry.getPose().rotation()
+
     def getDistanceToObstacle(self) -> float:
         """Distance to the obstacle in front, in meters.
 
@@ -192,11 +216,12 @@ class Drivetrain:
         self.gyro.reset()
 
     def resetOdometry(self, pose: Pose2d = Pose2d()) -> None:
+        """Reset to a field pose whose x and y are in inches."""
         self.resetGyro()
         self.resetEncoders()
         self.odometry.resetPosition(
             self.gyro.getRotation2d(),
             self.getLeftDistanceMeters(),
             self.getRightDistanceMeters(),
-            pose,
+            Pose2d(inchesToMeters(pose.x), inchesToMeters(pose.y), pose.rotation()),
         )

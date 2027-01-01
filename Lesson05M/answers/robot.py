@@ -33,7 +33,7 @@ from components.drivetrain import Drivetrain
 from components.stopwatch import Stopwatch
 
 DEADBAND = 0.1
-TEN_INCHES_M = 0.254
+TEN_INCHES = 10.0
 
 NO_ROBOT = os.getenv("XRP3_NO_ROBOT", "0") != "0"
 
@@ -138,9 +138,9 @@ class MyRobot(magicbot.MagicRobot):
             self.driveActions.done()
             self.drivetrain.resetOdometry()
         elif self.gamepad.getYButtonPressed():
-            self.driveActions.goToPoint(0.508, 0.0)  # (20 inches, 0)
+            self.driveActions.goToPoint(20.0, 0.0)
         elif self.gamepad.getAButtonPressed():
-            self.driveActions.driveDistance(-TEN_INCHES_M, 0.7)
+            self.driveActions.driveDistance(speed=-0.7, inches=TEN_INCHES)
         elif self.gamepad.getRightBumperButtonPressed():
             self.driveActions.aimToDirection(-45)
         elif self.gamepad.getLeftBumperButtonPressed():

@@ -41,7 +41,7 @@ it will do at the end of the lesson.
 |---|---|---|
 | Left stick | Drive and steer | Same |
 | X | Raise the arm while held; lower it on release | Same |
-| Y | Drive forward 10 in (`0.254 m`) | Same |
+| Y | Drive forward 10 in | Same |
 | A | Your exercise | Drive backward 10 in |
 | B | Your exercise | Set the arm halfway up (`45°`) |
 | Right bumper | Turn right 45°; give up after 5 seconds | Same |
@@ -73,7 +73,7 @@ checks the controller itself:
 
 ```
 if self.gamepad.getYButtonPressed():
-    self.driveActions.driveDistance(TEN_INCHES_M, 0.9)
+    self.driveActions.driveDistance(speed=0.9, inches=TEN_INCHES)
 ```
 
 `getYButtonPressed()` answers “Was Y just pressed?” rather than “Is Y
@@ -114,7 +114,7 @@ need into `DriveActions` so that we can perform those whenever we want
 as defined in `robot.py`. 
 
 Let's work through a simple example to drive forward 10 inches with
-speed 0.9. In `components/drive_action.py` we would need just this
+motor effort 0.9. A simplified `components/drive_actions.py` would use this
 code:
 
 ```
@@ -124,28 +124,27 @@ from components.drivetrain import Drivetrain
 class DriveActions(StateMachine):
     drivetrain: Drivetrain
 
-    def driveDistance(self, inches: float, speed: float) -> None:
+    def driveDistance(self, speed: float, inches: float) -> None:
         self.distanceInches = inches
-        self.speed = speed
+        self.driveSpeed = speed
         self.engage("drive", force=True)
 
     @state(first=True, must_finish=True) # our state machine to drive a distance
     def drive(self, initial_call: bool, state_tm: float) -> None:
+        currentPoint = self.drivetrain.getLocation()
         if initial_call:
-            self.startDistance = self.drivetrain.getAverageDistanceInch()
-        traveled = self.drivetrain.getAverageDistanceInch() - self.startDistance
-        if abs(traveled) >= abs(self.distanceInches):
+            self.startPoint = currentPoint
+        if currentPoint.distance(self.startPoint) >= self.distanceInches:
             self.done()
         else:
-            self.drivetrain.arcadeDrive(self.speed, 0.0)
+            self.drivetrain.arcadeDrive(self.driveSpeed, 0.0)
 ```
 
-and to run it with button Y in `robot.py`, we would put in `teleopPeriodic`,
-we have to add this:
+To run it with button Y, add this to `teleopPeriodic()` in `robot.py`:
 
 ```
-      if self.gamepad.getYButtonPressed():
-	 self.driveActions.driveDistance(10,0.9)
+if self.gamepad.getYButtonPressed():
+    self.driveActions.driveDistance(speed=0.9, inches=10)
 ```
 
 This table shows some differences between the code above and the `Commands`
@@ -154,8 +153,8 @@ method to move the robot with a button press.
 | In Commands | Here in MagicBot |
 |---|---|
 | Schedule a command | `engage()` starts the state machine. Here `force=True` lets a fresh button press replace an unfinished action. |
-| `initialize()` saves where the move started | `initial_call` is true on the first call to a state, so we save the sensor reading there. |
-| `execute()` and `isFinished()` run while the command is active | The state machine is decorated with `@state()`, checks the sensor, and requests motion if there’s still work to do. |
+| `initialize()` saves where the move started | `initial_call` is true on the first call to a state, so we save the robot’s position there. |
+| `execute()` and `isFinished()` run while the command is active | The state checks the distance from the saved position and requests motion if there’s still work to do. |
 | `end()` stops the robot | `done()` ends the action. As in Lesson 03, `will_reset_to(0.0)` clears the drivetrain request at the end of each loop. If no one asks for motion next time, it gets zero. |
 
 Notice that we defined the function `driveDistance`, which we will
@@ -164,31 +163,22 @@ that would actually make the action happen. The `self.engage(<state-name>)`
 dictates which of the state machines to use, as there could be many
 different ones defined in one file.
 
-What is our simple `drive` state machine doing? On its first call, it saves
-the average of the encoder readings to know where it is starting. then as
-it runs, it figures out how far it has gone by comparing the current
-encoder readings to that initial value. If it has traveled too far, it
-stops by issuing `done()`, otherwise it uses the `arcadeDrive` as we'd expect. 
+`getLocation()` gives the robot’s estimated `x` and `y` on the floor in
+inches. The drivetrain uses the encoders and gyro to keep that estimate
+up to date. This is called **odometry**. Just like the Commands version,
+the state saves its starting point and checks the straight-line distance
+from that point each time it runs.
 
-In the `drive()` function above, you'll see first of all that it is decoraded
-with `@state` to make it a state machine. On the first call it saves
-the average of the two encoder readings. Each time through the state,
-it subtracts that starting reading from the new one to see how far it
-has traveled. 
+Suppose you press Y at `(30, 0)` while the robot is facing forward along
+the `x` axis. It should drive **another** 10 inches, to `(40, 0)`. If you
+back up instead, `(20, 0)` is also 10 inches from the starting point.
+The target distance is 10 in either case; the sign of `speed` tells the
+robot which way to drive.
 
-Suppose the robot has already traveled a meter when you press Y. It isn’t
-supposed to stop as soon as it sees `1.0 > 0.254`. It should drive
-**another** `0.254 m`. That subtraction tells us how far this particular
-move has gone. We use `abs()` to check the size of the movement even
-when it’s negative for reverse. The direction the robot is *asked* to
-travel comes from the sign of the target distance.
-
-Now go into the file `components/drive_actions.py` and try making the "A"
-A button move the robot 10 inches backwards at speed 0.7 just after the
-definition for the "Y" button. Call
-`self.driveActions.driveDistance(-TEN_INCHES_M, 0.7)`. The minus sign
-says which way to drive; `0.7` says how much effort to use. That’s a
-fraction of motor effort, not a speed of `0.7 m/s`.
+In `robot.py`, add an A-button branch after the Y-button branch to move the
+robot 10 inches backwards. Call
+`self.driveActions.driveDistance(speed=-0.7, inches=10)`. The minus sign
+means reverse, and `0.7` means 70% motor effort. The distance stays positive.
 
 ### A critical lesson on injection
 
@@ -278,8 +268,7 @@ decisions.
 In `robot.py`, change the D-pad down call from `driveSquare(2)` to
 `driveSquare(4)`. Can you keep the half square on another button? The
 answer gives it D-pad right (`90`). Both call the same two states; only
-the number of repetitions changes. Each side is eight inches
-(`0.2032 m`).
+the number of repetitions changes. Each side is eight inches.
 
 ### Try the same route in autonomous
 
@@ -308,8 +297,11 @@ python -m robotpy sim --xrp
 
 On the XRP, mark the starting position with tape. Try a single drive,
 a single turn, and then the square. Compare the dashboard’s `x` and `y`
-(meters) and `z-heading` (degrees). Does a four-sided route get closer to
-your mark than you did with the joystick?
+(inches) and `z-heading` (degrees). From the starting pose, positive `x` is
+forward and positive `y` is left. `getPose()` and `getLocation()` give you
+the same inch coordinates in Python. If you pass a pose to `resetOdometry()`,
+give it `x` and `y` in inches too. Does a four-sided route get closer to your
+mark than you did with the joystick?
 
 In simulation without the XRP, the simulated wheels don’t turn the
 encoders by themselves. Set analog input 2 to `0.50 V` so the rangefinder

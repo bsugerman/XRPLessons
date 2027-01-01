@@ -11,11 +11,11 @@ from components.drive_actions import DriveActions
 from components.drivetrain import Drivetrain
 from components.stopwatch import Stopwatch
 
-SIDE_METERS = 0.635  # 25 inches
+SIDE_INCHES = 25.0
 WAYPOINTS = (
-    (SIDE_METERS, 0.0),
-    (SIDE_METERS, SIDE_METERS),
-    (0.0, SIDE_METERS),
+    (SIDE_INCHES, 0.0),
+    (SIDE_INCHES, SIDE_INCHES),
+    (0.0, SIDE_INCHES),
     (0.0, 0.0),
 )
 

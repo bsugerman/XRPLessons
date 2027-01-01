@@ -36,7 +36,7 @@ waypoint race is already selectable in Autonomous.
 
 | What you press | Starter | [Finished answer](answers/) |
 |---|---|---|
-| Y | Drive another `0.254 m` (10 in). | Drive to the field point `(0.508, 0)`, 20 in ahead of the origin. |
+| Y | Drive another 10 in. | Drive to the field point `(20, 0)`, 20 in ahead of the origin. |
 | Right bumper | Turn 45° right from the current heading. | Aim at an absolute heading of −45°. |
 | Left bumper | Turn 45° left from the current heading. | Aim at an absolute heading of +45°. |
 | D-pad up | Cancel the active drive action and make this spot and heading the new origin. | Same. |
@@ -44,6 +44,11 @@ waypoint race is already selectable in Autonomous.
 The other controls still work: use the left stick to drive, A to back up
 10 in, X to raise and lower the arm, B to set the arm halfway up, D-pad
 down for the measured full square, and D-pad right for the half square.
+
+`driveDistance(speed=-0.7, inches=10)` backs up 10 inches from wherever
+you press A. It measures from the position where that move started.
+`goToPoint(20, 0)` sends the robot to the same field point each time,
+even if you start somewhere else.
 
 ## 1. Start with “How far off am I?”
 
@@ -128,7 +133,7 @@ effort.
 
 Stand behind the robot where you reset it. Picture a grid on the floor:
 positive `x` is ahead, positive `y` is to your left, and `(0, 0)` is the
-origin. The coordinates are in **meters**. The point `(0.508, 0)` stays
+origin. The coordinates are in **inches**. The point `(20, 0)` stays
 in the same spot on that grid even if you steer the robot somewhere else.
 
 Every loop, the state draws a new arrow from the robot to the target:
@@ -148,20 +153,21 @@ original line to the target; that extra correction is capped at `20°`.
 When `slowDownAtFinish` is on, forward effort also uses P:
 
 ```text
-forward effort before limits = meters left to travel × TRANSLATE_KP
+forward effort before limits = inches left to travel × TRANSLATE_KP
 ```
 
-At `0.25 m` away the example gain asks for roughly `0.39` effort; at
-`0.10 m` it asks for roughly `0.16`. The code keeps a minimum of `0.30`
-effort until we’re within `0.025 m` (2.5 cm). Inside that little circle
+At 10 inches away, `TRANSLATE_KP = 0.04` asks for `0.40` effort; at
+4 inches it asks for `0.16`. The code keeps a minimum of `0.30`
+effort until we’re within about one inch. Inside that little circle
 around the target, we call it a success and stop asking for motion.
 If we’re still outside the circle after five seconds, the action ends
 without reporting success.
 
-Change the Y branch to `self.driveActions.goToPoint(0.508, 0.0)`.
+Change the Y branch to `self.driveActions.goToPoint(20.0, 0.0)`.
 Press D-pad up and try it. Next, move the robot a little to one side
 without resetting. Where do you think Y will take it now? Look at
-`x`, `y`, `distance-to-target`, and `z-heading-target` in the dashboard.
+`x`, `y`, and `distance-to-target` (inches), and `z-heading-target` (degrees)
+in the dashboard.
 Is the robot heading back toward the same piece of tape?
 
 ## 3. Time a square made of four points
@@ -173,12 +179,12 @@ Is the robot heading back toward the same piece of tape?
 sends one point at a time to the same `DriveActions` component you used
 from Y.
 
-| Stop | `x` (m) | `y` (m) |
+| Stop | `x` (in) | `y` (in) |
 |---|---:|---:|
-| First corner | `0.635` | `0.0` |
-| Second corner | `0.635` | `0.635` |
-| Third corner | `0.0` | `0.635` |
-| Back to the start | `0.0` | `0.0` |
+| First corner | `25` | `0` |
+| Second corner | `25` | `25` |
+| Third corner | `0` | `25` |
+| Back to the start | `0` | `0` |
 
 That’s a 25-inch square. Instead of writing out four nearly identical
 states, the race uses `waypointIndex` to remember which point it’s on.

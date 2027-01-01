@@ -10,7 +10,7 @@ from magicbot import StateMachine, state
 
 from components.drivetrain import Drivetrain
 
-SQUARE_SIDE_METERS = 0.2032  # 8 inches
+SQUARE_SIDE_INCHES = 8.0
 DRIVE_TIMEOUT_SECONDS = 3.0
 
 
@@ -19,10 +19,10 @@ class DriveActions(StateMachine):
 
     drivetrain: Drivetrain
 
-    def driveDistance(self, meters: float, effort: float) -> None:
-        """Start one straight segment. A negative distance means reverse."""
-        self.distanceMeters = meters
-        self.driveEffort = effort
+    def driveDistance(self, speed: float, inches: float) -> None:
+        """Drive a nonnegative distance in inches at signed motor effort."""
+        self.distanceInches = inches
+        self.driveSpeed = speed
         self.turnsRemaining = 0
         self.engage("drive_leg", force=True)
 
@@ -36,8 +36,8 @@ class DriveActions(StateMachine):
 
     def driveSquare(self, sides: int) -> None:
         """Start a square route with the given number of sides and turns."""
-        self.distanceMeters = SQUARE_SIDE_METERS
-        self.driveEffort = 0.7
+        self.distanceInches = SQUARE_SIDE_INCHES
+        self.driveSpeed = 0.7
         self.turnRadians = math.pi / 2.0
         self.turnEffort = 0.5
         self.turnTimeout = 5.0
@@ -46,11 +46,11 @@ class DriveActions(StateMachine):
 
     @state(first=True, must_finish=True)
     def drive_leg(self, initial_call: bool, state_tm: float) -> None:
+        currentPoint = self.drivetrain.getLocation()
         if initial_call:
-            self.startDistance = self.drivetrain.getAverageDistanceMeters()
+            self.startPoint = currentPoint
 
-        traveled = self.drivetrain.getAverageDistanceMeters() - self.startDistance
-        if abs(traveled) >= abs(self.distanceMeters):
+        if currentPoint.distance(self.startPoint) >= self.distanceInches:
             if self.turnsRemaining > 0:
                 self.next_state("turn_corner")
             else:
@@ -59,9 +59,7 @@ class DriveActions(StateMachine):
             # An obstacle can stop the robot before it reaches the target.
             self.done()
         else:
-            self.drivetrain.arcadeDrive(
-                math.copysign(self.driveEffort, self.distanceMeters), 0.0
-            )
+            self.drivetrain.arcadeDrive(self.driveSpeed, 0.0)
 
     @state(must_finish=True)
     def turn_corner(self, initial_call: bool, state_tm: float) -> None:

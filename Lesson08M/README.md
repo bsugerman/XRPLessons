@@ -97,6 +97,11 @@ reads the stick and handles the deadband. The drivetrain’s `arcadeDrive()`
 only remembers the request. `execute()` reads that request and the sensor
 before it writes to the motors.
 
+`getAverageDistanceInch()` measures how far the wheels have traveled, and
+dashboard `x` and `y` are also in inches. The rangefinder measures the gap
+in front of the robot. `getDistanceToObstacle()`, the dashboard’s `distance`
+reading, and the bumper’s PID settings all use meters.
+
 Find `execute()` in [`components/drivetrain.py`](components/drivetrain.py).
 That’s where the starter blocks forward effort at `0.15 m`. When we replace
 that check, we’ll let it look at the distance even when the stick is centered.

@@ -237,6 +237,13 @@ stores the request. Put the model in `setup()` and use it in `execute()`
 in [the Stage 2 drivetrain](stage2/components/drivetrain.py). `setup()`
 runs once after MagicBot has handed the component its hardware.
 
+The encoder distance getters, such as `getAverageDistanceInch()`, still
+return inches. The starter and Stage 1 also show dashboard `x` and `y`
+in inches. In Stage 2, the dashboard shows `x` and `y` in meters and wheel
+speeds in meters per second, matching the Commands version. To match the
+Stage 2 reference, publish `pose.x` and `pose.y` directly, and pass any
+starting pose to `resetOdometry()` in meters.
+
 If you’re building this from Stage 1, put the starter’s two joystick
 deadband calls back in `teleopPeriodic()`. We want one model predicting
 voltage at the wheels, not a boost at the stick *and* a boost at the wheels.
