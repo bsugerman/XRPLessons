@@ -56,10 +56,10 @@ class Drivetrain(commands2.Subsystem):
 
         # Set up the differential drive controller and differential drive odometry
         self.odometry = DifferentialDriveOdometry(
-            Rotation2d.fromDegrees(self.getGyroAngleZ()), self.getLeftDistanceInch(), self.getRightDistanceInch())
+            self.gyro.getRotation2d(), self.getLeftDistanceInch(), self.getRightDistanceInch())
 
     def periodic(self) -> None:
-        heading = Rotation2d.fromDegrees(self.getGyroAngleZ())
+        heading = self.gyro.getRotation2d()
         pose = self.odometry.update(heading, self.getLeftDistanceInch(), self.getRightDistanceInch())
         SmartDashboard.putNumber("distance-to-obst", self.getDistanceToObstacle())
         SmartDashboard.putNumber("left-reflect", self.reflectanceSensor.getLeftReflectanceValue())
@@ -166,7 +166,7 @@ class Drivetrain(commands2.Subsystem):
     def getGyroAngleZ(self) -> float:
         """Current angle of the XRP around the Z-axis.
 
-        :returns: The current angle of the XRP in degrees
+        :returns: The current angle of the XRP in radians
         """
         return self.gyro.getAngleZ()
 
@@ -194,7 +194,7 @@ class Drivetrain(commands2.Subsystem):
     def resetOdometry(self, pose: Pose2d = Pose2d()) -> None:
         self.resetGyro()
         self.resetEncoders()
-        heading = Rotation2d.fromDegrees(self.getGyroAngleZ())
+        heading = self.gyro.getRotation2d()
         self.odometry.resetPosition(heading, self.getLeftDistanceInch(), self.getRightDistanceInch(), pose)
 
     def resetPose(self, pose: Pose2d = Pose2d()) -> None:

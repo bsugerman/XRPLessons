@@ -179,8 +179,9 @@ In `robot.py`, add an A-button branch after the Y-button branch to move the
 robot 10 inches backwards. Call
 `self.driveActions.driveDistance(speed=-0.7, inches=10)`. The minus sign
 means reverse, and `0.7` means 70% motor effort. The distance stays positive.
+       
 
-### A critical lesson on injection
+### Who gets the steering wheel?
 
 Open up `robot.py` and look at where `MyRobot` is defined. It looks like
 this:
@@ -205,20 +206,18 @@ and try running your robot (`python -m robotpy sim --xrp`). Put the
 robot in teleoperated model; the joystick moves the robot but the "Y"
 button doesn't do anything. 
 
-
-### Who gets the steering wheel?
-
 In the **Commands** version, `addRequirements(drivetrain)` let the
 scheduler interrupt the default arcade-drive command while a move ran.
 Here, `teleopPeriodic()` only sends stick requests if
 `self.driveActions.is_executing` is false and it didn’t just start an
-action. The type hint for `driveActions` comes before `drivetrain` in
-`MyRobot`: that lets the action write its request before the drivetrain
-uses it in `execute()`.
+action. This is another reason why the type hint for `driveActions`
+comes before `drivetrain` in `MyRobot`: that lets the action write its
+request before the drivetrain uses it in `execute()`.
 
-The state has `must_finish=True`, so a momentary button press can start a
+If a state has `must_finish=True`, a momentary button press can start a
 move that takes many loops. That doesn’t make the action uninterruptible.
-Try tapping D-pad up mid-move: `done()` cancels the action before resetting
+Try tapping D-pad up mid-move: the `.done()` that is written in many
+of the button-press `if` statements cancels the action before resetting
 the encoder and gyro readings it was using as a reference.
 
 ### Turn a corner instead of driving a leg
@@ -272,8 +271,19 @@ the number of repetitions changes. Each side is eight inches.
 
 ### Try the same route in autonomous
 
+![RobotPy Simulator Window](auton.png)
 In the **Commands** version, autonomous starts a command returned by
-`getAutonomousCommand()`. Here, MagicBot lists
+`getAutonomousCommand()`. Here, MagicBot looks in the `autonomous`
+directory and lists out the possible choices in the 
+RobotPy Simulator window.  To choose your autonomous mode, do the following:
+
+* Set Robot State (yellow circle) to Disabled.
+* In the top menu, you'll see Options like "Workspace," "View," etc. Open (1) NetworkTables -> (2) SmartDashboard -> (3) Autonomous Mode. This opens a separate chooser window.  **NOTE**: You are not clicking on the window "NetworkTables" that has options like "Persistent Values". It has to be the top menu. 
+* In the new "Autonomus" window (4), select the option you want to try. 
+4. In Robot State (yellow circle), click Autonomous to run the selected routine.
+
+To switch routines, go back to Disabled, pick a different option, then click Autonomous again. MagicBot reads the selection when autonomous starts.
+
 [`autonomous/square.py`](autonomous/square.py) in its chooser under
 `MODE_NAME`. Select **Half Square** in the starter (or **Full Square** in
 the answer). The default **Drive Forward** mode from Lesson 03 is still

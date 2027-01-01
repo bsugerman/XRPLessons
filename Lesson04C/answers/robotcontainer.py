@@ -5,13 +5,11 @@
 #
 # Based on https://github.com/epanov1602/xrp2cmd
 
-import typing
-
 import wpilib
 import xrp
 import commands2
 from commands2.button import CommandXboxController
-from commands2 import InstantCommand, WaitCommand
+from commands2 import InstantCommand
 
 from commands.arcadedrive import ArcadeDrive
 from commands.drivedistance import DriveDistance
@@ -40,6 +38,17 @@ class RobotContainer:
         # (you can also use CommandPS4Controller or CommandJoystick, if you prefer those)
 
         self.configureButtonBindings()
+
+        # Each option builds a fresh command when autonomous starts.
+        self.autoChooser = wpilib.SendableChooser()
+        self.autoChooser.setDefaultOption("Full Square", lambda: self._makeSquare(4))
+        self.autoChooser.addOption("Half Square", lambda: self._makeSquare(2))
+        self.autoChooser.addOption(
+            "Drive Forward",
+            lambda: DriveDistance(speed=0.7, inches=10, drivetrain=self.drivetrain),
+        )
+        self.autoChooser.addOption("None", None)
+        wpilib.SmartDashboard.putData("Autonomous Mode", self.autoChooser)
 
     def updateStatusLed(self) -> None:
         self.status.setLed(wpilib.DriverStation.isTeleopEnabled())
@@ -105,76 +114,8 @@ class RobotContainer:
         left45degrees_timeout3s = left45degrees.withTimeout(3)
         self.gamepad.leftBumper().onTrue(left45degrees_timeout3s)
 
-        # 5. Connecting commands together: making a half square
-        forward8inches1 = DriveDistance(
-            speed=0.7,
-            inches=8,
-            drivetrain=self.drivetrain
-        )
-        right90degrees1 = RotateAngle(
-            speed=0.5,
-            degrees=90,
-            drivetrain=self.drivetrain
-        )
-        forward8inches2 = DriveDistance(
-            speed=0.7,
-            inches=8,
-            drivetrain=self.drivetrain
-        )
-        right90degrees2 = RotateAngle(
-            speed=0.5,
-            degrees=90,
-            drivetrain=self.drivetrain
-        )
-        half_square = forward8inches1.andThen(right90degrees1).andThen(forward8inches2).andThen(right90degrees2)
-        self.gamepad.povDown().onTrue(half_square)
-
-        # exercise 5: can you actually change the code above to make it a full square?
-        forward8inches1 = DriveDistance(
-            speed=0.7,
-            inches=8,
-            drivetrain=self.drivetrain
-        )
-        right90degrees1 = RotateAngle(
-            speed=0.5,
-            degrees=90,
-            drivetrain=self.drivetrain
-        )
-        forward8inches2 = DriveDistance(
-            speed=0.7,
-            inches=8,
-            drivetrain=self.drivetrain
-        )
-        right90degrees2 = RotateAngle(
-            speed=0.5,
-            degrees=90,
-            drivetrain=self.drivetrain
-        )
-        forward8inches3 = DriveDistance(
-            speed=0.7,
-            inches=8,
-            drivetrain=self.drivetrain
-        )
-        right90degrees3 = RotateAngle(
-            speed=0.5,
-            degrees=90,
-            drivetrain=self.drivetrain
-        )
-        forward8inches4 = DriveDistance(
-            speed=0.7,
-            inches=8,
-            drivetrain=self.drivetrain
-        )
-        right90degrees4 = RotateAngle(
-            speed=0.5,
-            degrees=90,
-            drivetrain=self.drivetrain
-        )
-        full_square = forward8inches1.andThen(right90degrees1).andThen(
-                forward8inches2).andThen(right90degrees2).andThen(
-                    forward8inches3).andThen(right90degrees3).andThen(
-                        forward8inches4).andThen(right90degrees4)
-        self.gamepad.povDown().onTrue(full_square)
+        # 5. Exercise answer: drive all four sides of the square.
+        self.gamepad.povDown().onTrue(self._makeSquare(4))
 
 
         # 6. A little helper instant command to reset the robot coordinates in SmartDashboard
@@ -193,21 +134,22 @@ class RobotContainer:
         # to use drivetrain, and will restart running after that other command is done)
         self.drivetrain.setDefaultCommand(drive)
 
-    def getAutonomousCommand(self):
-        resetOdometry = InstantCommand(self.drivetrain.resetOdometry)
-        startStopwatch = InstantCommand(self.stopwatch.start)
-        stopStopwatch = InstantCommand(self.stopwatch.stop)
+    def _makeSquare(self, sides: int) -> commands2.SequentialCommandGroup:
+        """Build a fresh sequence with an eight-inch drive and a turn per side."""
+        square = commands2.SequentialCommandGroup()
+        for _ in range(sides):
+            square.addCommands(
+                DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain),
+                RotateAngle(speed=0.7, degrees=90, drivetrain=self.drivetrain),
+            )
+        return square
 
-        # a little race with stopwatch
-        autoCommand = (resetOdometry
-                       .andThen(startStopwatch)
-                       .andThen(GoToPoint(25, 0, self.drivetrain, 1.0, slowDownAtFinish=False))
-                       .andThen(GoToPoint(25, 25, self.drivetrain, 1.0, slowDownAtFinish=False))
-                       .andThen(GoToPoint(0, 25, self.drivetrain, 1.0, slowDownAtFinish=False))
-                       .andThen(GoToPoint(0, 0, self.drivetrain, 1.0, slowDownAtFinish=True))
-                       .andThen(stopStopwatch))
-
-        return autoCommand
+    def getAutonomousCommand(self) -> commands2.Command | None:
+        makeRoute = self.autoChooser.getSelected()
+        if makeRoute is None:
+            return None
+        resetOdometry = InstantCommand(self.drivetrain.resetOdometry, self.drivetrain)
+        return resetOdometry.andThen(makeRoute())
 
     def teleopInit(self):
         self.drivetrain.resetOdometry()

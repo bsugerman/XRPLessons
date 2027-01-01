@@ -30,13 +30,12 @@ next lesson.
   * class `Drivetrain(commands2.Subsystem)`
 * `subsystems/arm.py`
   * `Arm(commands2.Subsystem)`
-* `subsystems/stopwatch.py`
-  * `Stopwatch(commands2.Subsystem)`
 * `commands/arcadedrive.py`
   * `ArcadeDrive(commands2.Command)`: default teleop drive command
 * `commands/drivedistance.py`
-  * `DriveDistance(commands2.Command)`: custom command to drive a certain dist* `commands/rotateangle.py`
-  * `RotateAngle(commands2.Command)`: custom command to rotate a certain distance
+  * `DriveDistance(commands2.Command)`: drive a measured distance
+* `commands/rotateangle.py`
+  * `RotateAngle(commands2.Command)`: turn a measured angle
 
 ## An important note from Dr. Panov: the minimum required for a `command`
 
@@ -47,16 +46,47 @@ In your `commandsv2.Command` class, you must have the following functions define
 * `end()`: what should the robot do when the command is finished?
 * `isFinished()`: when do you consider the command to be finished?
 
+## Try the square in autonomous
+
+![RobotPy Simulator showing the menu path and Autonomous Mode chooser](auton.png)
+
+1. In the simulator’s **Robot State** panel, select **Disabled**.
+2. In the top menu bar, open **NetworkTables → SmartDashboard → Autonomous Mode**.
+   Use the menu bar, not the separate NetworkTables window that lists values.
+3. In the chooser, select **Half Square**, **Full Square**, **Drive Forward**
+   (10 inches), or **None**. The starter defaults to **Half Square**;
+   `answers/` defaults to **Full Square**.
+4. In **Robot State**, select **Autonomous**. To switch routes, go back to
+   **Disabled** first. The selection is read when autonomous starts.
+
+`getAutonomousCommand()` in `robotcontainer.py` resets the starting
+position before the selected route. Both square routes use the same
+drive-and-turn commands as D-pad down, with `0.7` motor effort for each
+90° turn.
+
+**Note**: Autonomous commands are not automagically published to the
+simulator menu in this Commands framework. They *are* put there with
+MagicBot (Lesson04M). So to populate the autonomy menu, we have to
+write the explicit code on `robotcontainer.py`:
+
+```
+self.autoChooser = wpilib.SendableChooser()
+self.autoChooser.setDefaultOption("Half Square", lambda: self._makeSquare(2))
+self.autoChooser.addOption("Full Square", lambda: self._makeSquare(4))
+wpilib.SmartDashboard.putData("Autonomous Mode", self.autoChooser)
+```
+
 # Further exercises
 
-You might note that in the `RobotContainer` class, we made sequential
-commands by connecting them with `Command1.andThen(Command2)`, like here:
+`RobotContainer` builds the square with a `SequentialCommandGroup`. Another
+way to make the same sequence is to connect commands with
+`Command1.andThen(Command2)`, like this:
 ```
         # 5. Connecting commands together: making a half square
         forward8inches1 = DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain)
-        right90degrees1 = RotateAngle(speed=0.5, degrees=90, drivetrain=self.drivetrain)
+        right90degrees1 = RotateAngle(speed=0.7, degrees=90, drivetrain=self.drivetrain)
         forward8inches2 = DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain)
-        right90degrees2 = RotateAngle(speed=0.5, degrees=90, drivetrain=self.drivetrain)
+        right90degrees2 = RotateAngle(speed=0.7, degrees=90, drivetrain=self.drivetrain)
         half_square = forward8inches1.andThen(right90degrees1).andThen(forward8inches2).andThen(right90degrees2)
         self.gamepad.povDown().onTrue(half_square)
 ```
@@ -77,29 +107,26 @@ or in parallel.
 What we want here is `SequentialCommandGroup`. That `half_square` command
 can actually be written a few different ways:
 
-Define each function and then put them together at the end:
+Define a separate command for each step, then put them together at the end:
 ```
-        forward8inches = DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain)
-        right90degrees = RotateAngle(speed=0.5, degrees=90, drivetrain=self.drivetrain)
         half_square = commands2.SequentialCommandGroup(
-	    forward8inches,
-	    right90degrees,
-	    forward8inches,
-	    right90degrees)
+            forward8inches1,
+            right90degrees1,
+            forward8inches2,
+            right90degrees2)
         self.gamepad.povDown().onTrue(half_square)
 ```
 
-That method is convenient because you might need to use each individual
-command later. Notice we didn't need to make multiple copies of each
-command (i.e. forward8inches1, forward8inches2).
+Each step needs its own command object, even when two steps drive the same
+distance or turn through the same angle.
 
 Define each function on a separate line of the `CommandGroup` in realtime:
 ```
 	half_square = commands2.SequentialCommandGroup(
 	    DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain),
-	    RotateAngle(speed=0.5, degrees=90, drivetrain=self.drivetrain),
+	    RotateAngle(speed=0.7, degrees=90, drivetrain=self.drivetrain),
 	    DriveDistance(speed=0.7, inches=8, drivetrain=self.drivetrain),
-	    RotateAngle(speed=0.5, degrees=90, drivetrain=self.drivetrain),
+	    RotateAngle(speed=0.7, degrees=90, drivetrain=self.drivetrain),
 	)			
 	self.gamepad.povDown().onTrue(half_square)
 ```
@@ -109,13 +136,13 @@ Try making this change in `robotcontainer.py` and see if it works.
 You can also import the `cmd` from `commands2`, which is a collection of
 shorthand builders. `cmd.sequence(...)` returns a `SequentialCommandGroup`:
 ```
-from commands import cmd
+from commands2 import cmd
 
 half_square = cmd.sequence(
-    forward8inches,
-    right90degrees,
-    forward8inches,
-    right90degrees
+    forward8inches1,
+    right90degrees1,
+    forward8inches2,
+    right90degrees2
     )
 ```
 
@@ -140,9 +167,9 @@ class HalfSquare(commands2.SequentialCommandGroup):
     def __init__(self, drivetrain: Drivetrain) -> None:
         super().__init__(
             DriveDistance(speed=0.7, inches=8, drivetrain=drivetrain),
-            RotateAngle(speed=0.5, degrees=90, drivetrain=drivetrain),
+            RotateAngle(speed=0.7, degrees=90, drivetrain=drivetrain),
             DriveDistance(speed=0.7, inches=8, drivetrain=drivetrain),
-            RotateAngle(speed=0.5, degrees=90, drivetrain=drivetrain),
+            RotateAngle(speed=0.7, degrees=90, drivetrain=drivetrain),
         )
 ```
 
@@ -169,15 +196,14 @@ class HalfSquare(commands2.SequentialCommandGroup):
 
     def __init__(self, drivetrain: Drivetrain) -> None:
         super().__init__()
-	    for i in range(2):
-	        self.addCommands(
-		    DriveDistance(speed=0.7, inches=8, drivetrain=drivetrain),
-            	    RotateAngle(speed=0.5, degrees=90, drivetrain=drivetrain),
-		)
-        )
+        for _ in range(2):
+            self.addCommands(
+                DriveDistance(speed=0.7, inches=8, drivetrain=drivetrain),
+                RotateAngle(speed=0.7, degrees=90, drivetrain=drivetrain),
+            )
 ```
 
 And now we can easily create a `FullSquare` command by repeating
 that loop 4 times instead of 2. So try these in the `squares.py`
 file and update the call in `RobotContainer` to use the FullSquare
-command too. 
+command too.

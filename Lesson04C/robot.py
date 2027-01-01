@@ -77,8 +77,7 @@ class MyRobot(commands2.TimedCommandRobot):
         initialization code.
         """
 
-        # Instantiate our RobotContainer.  This will perform all our button bindings, and put our
-        # autonomous chooser on the dashboard.
+        # Set up the subsystems and controller bindings.
         self.container = RobotContainer()
 
     def robotPeriodic(self) -> None:
@@ -91,7 +90,7 @@ class MyRobot(commands2.TimedCommandRobot):
         """This function is called periodically when disabled"""
 
     def autonomousInit(self) -> None:
-        """This autonomous runs the autonomous command selected by your RobotContainer class."""
+        """Run the route returned by RobotContainer."""
         self.autonomousCommand = self.container.getAutonomousCommand()
 
         if self.autonomousCommand:
