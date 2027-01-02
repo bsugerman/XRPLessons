@@ -5,10 +5,9 @@ You can print April Tags from [this link](https://firstfrc.blob.core.windows.net
 # Part 1: Object detection and following
 
 Watch and follow along with Part 1 of Dr. Gene Panov's lessons on XRP
-vision at https://www.youtube.com/watch?v=RItXN6ept6Q. No need to
-download the code he mentions, as it is already in this
-folder. Although we made the drivebase a lot more fancy in lessons
-6-10, we are going to use his drivebase for these lessons.
+vision at https://www.youtube.com/watch?v=RItXN6ept6Q. The code here
+adapts his camera, object-following, and drivetrain code from the
+[`esp32_camera` branch of `xrp2cmd`](https://github.com/epanov1602/xrp2cmd/tree/esp32_camera).
 
 Dr. Panov uses a VERY wide camera lens, and my camera's is much
 narrower (60 deg), so we have to reduce his ANGLE_TOLERANCE from 50
@@ -159,14 +158,24 @@ and be done with it.
 # Part 2: Autonomously Hitting Targets
 
 Watch and follow along with Part 2 of Dr. Panov's lessons on XRP vision
-at https://www.youtube.com/watch?v=z2iyzgHK9MM. This time he is going
-to talk you through making the robot hit an April Tag on purpose.
+at https://www.youtube.com/watch?v=z2iyzgHK9MM. The video links to his
+[`xrp3cmd` repository](https://github.com/epanov1602/xrp3cmd). Try writing
+the find, follow, and final drive sequence yourself before checking the
+finished code in `stage2/`.
 
-You'll find the finished version of that code in `stage2/`
+The reference uses two printed `tag36h11` AprilTags, IDs **1** and **2**.
+Run `python -m robotpy sim --xrp` from `stage2/` and first hold **B** in
+teleop to check that the robot turns toward a tag. Then select
+**Autonomous** in the simulator. It finds tag 1, follows it until the tag
+is large enough and lined up, and drives the last 10 inches. It then
+does the same for tag 2. If a tag is missing or lost before the robot
+gets close, the routine stops instead of driving the last 10 inches.
+If your tag size or camera differs, check the `maxSize=26` cutoff in
+`stage2/robotcontainer.py`; it’s an apparent angle in degrees, not a distance.
 
 ## Part 3: Writing Your Own Autonomous Commands
 
-Now Watch and follow along with Part 3 of Dar. Panov's lessons on
+Now watch and follow along with Part 3 of Dr. Panov's lessons on
 XRP vision at https://www.youtube.com/watch?v=66HoS6A4OZc. This time you
 will write some of your own autonomous commands.
 

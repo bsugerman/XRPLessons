@@ -10,15 +10,13 @@ measure the straight part and a **gyro** (a sensor that tracks rotation) to
 measure the turn. The robot still has to stop and check its work every
 step of the way.
 
-This is straight out of Gene Panov's lesson 3. Please watch the video
-at https://www.youtube.com/watch?v=IMcCfoPA8P4
+This lesson follows [Dr. Gene Panov’s Commands2 XRP video](https://www.youtube.com/watch?v=IMcCfoPA8P4)
+and adapts the code from his [`xrp2cmd` repository](https://github.com/epanov1602/xrp2cmd).
 
 In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
 zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.
 
-You don't need to download his code from github, it is already in this
-directory's folder, as well as everything he says to add in the
-answers/` directory. `
+The starter code is in this directory, and the finished code is in `answers/`.
 
 ## The file structure has changed again!
 

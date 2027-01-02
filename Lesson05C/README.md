@@ -10,10 +10,10 @@ This time we'll teach the robot to hurry when it's far away and ease off
 as it gets close. Then we'll time it around a square. If the robot takes
 a scenic detour, the stopwatch is going to notice.
 
-This is straight out of Gene Panov's lessons. Please watch the
-video at https://www.youtube.com/watch?v=ckXZJz5kH6A and complete
-the coding in this directory. If you get stuck, the completed
-code is in the `answers/` directory.
+This lesson follows Dr. Gene Panov’s
+[*Proportional Control Is Everywhere!* video](https://www.youtube.com/watch?v=ckXZJz5kH6A)
+and adapts the Commands2 code from his [`xrp2cmd` repository](https://github.com/epanov1602/xrp2cmd).
+If you get stuck, check the finished code in `answers/`.
 
 In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
 zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.

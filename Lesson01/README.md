@@ -1,8 +1,7 @@
 # Lesson 01: Super simple Python code to get XRP robot working with joystick and odometry.
 
-This code goes with the video https://youtu.be/doHw68EDf84
-and is just a clone of http://github.com/epanov1602/XRPSuperSimple but with
-my own comments in the README.
+This lesson follows [Dr. Gene Panov’s XRP video](https://youtu.be/doHw68EDf84).
+The code is adapted from his [`XRPSuperSimple` repository](https://github.com/epanov1602/XRPSuperSimple).
 
 In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
 zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.

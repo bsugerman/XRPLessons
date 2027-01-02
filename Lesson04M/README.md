@@ -10,18 +10,15 @@ measure the straight part and a **gyro** (a sensor that tracks rotation) to
 measure the turn. The robot still has to stop and check its work every
 step of the way.
 
-This is the MagicBot version of Gene Panov's lesson 3. Please watch the video
-at https://www.youtube.com/watch?v=IMcCfoPA8P4
+This lesson is a MagicBot port of the Commands2 code in
+[Dr. Gene Panov’s `xrp2cmd` repository](https://github.com/epanov1602/xrp2cmd).
+Follow along with [his Commands2 XRP video](https://www.youtube.com/watch?v=IMcCfoPA8P4).
 
 In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
 zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.
 
-You can't download his code since it is written for `CommandsV2`. I
-went ahead and converted it to MagicBot so you can try to achieve the
-same code changes that he does.  After you watch his full video (or
-during), come back here and the text below should help. The finished
-drive code for you to check if you get stuck is in the `answers/`
-directory. `
+Use the MagicBot examples below to try the same exercises from the video.
+If you get stuck, check the finished code in `answers/`.
 
 ## Try the starter
 

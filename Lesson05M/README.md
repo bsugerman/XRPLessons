@@ -10,12 +10,11 @@ This time we’ll teach the robot to hurry when it’s far away and ease off
 as it gets close. Then we’ll time it around a square. If the robot takes
 a scenic detour, the stopwatch is going to notice.
 
-This is the MagicBot version of Gene Panov’s video at
-https://www.youtube.com/watch?v=ckXZJz5kH6A. Please watch it, then the
-text below will help you out.  This project starts from the [finished
-Lesson04M robot](../Lesson04M/answers/) and lets you try the same idea
-in MagicBot. As before, finished code is available in the `answers/`
-directory in case you get stuck.
+This lesson follows Dr. Gene Panov’s
+[*Proportional Control Is Everywhere!* video](https://www.youtube.com/watch?v=ckXZJz5kH6A)
+and adapts the exercises from his [`xrp2cmd` repository](https://github.com/epanov1602/xrp2cmd)
+for MagicBot. Start with the [finished Lesson 04M robot](../Lesson04M/answers/).
+If you get stuck, check the finished code in `answers/`.
 
 In the video, Dr. Panov calls the gamepad `j0`, short for “joystick
 zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.

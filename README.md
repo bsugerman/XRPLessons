@@ -3,7 +3,7 @@
 These lessons are based on the amazing video tutorials and
 repositories of Dr. Gene Panov, who is a mentor on FRC Team 714. Huge
 thanks to him for discovering the XRP, posting the videos, and making
-the code public.
+the code public. You can find his base codes here at https://github.com/epanov1602. He deserves all the credit for inspiring this library.
 
 ## First Step: Learn Python
 
@@ -82,6 +82,7 @@ change it.
 * Lesson 11
    - Adding an ESP32S3 camera to the robot
 * Lesson 12 ([Commands](Lesson12C/) )
+   - Dr. Gene Panov's videos on vision
    - Three instructional videos on using the camera
    - Detect and drive toward objects
    - Hit objects autonomously
@@ -104,14 +105,16 @@ change it.
 
 **3.** Command Based Small XRP: https://www.youtube.com/watch?v=IMcCfoPA8P4 (this is Lesson 04)
 
-**3P.** Proportional control is everywhere: https://www.youtube.com/watch?v=iWZxhCIgLWY (this is Lesson 05)
+**3P.** Proportional Control Is Everywhere (Lesson 05):
+[Gene Panov’s upload](https://www.youtube.com/watch?v=ckXZJz5kH6A) ·
+[Team 714’s upload](https://www.youtube.com/watch?v=iWZxhCIgLWY)
 
 **3V.** Vision for object-following robot: https://www.youtube.com/watch?v=RItXN6ept6Q (the video he mentions of his 
-student explaining the camera is at https://www.youtube.com/watch?v=YXhtoQTlq6U&t)
+student explaining the camera is at https://www.youtube.com/watch?v=YXhtoQTlq6U&t). This is one part of Lesson 12.
 
-**3T.** Autonomously hitting ostacles using camera: https://www.youtube.com/watch?v=z2iyzgHK9MM
+**3T.** Autonomously hitting ostacles using camera: https://www.youtube.com/watch?v=z2iyzgHK9MM.  This is another part of Lesson 12.
 
-**3Y.** Making your own commands: https://www.youtube.com/watch?v=66HoS6A4OZc
+**3Y.** Making your own commands: https://www.youtube.com/watch?v=66HoS6A4OZc. This is the 3rd part of Lesson 12. 
 
 **4.** Simple Rev Tank: https://www.youtube.com/watch?v=fDLtGSMIzp0
 
