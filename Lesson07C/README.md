@@ -37,7 +37,7 @@ joystick controls.
 
 From `Lesson07C/`, run the starter with an XRP connected:
 
-```bash
+```
 python -m robotpy sim --xrp
 ```
 
@@ -53,7 +53,7 @@ change.
 
 ### Where does the joystick number go?
 
-Open [`commands/arcadedrive.py`](commands/arcadedrive.py). Whenever the
+Open `commands/arcadedrive.py`. Whenever the
 driver’s command runs, `execute()` reads the forward and turn axes. It
 applies a **deadband**, ignoring tiny stick movements near center so the robot
 doesn’t drift when you let go. Then it hands both numbers to the drivetrain.
@@ -63,7 +63,7 @@ Add `import math` at the top and put `kS = 0.5` next to `DEADBAND`. Here
 `0.5` means **half the available motor effort**, not `0.5` volts. It’s a
 starting guess; you can change it after trying your robot.
 
-```python
+```
 def apply_ks(speed: float, ks: float = kS) -> float:
     if speed == 0.0:
         return 0.0
@@ -89,7 +89,7 @@ values are the arrow’s forward and sideways parts. `math.hypot()` gives us
 its length. Apply the deadband and the boost to that length, then multiply
 both parts by the same number.
 
-```python
+```
 def feedforward(
     fwd: float, turn: float, ks: float = kS, deadband: float = DEADBAND
 ) -> tuple[float, float]:
@@ -106,7 +106,7 @@ def feedforward(
 Replace `execute()` with the version below. Pass in the raw axes this time:
 the helper already handles the deadband.
 
-```python
+```
     def execute(self) -> None:
         fwd, rot = feedforward(self.forward(), self.rotation())
         self.drive.arcadeDrive(fwd, rot)
@@ -141,7 +141,7 @@ wheel speed in meters per second. What comes back is **volts**.
 Try this in Python before connecting it to a motor. Start with `kS = 1.0`
 volt so the numbers are easy to predict.
 
-```python
+```
 from wpimath.controller import SimpleMotorFeedforwardMeters
 
 kS = 1.0
@@ -178,7 +178,7 @@ What if the model asks for `8 V`? The battery doesn’t grow two more volts
 just because we asked nicely. **Clamp** the effort: keep it between `-1.0`
 and `+1.0` even when the math asks for more.
 
-```python
+```
 MAX_VOLTAGE = 6.0
 voltage = feedforward.calculate(target_velocity)
 effort = voltage / MAX_VOLTAGE
@@ -203,7 +203,7 @@ answers the same question: **How many volts do we think it’ll take?**
 
 ### 3. Try it on the robot, then give `kV` a turn
 
-In [the Stage 2 drivetrain](stage2/subsystems/drivetrain.py), the call to
+In `stage2/subsystems/drivetrain.py`, the call to
 `DifferentialDrive.arcadeDriveIK()` works out how much to ask of each wheel
 for your forward and turn inputs. Multiply each wheel’s fraction by
 `MAX_SPEED_MPS` to get its target in meters per second. (If your turning
@@ -215,7 +215,7 @@ the model instead of boosting the joystick inputs.
 
 Run the finished project from `Lesson07C/`:
 
-```bash
+```
 cd stage2
 python -m robotpy sim --xrp
 ```
@@ -238,7 +238,7 @@ python -m robotpy sim --xrp
 
 Here’s the math WPILib is doing with acceleration turned off:
 
-```text
+```
 voltage = kS × sign(target velocity) + kV × target velocity
 ```
 

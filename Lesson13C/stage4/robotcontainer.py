@@ -125,7 +125,9 @@ class RobotContainer:
         self.drivetrain.resetOdometry()
 
     def getAutonomousCommand(self):
-        pass
+        reset = cmd.runOnce(self.drivetrain.resetOdometry, self.drivetrain)
+        greet = SayHiLoop(self.camera, self.drivetrain, self.arm)
+        return reset.andThen(greet).withTimeout(15.)
 
     def autonomousInit(self):
         self.drivetrain.resetOdometry()

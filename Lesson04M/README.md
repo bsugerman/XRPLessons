@@ -130,7 +130,7 @@ class DriveActions(StateMachine):
         self.engage("drive", force=True)
 
     @state(first=True, must_finish=True) # our state machine to drive a distance
-    def drive(self, initial_call: bool, state_tm: float) -> None:
+    def drive(self, initial_call: bool) -> None:
         currentPoint = self.drivetrain.getLocation()
         if initial_call:
             self.startPoint = currentPoint
@@ -222,16 +222,18 @@ the encoder and gyro readings it was using as a reference.
 
 ### Turn a corner instead of driving a leg
 
-`turn_corner()` does nearly the same thing, except it saves the gyro
-reading and checks how far the robot has turned since then. Try adding a
-left-bumper branch that calls `rotateAngle(-45, 0.6, timeout=3.0)`. With
-this interface, positive degrees ask for a right turn and negative degrees
-ask for a left turn. The code converts the target from degrees to radians
-to compare it with the RobotPy XRP gyro. The `z-heading` dashboard value
+In `compononents/turn_actions.py`, `turn_corner()` does nearly the
+same thing, except it saves the gyro reading and checks how far the
+robot has turned since then. Try adding a left-bumper branch that
+calls `rotateAngle(-45, 0.6, timeout=3.0)`. With this interface,
+positive degrees ask for a right turn and negative degrees ask for a
+left turn. The code converts the target from degrees to radians to
+compare it with the RobotPy XRP gyro. The `z-heading` dashboard value
 is still in degrees.
 
-In the **Commands** version, `.withTimeout(5)` wrapped the turn command.
-Here, MagicBot gives the state `state_tm`, the seconds since that step
+In the **Commands** version, `.withTimeout(5)` wrapped the turn command
+so that they would timeout after 5 sec. Here, MagicBot has a special state
+variable called `state_tm`, the seconds since that step
 started. `turn_corner()` calls `done()` when that time reaches the
 requested timeout. Try a very short timeout once. Does the robot stop
 before it makes the whole turn?
@@ -284,8 +286,8 @@ RobotPy Simulator window.  To choose your autonomous mode, do the following:
 
 To switch routines, go back to Disabled, pick a different option, then click Autonomous again. MagicBot reads the selection when autonomous starts.
 
-[`autonomous/square.py`](autonomous/square.py) in its chooser under
-`MODE_NAME`. Select **Half Square** in the starter (or **Full Square** in
+The chooser uses the `MODE_NAME` from `autonomous/square.py`.
+Select **Half Square** in the starter (or **Full Square** in
 the answer). The default **Drive Forward** mode from Lesson 03 is still
 available.
 
@@ -313,10 +315,14 @@ the same inch coordinates in Python. If you pass a pose to `resetOdometry()`,
 give it `x` and `y` in inches too. Does a four-sided route get closer to your
 mark than you did with the joystick?
 
-In simulation without the XRP, the simulated wheels don’t turn the
-encoders by themselves. Set analog input 2 to `0.50 V` so the rangefinder
-reads `0.40 m` and allows forward motion. To test a state change, fake
-the sensor reading the state is waiting for: move both encoder counts
-for a straight leg or change the gyro’s `angle_z` for a turn. Wiggle the
-stick during a move, too. The move should keep control until it finishes,
-and then the stick should work again.
+# Advanced material
+
+If you look at the code `components/drive_actions.py` you'll see that
+the state machines are ready made to be used as sequences, each preparing
+to call the other one in case there are turns remaining. That took advanced
+planning, and  also feels unecessarily complicated compared to just
+chaining actions together in a `for` loop. There are a lot of things
+that I like about MagicBot, and long-term users argue that the slight
+clunkiness of making these chained command sequences means the authors
+better own the entire sequence rather than potentially screwing up because
+of one wrong function in the Commands sequence. My jury is still deciding. 

@@ -8,7 +8,7 @@ WPILib's command-based framework (`commands2`).
 
 From `Lesson03/`, run:
 
-```bash
+```
 python -m robotpy sim --xrp
 ```
 

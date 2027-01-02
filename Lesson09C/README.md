@@ -20,7 +20,7 @@ is the same setup you’ll use on a full-size FRC robot.
 
 From `Lesson09C/`, run the starter on a connected XRP:
 
-```bash
+```
 python -m robotpy sim --xrp
 ```
 
@@ -53,7 +53,7 @@ from a goal. Here we use speed: the left wheel is `0.05 m/s` too slow, the
 right wheel is right on target. Give each wheel its own `PIDController`
 so each one can fix its own mistake:
 
-```text
+```
 speed error = target speed − measured speed
 voltage to send = feedforward voltage + PID correction voltage
 ```
@@ -69,7 +69,7 @@ what we do next.
 the code drives on its own. Imagine both asking for straight ahead at
 `0.15 m/s`. We shouldn’t need two different ways to make the wheels do it:
 
-```text
+```
 Joystick → arcadeDrive() → drive() → figure out left and right speeds
                                                 ↓
 Autonomous command ───────────────→ setWheelSpeeds() stores the targets
@@ -87,7 +87,7 @@ go* based on how much distance is left. The wheel controllers decide
 
 ### Before we do the math, make the sensor speak meters
 
-Here are the XRP numbers already in [`constants.py`](constants.py):
+Here are the XRP numbers already in `constants.py`:
 
 | What are we measuring? | XRP value |
 |---|---|
@@ -102,7 +102,7 @@ where it started. In one turn the robot travels one circumference, and
 the encoder counts 585 steps. Divide the distance by the number of steps
 and tell WPILib how much ground each step represents:
 
-```python
+```
 distancePerPulse = math.pi * 0.060 / 585.0
 leftEncoder.setDistancePerPulse(distancePerPulse)
 rightEncoder.setDistancePerPulse(distancePerPulse)
@@ -115,11 +115,11 @@ distance to find out whether you’re pedaling too fast.
 
 ### 1. Give each wheel a controller
 
-Open [`subsystems/drivetrain.py`](subsystems/drivetrain.py). The `TODO`
+Open `subsystems/drivetrain.py`. The `TODO`
 in `__init__()` is where we’ll set up the tools. In `constants.py`, start
 with these example gains that worked on my robot. We’ll check them on the robot later:
 
-```python
+```
 DRIVE_kS = 2.4                # Volts to get the wheel moving
 DRIVE_kV = 15.0               # Extra volts per (m/s) of target speed
 DRIVE_kA = 0.0                # Save acceleration for a later lesson
@@ -132,7 +132,7 @@ DRIVE_TOLERANCE_MPS = 0.02     # "Close enough" for a PID tolerance check
 Add `from wpimath.controller import PIDController, SimpleMotorFeedforwardMeters`
 at the top, then add this in `__init__()`:
 
-```python
+```
 self.feedforward = SimpleMotorFeedforwardMeters(
     k.DRIVE_kS, k.DRIVE_kV, k.DRIVE_kA
 )
@@ -154,7 +154,7 @@ The starter already reads both encoders in `periodic()`. Just after those
 reads, add the calculation below. WPILib calls `periodic()` about every
 20 milliseconds, so each wheel gets fresh instructions many times a second.
 
-```python
+```
 if wpilib.DriverStation.isEnabled():
     leftOutput = (
         self.feedforward.calculate(self.leftSetpoint)
@@ -206,7 +206,7 @@ Add `DifferentialDriveKinematics` to the existing imports from
 for the whole robot (the **chassis**) into a request for each wheel.
 Replace the starter’s wheel-speed calculations inside `drive()` with:
 
-```python
+```
 wheelSpeeds = self.kinematics.toWheelSpeeds(
     ChassisSpeeds(forwardMetersPerSecond, 0.0, turnRadiansPerSecond)
 )
@@ -267,7 +267,7 @@ limit instead of just cranking up `kP`.
 
 **Then watch PID fix what’s left.** Try equal targets of `0.15 m/s`:
 
-```python
+```
 self.drivetrain.setWheelSpeeds(0.15, 0.15)
 ```
 
@@ -329,7 +329,7 @@ After turning the request into two wheel speeds, changing a single wheel
 would also change the turn. And if we put the bumper in the joystick
 command, autonomous would never see it.
 
-```text
+```
 arcadeDrive() and DriveDistance → drive() → left and right wheel targets
                                      ↑
                        rangefinder can slow or reverse the request

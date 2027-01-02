@@ -23,7 +23,7 @@ The joystick may show on the simulator that it never actually
 reaches `0.0`, so this is where a deadband comes in. In this code, the
 drive is defined in `drivetrain.py` under the class `Drivetrain`:
 
-```python
+```
 class Drivetrain(commands2.Subsystem):
     .
     .
@@ -111,7 +111,7 @@ on google says button 1 is "A", 2 is "B", 3 is "X", and 4 is "Y".
 Our gamepad is called `self.gamepad`. Its `getRawButton(J)` method returns `True`
 value if button `J` is pressed. So we can add these lines toward the end of the `robotPeriodic` function:
 
-```python
+```
     def robotPeriodic(self) -> None:
         """This function is called periodically (by default, 50 times per second)"""
         super().robotPeriodic()

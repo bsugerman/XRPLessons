@@ -31,7 +31,7 @@ sequence, which is sent back in the `return` statement. This isn't a
 function to do something right now, but instructions that will run
 when the scheduler runs them.
 
-```python
+```
 import wpilib
 from commands2 import Command, cmd
 from subsystems.arm import Arm

@@ -26,10 +26,9 @@ without blur.
 
 * We'll probably need **VGA (640 x 480)** from the camera for these tests.
 
-Note: In the [Lesson 11 camera
-  sketch](../Lesson11/CameraWebServer/CameraWebServer.ino), if you are
-  streaming in SVGA, you need to edit and redeploy it to make VGA the
-  setting after every reset.  
+Note: If you are streaming in SVGA, edit and redeploy
+`../Lesson11/CameraWebServer/CameraWebServer.ino` to make VGA the
+setting after every reset.
 
 **Stage 2**
 

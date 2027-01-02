@@ -5,8 +5,8 @@ more. Still nothing. A little more and there it goes! You asked for a tiny
 turn and the robot tried to leave the room. Can we make that first bit of
 joystick travel actually do something?
 
-This is the MagicBot twin of [Lesson 07C](../Lesson07C/). We’re back to the
-simple [Lesson 03](../Lesson03/) setup: drive with the stick and hold **A**
+This is the MagicBot twin of Lesson 07C. We’re back to the
+simple Lesson 03 setup: drive with the stick and hold **A**
 to raise the arm. Here the only thing we’re trying to change is how the wheels
 respond to the stick.
 
@@ -43,7 +43,7 @@ joystick controls.
 From `Lesson07M/`, install the packages if you haven’t already and run the
 starter with an XRP connected:
 
-```bash
+```
 python -m pip install -r requirements.txt
 python -m robotpy sim --xrp
 ```
@@ -66,7 +66,7 @@ there, but you’ll need the XRP to hear the whine and feel the change.
 
 **In the Commands version**, the default `ArcadeDrive` command read and
 filtered the stick in its `execute()` method. **Here**, open
-[`robot.py`](robot.py): `teleopPeriodic()` reads the stick every loop, then
+`robot.py`: `teleopPeriodic()` reads the stick every loop, then
 asks `self.drivetrain.arcadeDrive()` to remember the forward and turn numbers.
 The drivetrain component’s `execute()` uses them a moment later to write
 to the motors. Think “hand in the request, then let the component do the
@@ -84,7 +84,7 @@ Add `import math` at the top of `robot.py` and put `kS = 0.5` next to
 `0.5` means **half the available motor effort**, not `0.5` volts. It’s a
 starting guess; you can change it after trying your robot.
 
-```python
+```
 def apply_ks(speed: float, ks: float = kS) -> float:
     if speed == 0.0:
         return 0.0
@@ -99,7 +99,7 @@ original plus or minus sign back so reverse stays reverse.
 First, try leaving the two deadband calls in `teleopPeriodic()` and changing
 just the drive request:
 
-```python
+```
 self.drivetrain.arcadeDrive(apply_ks(forward), apply_ks(rotation))
 ```
 
@@ -115,7 +115,7 @@ values are the arrow’s forward and sideways parts. `math.hypot()` gives us
 its length. Apply the deadband and the boost to that length, then multiply
 both parts by the same number.
 
-```python
+```
 def feedforward(
     fwd: float, turn: float, ks: float = kS, deadband: float = DEADBAND
 ) -> tuple[float, float]:
@@ -133,7 +133,7 @@ In `teleopPeriodic()`, replace both deadband calls and the drive request
 with these lines. Leave the arm call underneath them. Pass in the raw axes
 this time: the helper already handles the deadband.
 
-```python
+```
 forward, rotation = feedforward(
     -self.gamepad.getRawAxis(1), self.gamepad.getRawAxis(0)
 )
@@ -169,7 +169,7 @@ wheel speed in meters per second. What comes back is **volts**.
 Try this in Python before connecting it to a motor. Start with `kS = 1.0`
 volt so the numbers are easy to predict.
 
-```python
+```
 from wpimath.controller import SimpleMotorFeedforwardMeters
 
 kS = 1.0
@@ -206,7 +206,7 @@ What if the model asks for `8 V`? The battery doesn’t grow two more volts
 just because we asked nicely. **Clamp** the effort: keep it between `-1.0`
 and `+1.0` even when the math asks for more.
 
-```python
+```
 MAX_VOLTAGE = 6.0
 voltage = feedforward.calculate(target_velocity)
 effort = voltage / MAX_VOLTAGE
@@ -234,7 +234,7 @@ answers the same question: **How many volts do we think it’ll take?**
 **In the Commands version**, the drivetrain used the model and wrote
 to the motors inside `arcadeDrive()`. **Here**, `arcadeDrive()` still only
 stores the request. Put the model in `setup()` and use it in `execute()`
-in [the Stage 2 drivetrain](stage2/components/drivetrain.py). `setup()`
+in `stage2/components/drivetrain.py`. `setup()`
 runs once after MagicBot has handed the component its hardware.
 
 The encoder distance getters, such as `getAverageDistanceInch()`, still
@@ -252,7 +252,7 @@ Import `SimpleMotorFeedforwardMeters` in `components/drivetrain.py`, put the
 three gains near the top of that file, and add this in the component’s
 `setup()`:
 
-```python
+```
 self.feedforward = SimpleMotorFeedforwardMeters(DRIVE_kS, DRIVE_kV, DRIVE_kA)
 ```
 
@@ -264,7 +264,7 @@ In the component’s `execute()`, keep the obstacle check first. Then
 wheel for your forward and turn inputs. Multiply each wheel’s fraction
 by `MAX_SPEED_MPS` (`0.20 m/s` in the reference) to get its target:
 
-```python
+```
 wheelFractions = DifferentialDrive.arcadeDriveIK(fwd, -self.rotation, False)
 leftTarget = wheelFractions.left * MAX_SPEED_MPS
 rightTarget = wheelFractions.right * MAX_SPEED_MPS
@@ -287,7 +287,7 @@ stops the motors directly.
 
 Run the finished project from `Lesson07M/`:
 
-```bash
+```
 cd stage2
 python -m robotpy sim --xrp
 ```
@@ -310,7 +310,7 @@ python -m robotpy sim --xrp
 
 Here’s the math WPILib is doing with acceleration turned off:
 
-```text
+```
 voltage = kS × sign(target velocity) + kV × target velocity
 ```
 
@@ -321,5 +321,5 @@ gets `2.6 V` but `0.20 m/s` gets `2.8 V`?
 Ever ask for straight ahead and still end up a little sideways? Two wheels can
 get the same voltage and turn at different speeds. One gearbox might drag
 more than the other. Our model makes a guess and leaves it there, even when
-the dashboard shows the guess was off. In [Lesson 08](../Lesson08C/) we’ll
+the dashboard shows the guess was off. In Lesson 09 we’ll
 give the robot a way to notice a mistake and do something about it.

@@ -10,8 +10,8 @@ if the wall came toward the robot instead? For this exercise, a piece of
 cardboard can play the part of the wall. The fun part: if it gets too close,
 the robot can scoot back all by itself.
 
-This is the MagicBot twin of [Lesson 08C](../Lesson08C/). We’ll keep the
-joystick and arm from [Lesson 07M](../Lesson07M/) and put the new bumper
+This is the MagicBot twin of Lesson 08C. We’ll keep the
+joystick and arm from Lesson 07M and put the new bumper
 in the drivetrain component.
 
 ## Feedback: look, compare, do it again
@@ -30,7 +30,7 @@ Our XRP can do something similar with its front distance sensor:
 4. Use the error to decide how much motor effort to ask for, then do it
    again with the next reading.
 
-In [Lesson 07M](../Lesson07M/) we gave the motor a push based on what
+In Lesson 07M we gave the motor a push based on what
 we *expected* it to need. That was feedforward. Here we’re asking the
 sensor what *actually happened*. WPILib’s `PIDController` gives us
 three ways to respond to the error. The letters stand for
@@ -85,14 +85,14 @@ so you can look at a distance reading and predict what P will do on its own.
 
 Run the starter from `Lesson08M/` with your XRP connected:
 
-```bash
+```
 python -m pip install -r requirements.txt
 python -m robotpy sim --xrp
 ```
 
 **In the Commands version**, the default `ArcadeDrive` command reads the
 stick and calls `arcadeDrive()`, where the drivetrain checks the sensor and
-writes to the motors. **Here**, `teleopPeriodic()` in [`robot.py`](robot.py)
+writes to the motors. **Here**, `teleopPeriodic()` in `robot.py`
 reads the stick and handles the deadband. The drivetrain’s `arcadeDrive()`
 only remembers the request. `execute()` reads that request and the sensor
 before it writes to the motors.
@@ -102,7 +102,7 @@ dashboard `x` and `y` are also in inches. The rangefinder measures the gap
 in front of the robot. `getDistanceToObstacle()`, the dashboard’s `distance`
 reading, and the bumper’s PID settings all use meters.
 
-Find `execute()` in [`components/drivetrain.py`](components/drivetrain.py).
+Find `execute()` in `components/drivetrain.py`.
 That’s where the starter blocks forward effort at `0.15 m`. When we replace
 that check, we’ll let it look at the distance even when the stick is centered.
 After all, the **cardboard** might be moving.
@@ -112,7 +112,7 @@ After all, the **cardboard** might be moving.
 Put these in `constants.py` and add `import constants as k` to the
 drivetrain file, as the answer does:
 
-```python
+```
 VIRTUAL_BUMPER_MAX = 0.40  # Start paying attention at 40 cm.
 VIRTUAL_BUMPER_MIN = 0.20  # Aim to leave 20 cm of space.
 VIRTUAL_BUMPER_TOL = 0.04  # Within about 4 cm either way is close enough.
@@ -125,7 +125,7 @@ effort available. At the goal (`0.20 m`), the bumper’s output should be zero.
 That’s a change of `1.0` in effort over `0.20 m`, so `kP = 1.0 / 0.20 = 5`.
 Put the import at the top of the drivetrain file:
 
-```python
+```
 from wpimath.controller import PIDController
 ```
 
@@ -134,7 +134,7 @@ from wpimath.controller import PIDController
 MagicBot runs its one-time configuration. `execute()` will reuse the
 same controller for each new reading:
 
-```python
+```
 self.bumper_pid = PIDController(
     1.0 / (k.VIRTUAL_BUMPER_MAX - k.VIRTUAL_BUMPER_MIN),
     k.VIRTUAL_BUMPER_I,
@@ -163,7 +163,7 @@ In `execute()`, replace the starter’s obstacle check with the code below.
 Keep these lines before the motor call. Start with `self.forward`, the
 effort the driver asked for this loop:
 
-```python
+```
 fwd = self.forward
 distance = self.getDistanceToObstacle()
 if distance == 0.0:
@@ -193,13 +193,13 @@ elif 0.0 < distance < k.VIRTUAL_BUMPER_MAX:
 
 Try it first with the starter’s motor call. If a small forward or reverse
 request just makes the motors whine, copy `apply_ks()` from
-[Lesson 07M Stage 1](../Lesson07M/stage1/robot.py) into the drivetrain file.
+`../Lesson07M/stage1/robot.py` into the drivetrain file.
 Set its default to `k.DRIVE_kS` and put `DRIVE_kS = 0.5` in `constants.py`.
 That’s a fraction of motor effort, not volts. This time, use the helper
 **after** the bumper has worked out `fwd`: we’re boosting one forward or
 reverse request, not both joystick axes.
 
-```python
+```
 self.drive.arcadeDrive(apply_ks(fwd), -self.rotation, False)
 ```
 
@@ -220,7 +220,7 @@ without a new request from the joystick. When the robot is disabled,
 Run your version or compare with the [finished answer](answers/). To run the
 answer from `Lesson08M/`:
 
-```bash
+```
 cd answers
 python -m robotpy sim --xrp
 ```
@@ -241,7 +241,7 @@ the distance changes. The actual robot shows you how far it coasts and
 what static friction feels like.
 
 Here the sensor tells us how far away the wall is. In
-[Lesson 09](../Lesson09C/), the sensors will tell us how fast the **wheels**
+Lesson 09, the sensors will tell us how fast the **wheels**
 are turning. We’ll use Lesson 07’s prediction to get close, then use
 feedback to fix the part we guessed wrong.
 
@@ -262,14 +262,14 @@ warning zone and joystick check.
 | `0.10 m` | `+0.10 m` | `+0.30` | `−0.30`: oops, back up |
 | `0.25 m` | `−0.05 m` | `−0.15` | `+0.15`: try going forward again |
 
-What would D see? Say the reading drops from `0.30 m` to `0.28 m` in
+What would `D~ see? Say the reading drops from `0.30 m` to `0.28 m` in
 `0.02 s`. The error goes from `−0.10 m` to `−0.08 m`, a change of `+0.02 m`
 at a rate of `+1 m/s`. With a made-up `kD = 0.05`, D adds `+0.05` to the
 raw output. P says `−0.24`, so P and D together say `−0.19`. After the sign
 flip, we ask for `+0.19` effort instead of `+0.24`. That’s how D can ease
 off when the wall is getting closer quickly.
 
-I is more like a frustration timer. Say the robot gets stuck at `0.23 m`
+`I` is more like a frustration timer. Say the robot gets stuck at `0.23 m`
 for half a second with a tighter tolerance than we used in the lesson.
 The error holds at `−0.03 m`. In half a second the accumulated error
 changes by `−0.03 × 0.5 = −0.015 m·s`. With a made-up `kI = 2`, that would

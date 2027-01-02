@@ -1,6 +1,6 @@
 # Lesson 10M: Good robot! Wag your tail
 
-In [Lesson 09M, Stage 2](../Lesson09M/stage2/), your XRP backed away
+In Lesson 09M, Stage 2, your XRP backed away
  from cardboard on its own. Now give it a way to say “I did it!” Once
  the bumper has asked it to back up and the distance is within
  tolerance, the servo arm will wag three times and return to
@@ -9,7 +9,7 @@ In [Lesson 09M, Stage 2](../Lesson09M/stage2/), your XRP backed away
  trick. One trick, two ways to ask. This dog is already better at
  taking instructions than mine.
 
-This is the MagicBot twin of [Lesson 10C](../Lesson10C/).
+This is the MagicBot twin of Lesson 10C.
 The starter is the completed Lesson 09 Stage 2 drive with the servo and a
 bumper status method added. Start it from `Lesson10M/` with
 `python -m robotpy sim --xrp`. The [finished answer](answers/) runs with the
@@ -17,7 +17,7 @@ same command from `Lesson10M/answers/`.
 
 ## 1. Teach the arm one trick
 
-The [`Arm` component](components/arm.py) already has `setAngle(degrees)`.
+The `Arm` component in `components/arm.py` already has `setAngle(degrees)`.
 Center is 90°, so 20° to either side gives servo positions of 70° and
 110°. Positive angles increase the servo position. `setAngle()` remembers
 the request in radians, and `execute()` sends it to the servo. 
@@ -32,7 +32,7 @@ Create `components/tail_wag.py`. The table below shows what each state
 should do. Use the finished file in `answers/` to check your work.
 
 
-Create `components/tail_wag.py` and use the [finished file](answers/components/tail_wag.py)
+Create `components/tail_wag.py` and use `answers/components/tail_wag.py`
 to check your work. Build it in this order:
 
 | Step | What the state does |

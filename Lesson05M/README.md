@@ -24,7 +24,7 @@ zero.” Here it’s called `self.gamepad` and still uses Driver Station port 0.
 
 From `Lesson05M/`, run:
 
-```bash
+```
 python -m pip install -r requirements.txt
 python -m robotpy sim --xrp
 ```
@@ -52,11 +52,13 @@ even if you start somewhere else.
 
 ## 1. Start with “How far off am I?”
 
-Imagine lining your bike up with a chalk arrow. If you’re pointing across
-the driveway, you need a big turn. If you’re nearly lined up, a nudge will
-do. Let’s turn that into a rule the XRP can follow:
+Imagine you're holding a bike on your driveway and a friend draws a
+big chalk arrow pointing in some random direction. If you want to line
+the two up and the angle is really big, you're going to need a really
+big turn. If you’re nearly lined up, a nudge will do. Let’s turn that
+into a rule the XRP can follow:
 
-```text
+```
 how hard to turn = how far off we are × kP
 ```
 
@@ -69,13 +71,13 @@ what the motors can take, not meters per second or volts.
 **In the Commands version**, an `AimToDirection` command took an
 angle, and the scheduler ran its `execute()` and `isFinished()` methods.
 **Here**, `aimToDirection()` starts the `aim_to_direction` state in
-[`components/drive_actions.py`](components/drive_actions.py). MagicBot
+`components/drive_actions.py`. MagicBot
 calls that state again every loop, so we can keep reading the gyro and
 adjusting the turn.
 
 In the state, the heading error comes from two `Rotation2d` objects:
 
-```python
+```
 error = (self.targetHeading - self.drivetrain.getHeading()).radians()
 ```
 
@@ -105,7 +107,7 @@ There are three details to watch on the robot:
   wishing harder won’t help.
 - **Too little:** When turning in place, the state asks for at least
   `0.15` effort while it’s still outside the tolerance. The
-  [drivetrain](components/drivetrain.py) also keeps the Commands
+  code in `components/drivetrain.py` also keeps the Commands
   version’s trick of pulsing the motors for very small requests. Watch how
   neatly your own XRP moves near the goal; your robot may need different
   numbers. We’ll take a closer look at getting the wheels moving in
@@ -115,7 +117,7 @@ There are three details to watch on the robot:
   (`50°/s` or less) before calling `done()`. If the turn doesn’t settle in
   five seconds, it gives up.
 
-Change the bumper calls in [`robot.py`](robot.py) to
+Change the bumper calls in `robot.py` to
 `aimToDirection(-45)` and `aimToDirection(45)`. Reset with D-pad up, then
 press the right bumper twice. The second press should aim for the **same
 heading**, not turn another 45°. Try two values of `TURN_KP` and compare.
@@ -138,7 +140,7 @@ in the same spot on that grid even if you steer the robot somewhere else.
 
 Every loop, the state draws a new arrow from the robot to the target:
 
-```python
+```
 pose = self.drivetrain.getPose()
 toTarget = self.targetPosition - pose.translation()
 distance = toTarget.norm()
@@ -152,7 +154,7 @@ original line to the target; that extra correction is capped at `20°`.
 
 When `slowDownAtFinish` is on, forward effort also uses P:
 
-```text
+```
 forward effort before limits = inches left to travel × TRANSLATE_KP
 ```
 
@@ -174,7 +176,7 @@ Is the robot heading back toward the same piece of tape?
 
 **In the Commands version**, autonomous used `.andThen()` to chain
 `GoToPoint` commands and start and stop the stopwatch. **Here**,
-[`autonomous/waypoint_race.py`](autonomous/waypoint_race.py) uses an
+`autonomous/waypoint_race.py` uses an
 `AutonomousStateMachine`. It resets the map, starts the stopwatch, and
 sends one point at a time to the same `DriveActions` component you used
 from Y.
@@ -193,7 +195,7 @@ with the next pair of numbers. If an action times out, the race stops
 instead of crossing off a point it never reached.
 
 **In the Commands version**, a `Stopwatch` subsystem reported the time
-in `periodic()`. **Here**, the [`Stopwatch` component](components/stopwatch.py)
+in `periodic()`. **Here**, the `Stopwatch` component in `components/stopwatch.py`
 reports `race-time` in `execute()` and leaves the last time on the screen
 when it stops. Check `race-finished` too: a low time doesn’t count as
 a record if the robot only made it around one corner.
@@ -209,16 +211,8 @@ you end up closer to the starting mark?
 
 From `Lesson05M/`, run:
 
-```bash
+```
 cd answers
 python -m robotpy sim --xrp
 ```
 
-To try the numbers without an XRP, set **analog input 2** to `0.50 V` in
-the simulator so the rangefinder reports `0.40 m` and the bumper allows
-forward motion. The simulated encoders and gyro don’t move by themselves
-in this project. Change the gyro’s `angle_z` in degrees to test a turn.
-To test a straight approach or a waypoint, advance both encoder counts in
-the direction the wheels would turn and watch the distance and heading
-targets. A connected XRP lets you see the real tradeoffs: how much it
-coasts, when the motors struggle, and whether the whole route is repeatable.

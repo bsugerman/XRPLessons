@@ -16,9 +16,9 @@ the best. We’ll ask each wheel to move at a particular speed, check how fast
 it actually moves, and give that wheel more or less voltage as needed. This
 is the same setup you’ll use on a full-size FRC robot.
 
-This is the MagicBot twin of [Lesson 09C](../Lesson09C/). We’ll reuse the
-motor model from [Lesson 07M](../Lesson07M/) and the feedback idea from
-[Lesson 08M](../Lesson08M/), but the sensor we listen to first is the wheel
+This is the MagicBot twin of Lesson 09C. We’ll reuse the
+motor model from Lesson 07M and the feedback idea from
+Lesson 08M, but the sensor we listen to first is the wheel
 encoder.
 
 ## First, catch it in the act
@@ -26,7 +26,7 @@ encoder.
 From `Lesson09M/`, install the packages if needed, then run the starter
 on a connected XRP:
 
-```bash
+```
 python -m pip install -r requirements.txt
 python -m robotpy sim --xrp
 ```
@@ -50,18 +50,18 @@ will spin on your floor.
 ### Who does what: feedforward and PID
 
 Suppose we want both wheels to roll at `0.15 m/s`, or about 15 cm in one
-second. The [Lesson 07M](../Lesson07M/) motor model might guess that each
+second. The Lesson 07M motor model might guess that each
 wheel needs `4.65 V`. Give them that voltage right away. That’s
 **feedforward**: a good guess based on the speed we asked for.
 
 Now suppose the left wheel is moving at `0.10 m/s` and the right wheel is
 already at `0.15 m/s`. Which needs more voltage? Only the left. In
-[Lesson 08M](../Lesson08M/) we used distance to work out how far we were
+Lesson 08M we used distance to work out how far we were
 from a goal. Here we use speed: the left wheel is `0.05 m/s` too slow, the
 right wheel is right on target. Give each wheel its own `PIDController`
 so each one can fix its own mistake:
 
-```text
+```
 speed error = target speed − measured speed
 voltage to send = feedforward voltage + PID correction voltage
 ```
@@ -83,7 +83,7 @@ stick and a scheduled `DriveDistance` command handles autonomous.
 handles the one-meter drive. Both leave requests for the drivetrain
 component; neither needs to decide what voltage goes to a motor.
 
-```text
+```
 teleopPeriodic() → arcadeDrive() → drive() → left and right speeds
                                                       ↓
 DriveDistance (autonomous state) ─────────→ setWheelSpeeds()
@@ -94,7 +94,7 @@ DriveDistance (autonomous state) ─────────→ setWheelSpeeds()
 ```
 
 Once the targets are set, the wheel controllers don’t need to know who
-asked. The [`DriveDistance` state](autonomous/drive_distance.py) uses its
+asked. The `DriveDistance` state in `autonomous/drive_distance.py` uses its
 own PID to decide *how fast to go* based on how much distance is left.
 The wheel controllers decide *how many volts to send*. Think of the
 distance controller as someone saying “walk a little slower, we’re almost
@@ -108,7 +108,7 @@ state clears the wheel targets and calls `done()`.
 
 ### Before we do the math, make the sensor speak meters
 
-Here are the XRP numbers already in [`constants.py`](constants.py):
+Here are the XRP numbers already in `constants.py`:
 
 | What are we measuring? | XRP value |
 |---|---|
@@ -123,7 +123,7 @@ where it started. In one turn the robot travels one circumference, and
 the encoder counts 585 steps. Divide the distance by the number of steps
 and tell WPILib how much ground each step represents:
 
-```python
+```
 distancePerPulse = math.pi * 0.060 / 585.0
 leftEncoder.setDistancePerPulse(distancePerPulse)
 rightEncoder.setDistancePerPulse(distancePerPulse)
@@ -136,7 +136,7 @@ distance to find out whether you’re pedaling too fast.
 
 ### 1. Give each wheel a controller
 
-Open [`components/drivetrain.py`](components/drivetrain.py).
+Open `components/drivetrain.py`.
 **In the Commands version**, the drivetrain creates its own hardware
 and controllers in `__init__()`. **Here**, `createObjects()` in `robot.py`
 creates the hardware, and MagicBot hands it to the drivetrain component.
@@ -144,7 +144,7 @@ The `TODO` in `setup()` is where we configure the controllers once the
 hardware is available. In `constants.py`, start with these example
 gains. We’ll check them on the robot later:
 
-```python
+```
 DRIVE_kS = 2.4                # Volts to get the wheel moving
 DRIVE_kV = 15.0               # Extra volts per (m/s) of target speed
 DRIVE_kA = 0.0                # Save acceleration for a later lesson
@@ -157,7 +157,7 @@ DRIVE_TOLERANCE_MPS = 0.02     # "Close enough" for a PID tolerance check
 Add `from wpimath.controller import PIDController, SimpleMotorFeedforwardMeters`
 at the top, then add this in `setup()`:
 
-```python
+```
 self.feedforward = SimpleMotorFeedforwardMeters(
     k.DRIVE_kS, k.DRIVE_kV, k.DRIVE_kA
 )
@@ -181,7 +181,7 @@ when the robot is disabled. **Here**, MagicBot calls the drivetrain’s
 and autonomous requests are ready by then. The starter already reads both
 encoders there. Replace the two open-loop motor writes with this:
 
-```python
+```
 leftOutput = (
     self.feedforward.calculate(self.leftSetpoint)
     + self.left_wheel_pid.calculate(leftMeasured, self.leftSetpoint)
@@ -231,7 +231,7 @@ Add `DifferentialDriveKinematics` to the existing imports from
 for the whole robot (the **chassis**) into a request for each wheel.
 Replace the starter’s wheel-speed calculations inside `drive()` with:
 
-```python
+```
 wheelSpeeds = self.kinematics.toWheelSpeeds(
     ChassisSpeeds(forwardMetersPerSecond, 0.0, turnRadiansPerSecond)
 )
@@ -258,7 +258,7 @@ option, `tankDrive()`, lets you ask for one speed per side.
 Try running your code. If it burps, compare your work with the
 [Stage 1 reference](stage1/). To run it from `Lesson09M/`:
 
-```bash
+```
 cd stage1
 python -m robotpy sim --xrp
 ```
@@ -303,7 +303,7 @@ limit instead of just cranking up `kP`.
 
 **Then watch PID fix what’s left.** Try equal targets of `0.15 m/s`:
 
-```python
+```
 self.drivetrain.setWheelSpeeds(0.15, 0.15)
 ```
 
@@ -335,7 +335,7 @@ steps, and the same WPILib tools, with you.
 
 The hardware difference is the last line. The XRP’s software layer
 reports `12 V` because it can’t read the nominal `6 V` pack. In
-[Lesson 07M](../Lesson07M/) we worked around that by dividing by `6` and
+Lesson 07M we worked around that by dividing by `6` and
 clamping the resulting effort before calling `motor.set()`. Do that
 **after adding** the feedforward volts and PID correction. A compatible
 motor controller on a full-size robot can take the total directly with
@@ -349,7 +349,7 @@ same wheel speed loop, just like the joystick does.
 
 ## Stage 2 (optional): Give the wall a vote
 
-Remember how the [Lesson 08M bumper](../Lesson08M/) could back away from
+Remember how the Lesson 08M bumper could back away from
 cardboard even with your thumb off the stick? Let’s give this robot the
 same reflex. Imagine another robot rolling toward your XRP while yours
 is sitting still. The bumper can say **“slow down,” “stop,”** or
@@ -365,7 +365,7 @@ After turning the request into two wheel speeds, changing a single wheel
 would also change the turn. And if we put the bumper in the joystick
 command, autonomous would never see it.
 
-```text
+```
 arcadeDrive() and DriveDistance → drive() → left and right wheel targets
                                      ↑
                        rangefinder can slow or reverse the request
@@ -446,8 +446,3 @@ bring the cardboard close enough for the XRP to back up, then hold the
 cardboard still. Watch the wheel targets go negative, then return to zero
 as the reading gets back inside the tolerance band. How far did the robot
 actually roll before it stopped?
-
-Without an XRP, run `python -m robotpy sim` and set analog input 2 to
-`0.1875 V` to simulate a distance of `0.15 m`. Check the two wheel targets
-and the voltage requests. The bumper picks the speed; the wheel controllers
-figure out how to get there.

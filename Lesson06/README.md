@@ -95,7 +95,7 @@ Suppose an intake should run while the driver's A button is held and stop on rel
 
 In this example, `intake()` sets motor output and `stop()` clears it. `whileTrue()` schedules the command on press and cancels it on release. `runEnd()` supplies the cancellation behavior.
 
-```python
+```
 from commands2 import cmd
 
 # In the robot's bindings setup, with a CommandXboxController.
@@ -108,7 +108,7 @@ self.gamepad.a().whileTrue(
 
 The control method sets the desired output for this cycle. The component's `execute()` method writes it to the motor, and MagicBot resets the request to zero at the end of the control loop.
 
-```python
+```
 import wpilib
 from magicbot import will_reset_to
 
@@ -127,7 +127,7 @@ class Intake:
         self.motor.set(self.power)
 ```
 
-```python
+```
 # In the MagicRobot class, with a wpilib.XboxController.
 def teleopPeriodic(self):
     if self.gamepad.getAButton():
@@ -144,7 +144,7 @@ For an XRP autonomous routine, suppose you want to drive forward for two seconds
 
 ### Commands2
 
-```python
+```
 from commands2 import cmd
 
 auto = cmd.sequence(
@@ -166,7 +166,7 @@ Each drive command stops the drivetrain when its timeout expires or when it is i
 
 ### MagicBot
 
-```python
+```
 from magicbot import AutonomousStateMachine, timed_state
 
 from components.drivetrain import Drivetrain  # Adjust to your project's layout.
@@ -198,7 +198,7 @@ This version assumes `drive()` sets per-cycle requests that default to zero. The
 
 Suppose a shooter should spin up, wait until it reaches the desired RPM, then feed for one second. A MagicBot `StateMachine` can be a reusable high-level component that makes requests of the shooter and feeder components.
 
-```python
+```
 from magicbot import StateMachine, state, timed_state
 
 from components.feeder import Feeder
@@ -224,7 +224,7 @@ class ShootController(StateMachine):
         self.feeder.feed()
 ```
 
-```python
+```
 # In the MagicRobot class, with a wpilib.XboxController.
 def teleopPeriodic(self):
     if self.gamepad.getAButton():

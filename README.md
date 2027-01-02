@@ -86,7 +86,14 @@ change it.
    - Detect and drive toward objects
    - Hit objects autonomously
    - Create your own autonomous commands.
-   
+
+* Lesson 13 ([Commands](Lesson13C/))
+   - Four stages to make a multi-sequenced vision autonomy demo that turns in place until it sees a face, drives up to the person, waits for a thumbs up or down gesture, reacts with the tail, then drives back to the starting point and looks for another face. 
+   - Stage 1: Centers a face in the camera image, drives toward it with PID, and wags the tail when it reaches the target.
+   - Stage 2: Turns to find a face, approaches it, wags, then backs up and repeats while you hold X.
+   - Stage 3: Adds a separate Y-button test that uses MediaPipe to detect a thumbs-up gesture and trigger a wag.
+   - Stage 4: Adds gestures to the greeting loop: wag for thumbs-up, lower the tail for thumbs-down, or skip the reaction if there's no gesture, then back up.
+
 ---
 
 # The complete "FRC Python from Absolute Zero" playlist from Dr. Panov:

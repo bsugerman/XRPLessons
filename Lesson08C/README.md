@@ -86,11 +86,11 @@ The starter below only cuts forward effort; it won’t back up on its own yet.
 
 Run the starter from `Lesson08C/` with your XRP connected:
 
-```bash
+```
 python -m robotpy sim --xrp
 ```
 
-Find `arcadeDrive()` in [`subsystems/drivetrain.py`](subsystems/drivetrain.py).
+Find `arcadeDrive()` in `subsystems/drivetrain.py`.
 That’s where the starter checks for an obstacle closer than `0.15 m` and
 cuts forward effort. Keep the joystick deadband there; replace the distance
 check with the bumper below.
@@ -100,7 +100,7 @@ check with the bumper below.
 Put these in `constants.py` and add `import constants as k` to the
 drivetrain file, as the answer does:
 
-```python
+```
 VIRTUAL_BUMPER_MAX = 0.40  # Start paying attention at 40 cm.
 VIRTUAL_BUMPER_MIN = 0.20  # Aim to leave 20 cm of space.
 VIRTUAL_BUMPER_TOL = 0.04  # Within about 4 cm either way is close enough.
@@ -113,14 +113,14 @@ effort available. At the goal (`0.20 m`), the bumper’s output should be zero.
 That’s a change of `1.0` in effort over `0.20 m`, so `kP = 1.0 / 0.20 = 5`.
 Put the import at the top of the drivetrain file:
 
-```python
+```
 from wpimath.controller import PIDController
 ```
 
 Then create the controller once, in `Drivetrain.__init__()`. We’ll reuse it
 for each new reading:
 
-```python
+```
 self.bumper_pid = PIDController(
     1.0 / (k.VIRTUAL_BUMPER_MAX - k.VIRTUAL_BUMPER_MIN),
     k.VIRTUAL_BUMPER_I,
@@ -147,7 +147,7 @@ smaller of `0.0` and `−0.25` is `−0.25`. You didn’t need to write a separa
 
 After the joystick deadband, replace the starter’s obstacle check with:
 
-```python
+```
 distance = self.getDistanceToObstacle()
 if not math.isnan(distance) and distance < k.VIRTUAL_BUMPER_MAX:
     pidOutput = -self.bumper_pid.calculate(distance)
@@ -176,7 +176,7 @@ Lesson 07 Stage 1 on `fwd_speed` **after** the bumper has done its work.
 This time you’re boosting one forward or reverse request, not both joystick
 axes. The answer uses `kS = 0.5` as a starting value:
 
-```python
+```
 self.drive.arcadeDrive(apply_ks(fwd_speed), -turn_speed, False)
 ```
 
@@ -190,7 +190,7 @@ that reached the wheels.
 Run your version or compare with the [finished answer](answers/). To run the
 answer from `Lesson08C/`:
 
-```bash
+```
 cd answers
 python -m robotpy sim --xrp
 ```
